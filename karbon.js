@@ -379,7 +379,7 @@
     if (f) f.onsubmit = async (ev) => {
       ev.preventDefault();
       const pw = document.getElementById('karbonParola').value;
-      if (await parolaDene(pw)) { girisHatasi = ''; oturum('elp', pw); ciz(); } else { girisHatasi = 'Parola yanlış.'; ciz(); }
+      if (await parolaDene(pw)) { girisHatasi = ''; oturum('elp', pw); if (window.VeriDB) VeriDB.tekGiris(pw); ciz(); } else { girisHatasi = 'Parola yanlış.'; ciz(); }
     };
     if (env) grafikler(env, ges);
     kentGrafigi();

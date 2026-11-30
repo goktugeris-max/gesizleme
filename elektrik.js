@@ -384,7 +384,7 @@
     document.getElementById('elGiris').onsubmit = async (ev) => {
       ev.preventDefault();
       const p = document.getElementById('elParola').value;
-      if (await ac_dene(p)) { oturum('elp', p); window.Elek.ac(); } else girisFormu('Parola yanlış.');
+      if (await ac_dene(p)) { oturum('elp', p); if (window.VeriDB) VeriDB.tekGiris(p); window.Elek.ac(); } else girisFormu('Parola yanlış.');
     };
   }
 

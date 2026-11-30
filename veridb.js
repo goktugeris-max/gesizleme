@@ -41,6 +41,15 @@
     try { kaydet(await ham('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: oturum.refresh_token } })); return true; } catch (e) { kaydet(null); return false; }
   }
   function cikis() { kaydet(null); }
+  // Tek giriş: Elektrik/ISO parolası doğru girildiyse, daha önce bu tarayıcıda Veri Girişi'ne girilen e-postayla
+  // aynı parolayı sessizce dener (iki hesapta aynı parola varsa ikinci girişi gerektirmez; olmazsa sessizce vazgeçer).
+  async function tekGiris(parola) {
+    try {
+      if (!hazir() || oturum) return false;
+      const e = localStorage.getItem('veri_eposta'); if (!e) return false;
+      await giris(e, parola); return true;
+    } catch (x) { return false; }
+  }
   async function jeton() {
     if (!oturum) return null;
     if (Date.now() > oturum.expires_at && !(await yenile())) return null;
@@ -106,5 +115,5 @@
     return A().url.replace(/\/$/, '') + '/storage/v1' + y.signedURL;
   }
 
-  window.VeriDB = { hazir, giris, cikis, istek, rol, birlestir, dosyaYukle, dosyaAdresi, oturum: () => oturum, url: () => A().url };
+  window.VeriDB = { hazir, giris, cikis, tekGiris, istek, rol, birlestir, dosyaYukle, dosyaAdresi, oturum: () => oturum, url: () => A().url };
 })();
