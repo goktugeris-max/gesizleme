@@ -135,7 +135,7 @@
         <button id="nav-santraller" onclick="Dash.sekme('santraller')">Santraller</button>
         <button id="nav-harita" onclick="Dash.sekme('harita')">Harita</button>
         <button id="nav-analiz" onclick="Dash.sekme('analiz')">Verim Analizi</button>
-        <button id="nav-canli" onclick="Dash.sekme('canli')">Canlı Durum</button>
+        <button id="nav-canli" onclick="Dash.sekme('canli')">Canlı Durum <span class="text-[11px] opacity-70">(önizleme)</span></button>
         <button id="nav-ariza" onclick="Dash.sekme('ariza')">Arıza Takip</button>
       </div>
     </nav>
@@ -346,6 +346,9 @@
       </div>
       <div id="portalGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
     </section>
+
+    <!-- ÖNİZLEME UYARISI (kaynağı yanıt vermeyen portallar için; loadLive doldurur) -->
+    <section id="canliUyari" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200"></section>
 
     <!-- CANLI VERİ DURUMU -->
     <section id="liveBar" class="glass-card rounded-xl px-4 py-3 text-xs text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -848,6 +851,23 @@
         d = d || { guncelleme: hw.zaman, kaynaklar: {}, santraller: [] };
         d.santraller = (d.santraller || []).filter(x => x.kaynak !== 'Huawei').concat(hw.santraller);
         d.kaynaklar = Object.assign({}, d.kaynaklar, { Huawei: hw.kaynak });
+      }
+      // Önizleme: son toplamada hata veren portalların (ör. GoodWe) verisi eskidir; canlı gibi gösterilmez.
+      // Bu santraller canlı veriden çıkarılır, panelde "Kontrol Edilmedi" olur (eski durum/güç/enerji silinir).
+      const uyari = document.getElementById('canliUyari');
+      const bozuk = d ? Object.entries(d.kaynaklar || {}).filter(([k, v]) => v && v.ok === false && (d.santraller || []).some(x => x.kaynak === k)).map(([k]) => k) : [];
+      if (d && bozuk.length) {
+        const eski = (d.santraller || []).filter(x => bozuk.includes(x.kaynak));
+        eski.forEach(s => {
+          const p = plants.find(x => x.portal === s.kaynak && x.kaynakId === s.kaynakId)
+                 || plants.find(x => x.portal === s.kaynak && !x.kaynakId && norm(x.name) === norm(s.ad));
+          if (p) { p.status = 'Kontrol Edilmedi'; p.kw = null; p.kwh = null; p.invNote = ''; }
+        });
+        d.santraller = (d.santraller || []).filter(x => !bozuk.includes(x.kaynak));
+      }
+      if (uyari) {
+        uyari.classList.toggle('hidden', !bozuk.length);
+        uyari.innerHTML = bozuk.length ? `<b>Önizleme:</b> ${bozuk.map(esc).join(' ve ')} canlı verisi şu an alınamıyor, bu portalların santralleri "Kontrol Edilmedi" gösterilir ve canlı toplamlara katılmaz. Diğer portallar güncel. Üretim ve verim rakamları (aylık Excel verisi) etkilenmez.` : '';
       }
       if (d) window.CANLI = d;
       if (!d) {
