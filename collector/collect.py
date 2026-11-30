@@ -82,15 +82,34 @@ class Sems:
         self.token = {**SEMS_BASE_TOKEN, "timestamp": data.get("timestamp"),
                       "uid": data.get("uid"), "token": data.get("token")}
 
+    # Giriş yanıtındaki API adresi (ör. hk.semsportal.com) GitHub çıkışından zaman aşımına düşebiliyor (15.11.2026'dan beri);
+    # o zaman aynı hesabın öbür SEMS adreslerini sırayla dene, çalışanı hatırla.
+    YEDEK_API = ("https://www.semsportal.com/api/", "https://eu.semsportal.com/api/", "https://au.semsportal.com/api/", "https://us.semsportal.com/api/")
+
     def post(self, path, body=None):
-        r = requests.post(
-            self.api + path,
-            headers={"Token": json.dumps(self.token), "Content-Type": "application/json"},
-            json=body or {},
-            timeout=TIMEOUT,
-        )
-        r.raise_for_status()
-        return r.json()
+        adaylar = [self.api] + [a for a in self.YEDEK_API if a != self.api]
+        son = None
+        for i, taban in enumerate(adaylar):
+            try:
+                r = requests.post(
+                    taban + path,
+                    headers={"Token": json.dumps(self.token), "Content-Type": "application/json"},
+                    json=body or {},
+                    timeout=TIMEOUT if i == 0 else 20,
+                )
+                r.raise_for_status()
+                j = r.json()
+                if i > 0:
+                    # Yedek adres yalnız boş/yetkisiz yanıt vermediyse benimsenir
+                    if not j or j.get("data") is None:
+                        continue
+                    print(f"GoodWe: API adresi {self.api} yerine {taban} kullanıldı")
+                    self.api = taban
+                return j
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+                son = e
+                print(f"GoodWe: {taban} yanıt vermedi: {str(e)[:100]}")
+        raise son
 
     def istasyon_listesi(self):
         """Hesaptaki tüm santrallerin ID'lerini döndürür (iki farklı uç nokta dener)."""

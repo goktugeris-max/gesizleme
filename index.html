@@ -829,6 +829,11 @@
       return { zaman: h.fetchedAt, santraller, kaynak: { ok: !hata, adet: santraller.length, hata } };
     }
 
+    async function canliYenile(btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Yükleniyor…'; }
+      try { await loadLive(); } finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Verileri güncelle'; } }
+    }
+    window.canliYenile = canliYenile;
     async function loadLive() {
       const bar = document.getElementById('liveBar');
       let d;
@@ -877,6 +882,8 @@
         ? `<span class="text-emerald-400">● ${esc(k)} (${v.adet})</span>`
         : `<span class="text-red-400" title="${esc(v.hata || '')}">● ${esc(k)}: hata</span>`).join('');
       bar.innerHTML = `<span class="flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Son otomatik veri: <b class="text-slate-200">${t}</b></span>${src}
+        <button onclick="canliYenile(this)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px]" title="Sayfayı yenilemeden en son toplanan veriyi tekrar yükler">Verileri güncelle</button>
+        <a href="https://github.com/goktugeris-max/gesizleme/actions/workflows/veri-cek.yml" target="_blank" rel="noopener" class="underline text-[11px]" title="GitHub'da Run workflow düğmesiyle toplayıcıyı hemen çalıştırır (GitHub girişi gerekir)">Şimdi topla</a>
         ${added ? `<span class="text-cyan-400">${added} yeni santral eklendi</span>` : ''}`;
       if (window.lucide) lucide.createIcons();
     }
