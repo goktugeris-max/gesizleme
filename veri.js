@@ -40,7 +40,7 @@
       <input id="veriSifre" type="password" autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="Şifre" />
       <p class="text-xs text-rose-400 ${girisHatasi ? '' : 'hidden'}">${esc2(girisHatasi)}</p>
       <button class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold rounded-lg py-2 text-sm">Giriş</button>
-      <p class="text-[11px] text-slate-500">Hesabı sistem yöneticisi oluşturur. Bu giriş, Elektrik/ISO sekmelerinin parolasından ayrıdır.</p></form>`;
+      <p class="text-[11px] text-slate-500">Hesabı sistem yöneticisi oluşturur. Şifreniz Elektrik/ISO parolasıyla aynıysa bu girişle onlar da açılır (tek giriş); farklıysa o sekmeler ayrıca parola ister.</p></form>`;
   }
 
   // ---------- GES aylık üretim ----------
@@ -96,7 +96,7 @@
       kok.innerHTML = girisFormu(); if (window.lucide) lucide.createIcons();
       document.getElementById('veriGiris').onsubmit = async (ev) => {
         ev.preventDefault();
-        try { girisHatasi = ''; kullanici = await VeriDB.giris(document.getElementById('veriEposta').value.trim(), document.getElementById('veriSifre').value); await acilis(); } catch (e) { girisHatasi = /invalid|credentials/i.test(e.message) ? 'E-posta veya şifre yanlış.' : 'Giriş yapılamadı: ' + e.message; ciz(); }
+        try { girisHatasi = ''; const ep = document.getElementById('veriEposta').value.trim(), sf = document.getElementById('veriSifre').value; kullanici = await VeriDB.giris(ep, sf); try { localStorage.setItem('veri_eposta', ep); sessionStorage.setItem('elp', sf); } catch (x) { /* depolama yok */ } await acilis(); } catch (e) { girisHatasi = /invalid|credentials/i.test(e.message) ? 'E-posta veya şifre yanlış.' : 'Giriş yapılamadı: ' + e.message; ciz(); }
       };
       return;
     }

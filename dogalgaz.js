@@ -78,7 +78,7 @@
     document.getElementById('dgGiris').onsubmit = async (ev) => {
       ev.preventDefault();
       const p = document.getElementById('dgParola').value;
-      if (await parolaDene(p)) { oturum('elp', p); window.Dogalgaz.ac(); } else girisFormu('Parola yanlış.');
+      if (await parolaDene(p)) { oturum('elp', p); if (window.VeriDB) VeriDB.tekGiris(p); window.Dogalgaz.ac(); } else girisFormu('Parola yanlış.');
     };
   }
 
