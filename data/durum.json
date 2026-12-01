@@ -1,5 +1,5 @@
 {
-  "guncelleme": "2026-12-01T04:36:54+00:00",
+  "guncelleme": "2026-12-01T23:41:57+00:00",
   "kaynaklar": {
     "GoodWe": {
       "ok": false,
@@ -8,7 +8,7 @@
     },
     "SMA": {
       "ok": true,
-      "zaman": "2026-12-01T04:36:54+00:00",
+      "zaman": "2026-12-01T23:41:57+00:00",
       "adet": 2
     }
   },
@@ -226,9 +226,9 @@
       "kapasite_kwp": 401.76,
       "durum": "Kontrol Edilmedi",
       "anlik_kw": 0.0,
-      "bugun_kwh": null,
+      "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-12-01T04:36:54+00:00"
+      "zaman": "2026-12-01T23:41:57+00:00"
     },
     {
       "kaynak": "SMA",
@@ -239,7 +239,7 @@
       "anlik_kw": 0.0,
       "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-12-01T04:36:54+00:00"
+      "zaman": "2026-12-01T23:41:57+00:00"
     }
   ]
 }
