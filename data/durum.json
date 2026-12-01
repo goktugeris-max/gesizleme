@@ -1,14 +1,14 @@
 {
-  "guncelleme": "2026-11-30T13:22:15+00:00",
+  "guncelleme": "2026-12-01T04:36:54+00:00",
   "kaynaklar": {
     "GoodWe": {
       "ok": false,
-      "hata": "HTTPSConnectionPool(host='hk.semsportal.com', port=443): Read timed out. (read timeout=30)",
+      "hata": "503 Server Error: Service Unavailable for url: https://www.semsportal.com/api/v2/Common/CrossLogin",
       "zaman": "2026-11-15T17:39:40+00:00"
     },
     "SMA": {
       "ok": true,
-      "zaman": "2026-11-30T13:22:15+00:00",
+      "zaman": "2026-12-01T04:36:54+00:00",
       "adet": 2
     }
   },
@@ -225,10 +225,10 @@
       "ad": "ibbseyrekges",
       "kapasite_kwp": 401.76,
       "durum": "Kontrol Edilmedi",
-      "anlik_kw": 45.54,
-      "bugun_kwh": 479.9,
+      "anlik_kw": 0.0,
+      "bugun_kwh": null,
       "invertorler": [],
-      "zaman": "2026-11-30T13:22:15+00:00"
+      "zaman": "2026-12-01T04:36:54+00:00"
     },
     {
       "kaynak": "SMA",
@@ -237,9 +237,9 @@
       "kapasite_kwp": 77.25,
       "durum": "Çalışıyor",
       "anlik_kw": 0.0,
-      "bugun_kwh": 154.1,
+      "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-11-30T13:22:15+00:00"
+      "zaman": "2026-12-01T04:36:54+00:00"
     }
   ]
 }
