@@ -1,14 +1,14 @@
 {
-  "guncelleme": "2026-12-01T23:41:57+00:00",
+  "guncelleme": "2026-12-03T01:59:46+00:00",
   "kaynaklar": {
     "GoodWe": {
       "ok": false,
-      "hata": "503 Server Error: Service Unavailable for url: https://www.semsportal.com/api/v2/Common/CrossLogin",
+      "hata": "HTTPSConnectionPool(host='hk.semsportal.com', port=443): Read timed out. (read timeout=30)",
       "zaman": "2026-11-15T17:39:40+00:00"
     },
     "SMA": {
       "ok": true,
-      "zaman": "2026-12-01T23:41:57+00:00",
+      "zaman": "2026-12-03T01:59:46+00:00",
       "adet": 2
     }
   },
@@ -228,7 +228,7 @@
       "anlik_kw": 0.0,
       "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-12-01T23:41:57+00:00"
+      "zaman": "2026-12-03T01:59:46+00:00"
     },
     {
       "kaynak": "SMA",
@@ -239,7 +239,7 @@
       "anlik_kw": 0.0,
       "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-12-01T23:41:57+00:00"
+      "zaman": "2026-12-03T01:59:46+00:00"
     }
   ]
 }
