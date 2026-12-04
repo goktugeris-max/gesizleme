@@ -2,6 +2,7 @@
 
 Kullanım:
     python collector/excel_to_json.py "2025-2026_Ges_Uretim_Bilgileri.xlsx" "GES_ARIZA_TAKIP.xlsx"
+    python collector/excel_to_json.py "2025-2026_Ges_Uretim_Bilgileri.xlsx"   # arıza listesi mevcut dosyadan korunur
 
 Depo ve site herkese açık olduğu için tesisat no, adres ve ihale bedeli GİBİ alanlar
 çıktıya YAZILMAZ; yalnızca üretim/performans verisi yazılır.
@@ -230,6 +231,15 @@ def ariza_dosyasi(yol):
     return {"donem": donem, "satirlar": satirlar}
 
 
+def onceki_ariza():
+    """Arıza takip dosyası verilmediyse mevcut data/performans.json'daki arıza listesini korur (yoksa None)."""
+    try:
+        with open(OUT_PATH, encoding="utf-8") as f:
+            return json.load(f).get("ariza")
+    except (OSError, ValueError):
+        return None
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -241,7 +251,7 @@ def main():
         "santraller": santraller,
         "planlanan": planlanan,
         "veri_notlari": notlar,
-        "ariza": ariza_dosyasi(sys.argv[2]) if len(sys.argv) > 2 else None,
+        "ariza": ariza_dosyasi(sys.argv[2]) if len(sys.argv) > 2 else onceki_ariza(),
     }
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
