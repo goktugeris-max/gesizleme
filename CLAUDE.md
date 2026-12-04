@@ -100,6 +100,7 @@ durumunu ve performansını tek ekranda gösteren panel. Kullanıcı yazılımc�
   **bilerek yazılmaz** (site herkese açık). `*.xlsx` `.gitignore`'da; Excel'i asla commit etme.
   Santral → canlı veri eşleşmeleri `excel_to_json.py` içindeki `SANTRALLER` sözlüğünde.
   Aylık güncelleme: kullanıcı yeni Excel'leri verir → betik yeniden çalıştırılır → `performans.json` commit'lenir.
+  Arıza takip dosyası verilmezse (ikinci argüman yok) mevcut `ariza` bölümü KORUNUR (4.12.2026'ya kadar silinirdi). Kasım 2026 verisi eklendi (son dönem 2026-11; Ekim de bu turda geldi). Özet sayfası ('Kasım Gerçekleşen') ile santral sayfaları iki santralde farklı: Bornova Kültür Merkezi (özet 2.510, santral sayfası 1.810; özette beklenen/gerçekleşen yer değiştirmiş görünüyor) ve Bergama İtfaiye (özet 2.110, sayfa 2.040); panel santral sayfalarını esas alır.
 - `data/elektrik.enc.json` — **ŞİFRELİ** (AES-256-GCM, PBKDF2) elektrik verisi; düz metin depoya asla girmez (`data/elektrik.json`
   .gitignore'da). Üretim: `ELEKTRIK_PAROLA="..." python3 collector/elektrik_to_json.py "<Elektrik.xlsx>"` (parola ≥12 karakter).
   Sekme açılınca "Yönetici girişi" parolayı sorar, çözme tarayıcıda yapılır (parola oturum boyunca sessionStorage'da). Parola
