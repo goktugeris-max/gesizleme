@@ -1,5 +1,5 @@
 {
-  "guncelleme": "2026-12-06T20:21:27+00:00",
+  "guncelleme": "2026-12-07T13:05:22+00:00",
   "kaynaklar": {
     "GoodWe": {
       "ok": false,
@@ -8,7 +8,7 @@
     },
     "SMA": {
       "ok": true,
-      "zaman": "2026-12-06T20:21:27+00:00",
+      "zaman": "2026-12-07T13:05:22+00:00",
       "adet": 2
     }
   },
@@ -225,10 +225,10 @@
       "ad": "ibbseyrekges",
       "kapasite_kwp": 401.76,
       "durum": "Kontrol Edilmedi",
-      "anlik_kw": 0.0,
-      "bugun_kwh": 224.03,
+      "anlik_kw": 56.52,
+      "bugun_kwh": 555.97,
       "invertorler": [],
-      "zaman": "2026-12-06T20:21:27+00:00"
+      "zaman": "2026-12-07T13:05:22+00:00"
     },
     {
       "kaynak": "SMA",
@@ -237,9 +237,9 @@
       "kapasite_kwp": 77.25,
       "durum": "Çalışıyor",
       "anlik_kw": 0.0,
-      "bugun_kwh": 54.02,
+      "bugun_kwh": 41.1,
       "invertorler": [],
-      "zaman": "2026-12-06T20:21:27+00:00"
+      "zaman": "2026-12-07T13:05:22+00:00"
     }
   ]
 }
