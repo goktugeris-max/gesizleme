@@ -31,3 +31,15 @@ not ve yorumlar ekiple paylaşılır. Bu tablolar herkese açık değildir (yaln
 
 ## Yedekleme
 Supabase panelinde **Table Editor → ... → Export to CSV**. Ücretsiz katmanda otomatik yedek sınırlıdır; ayda bir CSV indirmenizi öneririz.
+
+## Şifreli dosya yayını (elektrik.enc.json GitHub'a gitmeden) — bir kez
+
+`araclar/elektrik-yukle.html` şifreli elektrik dosyasını doğrudan buraya yükler (GitHub'a "Upload files, Commit" gerekmez). Dosya
+PAROLAYLA ŞİFRELİDİR; veri tabanında düz veri tutulmaz. Panel açılırken Supabase'teki ve GitHub'daki dosyadan `olusturma` damgası
+yeni olanı kullanır; Supabase ulaşılamazsa GitHub'daki dosya yedek olarak çalışır.
+
+1. Supabase → **SQL Editor** → **New query** → `supabase/sifreli_veri.sql` dosyasının tamamını yapıştırıp **RUN** (kurulum.sql çalışmış olmalı; tekrar çalıştırmak zararsız).
+2. Aracı açın (`araclar/elektrik-yukle.html`), **Yayına almak için giriş** bölümünde Veri Girişi hesabınızla (girişçi ya da yönetici) giriş yapın.
+3. Ham dosyayı ya da Elektrik.xlsx'i seçip **Yayına al**'a basın. Araç yükler, anonim olarak geri okuyup parolayla çözerek doğrular.
+4. Yanlış yükleme olursa önceki sürüm `sifreli_veri_gecmis` tablosunda durur (ad başına son 30). Geri dönmek için SQL Editor'da:
+   `update sifreli_veri set icerik = (select icerik from sifreli_veri_gecmis where ad = 'elektrik' order by arsiv_zaman desc limit 1) where ad = 'elektrik';`

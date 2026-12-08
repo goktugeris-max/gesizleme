@@ -19,6 +19,8 @@
     input[type=password], input[type=file] { width: 100%; padding: 9px 10px; border: 1px solid var(--cizgi); border-radius: 6px; font-size: 14px; background: #fff; }
     button { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 6px; background: var(--kurum); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: .5; cursor: default; }
+    button.ikincil { background: #fff; color: var(--kurum); border: 1px solid var(--kurum); margin-top: 8px; font-weight: 500; }
+    input[type=email], input[type=text] { width: 100%; padding: 9px 10px; border: 1px solid var(--cizgi); border-radius: 6px; font-size: 14px; background: #fff; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     th, td { padding: 6px 8px; border-bottom: 1px solid var(--cizgi); text-align: right; } th:first-child, td:first-child { text-align: left; }
     th { color: var(--yazi3); font-weight: 600; }
@@ -32,6 +34,16 @@
   <a href="../index.html"><img src="../logo-yatay.png" alt="İzmir Büyükşehir Belediyesi" /></a>
   <h1>Elektrik verisini yükle ve analiz et</h1>
   <small>Excel dosyalarınız bu sayfadan dışarı <b>gönderilmez</b>; her şey tarayıcınızda yapılır. Parola yalnızca şifrelemede kullanılır, kaydedilmez.</small>
+  <div class="kart" id="girisKart">
+    <h2>Yayına almak için giriş</h2>
+    <small>Dosyayı <b>GitHub'a gitmeden</b> doğrudan yayına almak için, panelin <b>Veri Girişi</b> hesabıyla (girişçi ya da yönetici rolü) giriş yapın. Giriş yapmazsanız aşağıdaki <b>Dosyayı indir</b> düğmeleriyle eski yöntem (GitHub'a yükleme) kullanılır.</small>
+    <div id="girisForm">
+      <label for="gEposta">E-posta</label><input id="gEposta" type="email" autocomplete="username" />
+      <label for="gSifre">Veri Girişi şifresi <small>(boş bırakırsanız aşağıdaki elektrik parolası denenir)</small></label><input id="gSifre" type="password" autocomplete="current-password" />
+      <button id="gBtn" type="button" class="ikincil">Giriş yap</button>
+    </div>
+    <div id="girisDurum" style="margin-top:10px;font-size:14px"></div>
+  </div>
   <div class="kart" id="hamKart">
     <h2>A) Aylık ham dosyayı ekle <small>(önerilen)</small></h2>
     <small>Dağıtım şirketinden gelen aylık dosyayı (örn. <b>10.Ekim_2026_Tümü.xlsx</b>) doğrudan seçin. Sayfa yayındaki şifreli veriyi parolanızla açar, yeni ayı ekler ve yeniden şifreler.</small>
@@ -39,7 +51,7 @@
       <li>Ham aylık dosyayı (birden fazla ay seçebilirsiniz) ve panelin Elektrik/ISO <b>parolasını</b> girin.</li>
       <li>Önizlemede ayın toplamı, geçen yılın aynı ayıyla kıyas ve veri kontrolleri görünür.</li>
       <li>Müstecir, GES net, üretim fazlası ve genel aydınlatma değerleri elinizdeyse yazın; <b>dördü de yazılırsa</b> ayın gerçek tüketimi de hesaplanır. Yazmazsanız ay panelde <b>faturalı (ön)</b> görünür, gerçek tüketim sonra eklenir.</li>
-      <li><b>Şifrele ve indir</b>, sonra dosyayı GitHub'da <b>data</b> klasörüne yükleyin (aşağıdaki B adımı 4 ile aynı).</li>
+      <li><b>Yayına al</b> düğmesi dosyayı şifreleyip doğrudan yayına alır (yukarıdaki girişle). GitHub'a gitmek istemezseniz yedek olarak <b>Dosyayı indir</b> da vardır; indirileni GitHub'da <b>data</b> klasörüne yükleyin.</li>
     </ol>
     <label for="ham">Aylık ham dosya(lar) (.xlsx)</label>
     <input id="ham" type="file" accept=".xlsx" multiple />
@@ -57,7 +69,8 @@
       <label for="ekFazla">Üretim fazlası (kWh)</label><input id="ekFazla" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
       <label for="ekGa">Genel aydınlatma tüketimi (kWh; %20 payı kuruma yazılır)</label><input id="ekGa" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
     </div>
-    <button id="hamGit" disabled>Şifrele ve indir</button>
+    <button id="hamYayin" disabled>Yayına al (GitHub gerekmez)</button>
+    <button id="hamGit" class="ikincil" disabled>Dosyayı indir (GitHub için, yedek)</button>
     <div id="hamSonuc"></div>
   </div>
   <div class="kart">
@@ -65,8 +78,8 @@
     <ol>
       <li><b>Elektrik.xlsx</b> dosyasını seçin (zorunlu). Ekibin <b>Analiz Dosyası</b>nı da seçerseniz 16 gruplu tutarlı toplamlar panele eklenir (isteğe bağlı).</li>
       <li>Aşağıda <b>önizleme ve kontrol</b> anında görünür: veri dönemi, yıllık tüketim, yeni aylar, uyarılar.</li>
-      <li>Panelde Elektrik/ISO için kullandığınız <b>aynı parolayı</b> yazıp <b>Şifrele ve indir</b>e basın; <code>elektrik.enc.json</code> inecek.</li>
-      <li>GitHub'da depoya girin, <b>data</b> klasörü, <b>Add file</b>, <b>Upload files</b> ile bu dosyayı yükleyip <b>Commit</b> deyin (aynı adlıysa üzerine yazılır). Birkaç dakika sonra panel yeni veriyle açılır.</li>
+      <li>Panelde Elektrik/ISO için kullandığınız <b>aynı parolayı</b> iki kez yazın. Yukarıda giriş yaptıysanız <b>Yayına al</b> ile doğrudan yayınlayın.</li>
+      <li>Girişsiz yedek yol: <b>Dosyayı indir</b>, sonra GitHub'da <b>data</b> klasörü, <b>Add file</b>, <b>Upload files</b> ile yükleyip <b>Commit</b> deyin (birkaç dakika sürer).</li>
     </ol>
     <label for="elk">Elektrik.xlsx</label>
     <input id="elk" type="file" accept=".xlsx" />
@@ -77,11 +90,15 @@
     <input id="parola" type="password" autocomplete="new-password" />
     <label for="parola2">Parolayı tekrar yazın (yazım hatasını önlemek için)</label>
     <input id="parola2" type="password" autocomplete="new-password" />
-    <button id="git" disabled>Şifrele ve indir</button>
+    <button id="yayin" disabled>Yayına al (GitHub gerekmez)</button>
+    <button id="git" class="ikincil" disabled>Dosyayı indir (GitHub için, yedek)</button>
     <div id="sonuc"></div>
   </div>
-  <p><small>Şifreli dosyada abone numarası, adres, kabin bilgisi ve TL tutarları <b>bulunmaz</b>; yalnızca ay, daire başkanlığı, tarife ve tedarikçi bazında kWh toplamları vardır. Aynı işi bilgisayarda <code>collector/elektrik_to_json.py</code> betiği de yapar; bu sayfa onunla aynı hesabı tarayıcıda yapar.</small></p>
+  <p><small>Şifreli dosyada abone numarası, adres, kabin bilgisi ve TL tutarları <b>bulunmaz</b>; yalnızca ay, daire başkanlığı, tarife ve tedarikçi bazında kWh toplamları vardır. Yayına alınan dosya da parolayla şifrelidir; veri tabanında düz veri tutulmaz. Aynı işi bilgisayarda <code>collector/elektrik_to_json.py</code> betiği de yapar; bu sayfa onunla aynı hesabı tarayıcıda yapar.</small></p>
 </main>
+<script src="../supabase-ayar.js"></script>
+<script src="../veridb.js"></script>
+<script src="../sifreli-veri.js"></script>
 <script src="../elektrik-oku.js"></script>
 <script>
 (function () {
@@ -160,9 +177,9 @@
   async function mevcutKarsilastir() {
     MEVCUT = null;
     const p = $('parola').value; if (p.length < 12) return;
-    try { const r = await fetch('../data/elektrik.enc.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) MEVCUT = await coz(await r.json(), p); } catch (e) { MEVCUT = null; }
+    try { MEVCUT = await SifreliVeri.coz('elektrik', '../data/elektrik.enc.json', p); } catch (e) { MEVCUT = null; }
   }
-  function hazirMi() { $('git').disabled = !(VERI && $('parola').value.length >= 12 && $('parola').value === $('parola2').value); }
+  function hazirMi() { $('git').disabled = !(VERI && $('parola').value.length >= 12 && $('parola').value === $('parola2').value); yayinHazirMi(); }
   $('elk').onchange = dosyalariOku; $('analiz').onchange = dosyalariOku;
   $('parola').oninput = () => { hazirMi(); clearTimeout(window.__pB); window.__pB = setTimeout(() => { if ($('parola').value.length >= 12 && VERI) mevcutKarsilastir().then(onizle); }, 700); };
   $('parola2').oninput = () => { hazirMi(); mesaj($('parola2').value && $('parola').value !== $('parola2').value ? 'Parolalar aynı değil.' : '', 'hata'); };
@@ -179,6 +196,49 @@
     } catch (e) { mesaj('Hata: ' + e.message, 'hata'); }
     hazirMi();
   };
+  // ---------- Yayına alma (Supabase) ----------
+  const giriste = () => !!(window.VeriDB && VeriDB.hazir() && VeriDB.oturum());
+  let ROL = null;
+  function girisGoster() {
+    const o = giriste() && VeriDB.oturum();
+    $('girisForm').style.display = o ? 'none' : '';
+    $('girisDurum').innerHTML = !(window.VeriDB && VeriDB.hazir()) ? '<span class="uyari">Veri tabanı ayarı bulunamadı; yalnız dosya indirme kullanılabilir.</span>'
+      : o ? `<span class="ok">● Giriş yapıldı: ${esc(o.user.email)} (${esc(ROL || 'rol okunuyor…')})</span> <a href="#" id="gCik">çıkış</a>` : '';
+    const c = $('gCik'); if (c) c.onclick = (e) => { e.preventDefault(); VeriDB.cikis(); ROL = null; girisGoster(); yayinHazirMi(); };
+  }
+  $('gEposta').value = (() => { try { return localStorage.getItem('veri_eposta') || ''; } catch (e) { return ''; } })();
+  $('gBtn').onclick = async () => {
+    $('girisDurum').textContent = 'Giriş yapılıyor…';
+    try {
+      const ep = $('gEposta').value.trim(), sf = $('gSifre').value || $('parolaA').value || $('parola').value;
+      if (!ep || !sf) throw new Error('E-posta ve şifre gerekli.');
+      await VeriDB.giris(ep, sf); try { localStorage.setItem('veri_eposta', ep); } catch (e) { /* depolama yok */ }
+      const r = await VeriDB.rol(); ROL = r && r.rol;
+      if (ROL !== 'girisci' && ROL !== 'yonetici') { girisGoster(); $('girisDurum').innerHTML += '<br><span class="uyari">Bu hesabın yazma yetkisi yok (rol: ' + esc(ROL || 'yok') + '). Yönetici size "girisci" rolü vermeli.</span>'; }
+      else girisGoster();
+    } catch (e) { $('girisDurum').innerHTML = '<span class="hata">' + esc(/invalid|credentials/i.test(e.message) ? 'E-posta ya da şifre yanlış.' : e.message) + '</span>'; }
+    yayinHazirMi();
+  };
+  const yazabilir = () => giriste() && (ROL === 'girisci' || ROL === 'yonetici');
+  function yayinHazirMi() { $('hamYayin').disabled = !(SONUC && $('parolaA').value.length >= 12 && yazabilir()); $('yayin').disabled = !(VERI && $('parola').value.length >= 12 && $('parola').value === $('parola2').value && yazabilir()); }
+  /** Şifreler, Supabase'e yazar, anonim okuyup parolayla çözerek doğrular. */
+  async function yayinla(veri, parola) {
+    if (!yazabilir()) throw new Error('Önce yukarıda Veri Girişi hesabıyla (girişçi/yönetici) giriş yapın.');
+    const cikti = JSON.parse(JSON.stringify(veri)); delete cikti._satir;
+    const dosya = await sifrele(cikti, parola);
+    await coz(dosya, parola);   // öz-sınama: aynı parolayla geri açılabiliyor mu
+    await VeriDB.istek('/rest/v1/sifreli_veri?on_conflict=ad', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ ad: 'elektrik', icerik: JSON.stringify(dosya) }] });
+    // doğrulama: herkesin göreceği (anonim) kopyayı oku, çöz, damgayı karşılaştır
+    SifreliVeri.sifirla();
+    const z = await SifreliVeri.zarflar('elektrik', '../data/elektrik.enc.json');
+    if (!z.supabase) throw new Error('Yüklendi ama doğrulama için geri okunamadı.');
+    const geri = await coz(z.supabase, parola);
+    if (geri.olusturma !== cikti.olusturma) throw new Error('Doğrulama başarısız: yayındaki kopya yüklenenle aynı değil.');
+    SifreliVeri.sifirla();
+    return cikti;
+  }
+  girisGoster();
+
   // ---------- A) Aylık ham dosya ----------
   const { hamAyOku, hamAyEkle, hamAdIpucu } = window.ElkOku;
   let HAM = [], YAYIN = null, SONUC = null;   // HAM: [{ad, ham}], YAYIN: çözülmüş yayındaki veri, SONUC: birleşmiş veri
@@ -189,9 +249,9 @@
   async function yayinAl(parola) {
     const f = $('yayinDosya').files[0];
     let dosya;
-    if (f) dosya = JSON.parse(await f.text());
-    else { const r = await fetch('../data/elektrik.enc.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('Yayındaki elektrik.enc.json alınamadı (' + r.status + '). Dosyayı yukarıdan elle seçebilirsiniz.'); dosya = await r.json(); }
-    try { return await coz(dosya, parola); } catch (e) { throw new Error('Parola yanlış ya da dosya açılamadı.'); }
+    if (f) { try { return await coz(JSON.parse(await f.text()), parola); } catch (e) { throw new Error('Parola yanlış ya da dosya açılamadı.'); } }
+    // Supabase ve GitHub'daki dosyadan hangisi yeniyse o (sifreli-veri.js)
+    try { return await SifreliVeri.coz('elektrik', '../data/elektrik.enc.json', parola); } catch (e) { throw new Error('Yayındaki veri alınamadı ya da parola yanlış.'); }
   }
 
   async function hamHazirla() {
@@ -260,7 +320,7 @@
       : `<p class="ok">Tüm aylar tamam: panelin veri dönemi ${ayAd(v.son_donem.yil, v.son_donem.ay)}.</p>`;
     el.innerHTML = html;
   }
-  function hamHazirMi() { $('hamGit').disabled = !(SONUC && $('parolaA').value.length >= 12); }
+  function hamHazirMi() { $('hamGit').disabled = !(SONUC && $('parolaA').value.length >= 12); yayinHazirMi(); }
   $('ham').onchange = hamHazirla; $('yayinDosya').onchange = hamHazirla;
   // Parola yapıştırıldığında ya da yazıldığında (12+ karakter) kısa bir beklemeyle önizleme yenilenir
   $('parolaA').oninput = () => { hamHazirMi(); clearTimeout(window.__pT); window.__pT = setTimeout(() => { if ($('parolaA').value.length >= 12 && $('ham').files.length) hamHazirla(); }, 700); };
@@ -277,6 +337,17 @@
       hm('Hazır ✔  elektrik.enc.json indirildi. Şimdi GitHub’da data klasörüne yükleyip Commit deyin; birkaç dakika sonra panel yeni veriyle açılır.', 'ok');
     } catch (e) { hm('Hata: ' + e.message, 'hata'); }
     hamHazirMi();
+  };
+  const YAYIN_OK = 'Yayında ✔  Dosya şifrelendi, yayına alındı ve geri okunarak doğrulandı. Panel, sayfa yenilenince yeni veriyle açılır; GitHub’a yüklemeniz gerekmez. Önceki sürüm geri dönülebilecek şekilde saklandı.';
+  $('hamYayin').onclick = async () => {
+    $('hamYayin').disabled = true; hm('Şifreleniyor ve yayına alınıyor… (birkaç saniye sürebilir)');
+    try { await yayinla(SONUC, $('parolaA').value); hm(YAYIN_OK, 'ok'); } catch (e) { hm('Hata: ' + e.message, 'hata'); }
+    yayinHazirMi();
+  };
+  $('yayin').onclick = async () => {
+    $('yayin').disabled = true; mesaj('Şifreleniyor ve yayına alınıyor… (birkaç saniye sürebilir)');
+    try { await yayinla(VERI, $('parola').value); mesaj(YAYIN_OK, 'ok'); } catch (e) { mesaj('Hata: ' + e.message, 'hata'); }
+    yayinHazirMi();
   };
   window.ElkYukle = { elektrikOku, analizOku, sifrele, coz, hamAyOku, hamAyEkle };   // deneme için
 })();

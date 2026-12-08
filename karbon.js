@@ -68,8 +68,7 @@
   async function getir(yol) { const r = await fetch(yol + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
   async function parolaDene(p) {
     try {
-      if (!sifrelE) sifrelE = await getir('data/elektrik.enc.json');
-      E = await coz(sifrelE, p);
+      E = await SifreliVeri.coz('elektrik', 'data/elektrik.enc.json', p);   // Supabase ya da GitHub, hangisi yeniyse
       try { if (!sifrelI) sifrelI = await getir('data/iso50001.enc.json'); I = await coz(sifrelI, p); } catch (e) { I = null; }
       return true;
     } catch (e) { E = null; return false; }

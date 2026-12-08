@@ -36,7 +36,7 @@
   const oturum = (v) => { try { return v === undefined ? sessionStorage.getItem('elp') : (v === null ? sessionStorage.removeItem('elp') : sessionStorage.setItem('elp', v)); } catch (e) { return null; } };
 
   async function yukle(parola) {
-    const E = await coz(await getJson('data/elektrik.enc.json'), parola);   // yanlış parolada burada hata verir
+    const E = await SifreliVeri.coz('elektrik', 'data/elektrik.enc.json', parola);   // yanlış parolada burada hata verir (Supabase ya da GitHub, hangisi yeniyse)
     const tam = async (u) => { try { return await coz(await getJson(u), parola); } catch (e) { return null; } };
     const [I, IST] = await Promise.all([tam('data/iso50001.enc.json'), tam('data/istirak.enc.json')]);
     const [K, G] = await Promise.all([getJson('data/kaynak_raporu.json'), getJson('data/dogalgaz.json')]);
