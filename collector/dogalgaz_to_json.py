@@ -107,6 +107,29 @@ def zenginlestir(c, bilgi):
     print(f"abone bilgisi: {n}/{len(c['aboneler'])} abone eşleşti; durum dağılımı:", {d: sum(1 for a in c['aboneler'] if a.get('durum') == d) for d in ("etkin", "kapali", "iptal")})
 
 
+def mevcuttan_koru(c):
+    """--abone-bilgi verilmediyse mevcut data/dogalgaz.json'daki durum/bitis/sektor/bina alanlarını kimliğe göre taşır
+    (yeni çizelge geldiğinde abone bilgi listesi yeniden istenmesin)."""
+    yol = os.path.join(os.path.dirname(OUT_PATH), "dogalgaz.json")
+    try:
+        with open(yol, encoding="utf-8") as f:
+            eski = {a["id"]: a for a in json.load(f).get("aboneler", [])}
+    except (OSError, ValueError):
+        return
+    n = 0
+    for a in c["aboneler"]:
+        e = eski.get(a["id"])
+        if not e or "durum" not in e:
+            continue
+        n += 1
+        for k in ("durum", "bitis", "sektor"):
+            if k in e:
+                a[k] = e[k]
+        if e.get("bina"):
+            a["bina"] = e["bina"]
+    print(f"abone bilgisi mevcut dosyadan korundu: {n}/{len(c['aboneler'])} abone")
+
+
 def oku(yol):
     wb = openpyxl.load_workbook(yol, data_only=True)
     aboneler, m3, notlar = {}, {}, []
@@ -172,6 +195,8 @@ def main():
     c = oku(args[0])
     if "--abone-bilgi" in sys.argv:
         zenginlestir(c, abone_bilgisi(sys.argv[sys.argv.index("--abone-bilgi") + 1]))
+    else:
+        mevcuttan_koru(c)
     ozet(c)
     if "--kontrol" in sys.argv:
         return 0
