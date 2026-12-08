@@ -69,6 +69,7 @@
       <label for="ekFazla">Üretim fazlası (kWh)</label><input id="ekFazla" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
       <label for="ekGa">Genel aydınlatma tüketimi (kWh; %20 payı kuruma yazılır)</label><input id="ekGa" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
     </div>
+    <div id="hamNeden" class="uyari" style="margin-top:12px;font-size:13px"></div>
     <button id="hamYayin" disabled>Yayına al (GitHub gerekmez)</button>
     <button id="hamGit" class="ikincil" disabled>Dosyayı indir (GitHub için, yedek)</button>
     <div id="hamSonuc"></div>
@@ -90,6 +91,7 @@
     <input id="parola" type="password" autocomplete="new-password" />
     <label for="parola2">Parolayı tekrar yazın (yazım hatasını önlemek için)</label>
     <input id="parola2" type="password" autocomplete="new-password" />
+    <div id="yayinNeden" class="uyari" style="margin-top:12px;font-size:13px"></div>
     <button id="yayin" disabled>Yayına al (GitHub gerekmez)</button>
     <button id="git" class="ikincil" disabled>Dosyayı indir (GitHub için, yedek)</button>
     <div id="sonuc"></div>
@@ -220,7 +222,30 @@
     yayinHazirMi();
   };
   const yazabilir = () => giriste() && (ROL === 'girisci' || ROL === 'yonetici');
-  function yayinHazirMi() { $('hamYayin').disabled = !(SONUC && $('parolaA').value.length >= 12 && yazabilir()); $('yayin').disabled = !(VERI && $('parola').value.length >= 12 && $('parola').value === $('parola2').value && yazabilir()); }
+  // Düğme kapalıysa nedenini yazar (hangi adım eksik)
+  function eksikler(dosyaVar, parolaTamam) {
+    const e = [];
+    if (!dosyaVar) e.push('dosya seçilmedi ya da okunamadı');
+    if (!parolaTamam) e.push('parola yazılmadı (en az 12 karakter)');
+    if (!(window.VeriDB && VeriDB.hazir())) e.push('veri tabanı ayarı yok');
+    else if (!giriste()) e.push('yukarıdan Veri Girişi hesabıyla giriş yapılmadı');
+    else if (!ROL) e.push('hesabın rolü okunuyor');
+    else if (!yazabilir()) e.push('hesabın yazma yetkisi yok (rol: ' + ROL + ')');
+    return e;
+  }
+  function yayinHazirMi() {
+    const a = eksikler(!!SONUC, $('parolaA').value.length >= 12), b = eksikler(!!VERI, $('parola').value.length >= 12 && $('parola').value === $('parola2').value);
+    $('hamYayin').disabled = a.length > 0; $('yayin').disabled = b.length > 0;
+    $('hamNeden').textContent = a.length ? 'Yayına al düğmesi için eksik: ' + a.join('; ') + '.' : '';
+    $('yayinNeden').textContent = b.length ? 'Yayına al düğmesi için eksik: ' + b.join('; ') + '.' : '';
+  }
+  // Başka sekmede/sayfada (Veri Girişi) açılmış oturum varsa rolü oradan oku
+  async function rolOku() {
+    try { const r = await VeriDB.rol(); ROL = r && r.rol; } catch (e) { ROL = null; }
+    if (!ROL) { VeriDB.cikis(); girisGoster(); $('girisDurum').innerHTML = '<span class="uyari">Açık oturumun süresi dolmuş ya da rol okunamadı; lütfen yeniden giriş yapın.</span>'; }
+    else girisGoster();
+    yayinHazirMi();
+  }
   /** Şifreler, Supabase'e yazar, anonim okuyup parolayla çözerek doğrular. */
   async function yayinla(veri, parola) {
     if (!yazabilir()) throw new Error('Önce yukarıda Veri Girişi hesabıyla (girişçi/yönetici) giriş yapın.');
@@ -238,6 +263,7 @@
     return cikti;
   }
   girisGoster();
+  if (giriste()) rolOku();
 
   // ---------- A) Aylık ham dosya ----------
   const { hamAyOku, hamAyEkle, hamAdIpucu } = window.ElkOku;
@@ -338,6 +364,7 @@
     } catch (e) { hm('Hata: ' + e.message, 'hata'); }
     hamHazirMi();
   };
+  yayinHazirMi();   // açılışta da eksik adımları göster
   const YAYIN_OK = 'Yayında ✔  Dosya şifrelendi, yayına alındı ve geri okunarak doğrulandı. Panel, sayfa yenilenince yeni veriyle açılır; GitHub’a yüklemeniz gerekmez. Önceki sürüm geri dönülebilecek şekilde saklandı.';
   $('hamYayin').onclick = async () => {
     $('hamYayin').disabled = true; hm('Şifreleniyor ve yayına alınıyor… (birkaç saniye sürebilir)');
