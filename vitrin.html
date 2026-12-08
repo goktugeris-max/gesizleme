@@ -332,6 +332,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="supabase-ayar.js"></script>
 <script src="veridb.js"></script>
+<script src="sifreli-veri.js"></script>
 <script>
 (() => {
   'use strict';
@@ -553,8 +554,8 @@
   }
   async function sifreliYukle() {
     const p = parolaAl(); if (!p) { M.elek = M.iso = null; return false; }
-    const [ee, ie] = await Promise.all([getir('data/elektrik.enc.json'), getir('data/iso50001.enc.json')]);
-    try { M.elek = ee ? await coz(ee, p) : null; } catch (e) { M.elek = null; }
+    const ie = await getir('data/iso50001.enc.json');
+    try { M.elek = await SifreliVeri.coz('elektrik', 'data/elektrik.enc.json', p, getir); } catch (e) { M.elek = null; }
     try { M.iso = ie ? await coz(ie, p) : null; } catch (e) { M.iso = null; }
     return !!(M.elek || M.iso);
   }

@@ -383,14 +383,8 @@
   const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   const oturum = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : (v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v)); } catch (e) { return null; } };
 
-  async function coz(parola) {
-    const anahtarMalzeme = await crypto.subtle.importKey('raw', new TextEncoder().encode(parola), 'PBKDF2', false, ['deriveKey']);
-    const anahtar = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: b64(sifreli.salt), iterations: sifreli.iter, hash: 'SHA-256' },
-      anahtarMalzeme, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const acik = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(sifreli.iv) }, anahtar, b64(sifreli.data));
-    return JSON.parse(new TextDecoder().decode(acik));
-  }
+  // Veri iki yerden gelebilir (Supabase `sifreli_veri` ve GitHub'daki dosya); yeni olan seçilir (sifreli-veri.js)
+  const coz = (parola) => SifreliVeri.coz('elektrik', 'data/elektrik.enc.json', parola);
 
   function girisFormu(hata) {
     document.getElementById('elIcerik').classList.add('hidden');
@@ -419,9 +413,8 @@
   async function yukle() {
     try {
       if (!sifreli) {
-        const r = await fetch('data/elektrik.enc.json?t=' + Date.now(), { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status);
-        sifreli = await r.json();
+        if (!(await SifreliVeri.var('elektrik', 'data/elektrik.enc.json'))) throw new Error('veri yok');
+        sifreli = true;
       }
       const kayitli = oturum('elp');
       if (kayitli && await ac_dene(kayitli)) return;

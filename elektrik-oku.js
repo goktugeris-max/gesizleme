@@ -104,7 +104,7 @@
       if (ref && Math.abs(v - ref) > 1) notlar.push({ yil: +y, ay: AYLAR[i], ham_veri_toplami: Math.round(v), yillik_durum: Math.round(ref), fark: Math.round(ref - v) });
     }));
     return {
-      olusturma: new Date().toISOString().slice(0, 10), son_donem: { yil: enSonYil, ay: sonAy }, aylik,
+      olusturma: new Date().toISOString(), son_donem: { yil: enSonYil, ay: sonAy }, aylik,
       abone_sayisi: Object.fromEntries(Object.keys(aboneSayisi).sort().map((y) => [y, aboneSayisi[y]])),
       db: kisalt(db), tarife: kisalt(tarife), tedarikci: kisalt(tedarikci),
       db_tarife: Object.fromEntries(Object.keys(dbTarife).sort().map((ad) => [ad, kisalt(dbTarife[ad])])),
@@ -248,7 +248,7 @@
     A.gercek[i] = [f, e, m, h, gs].every((v) => v != null) ? yuvarla(f + e - m - h + gs) : null;
     out.veri_notlari = (out.veri_notlari || []).filter((n) => !(n.yil === ham.yil && n.ay === AYLAR[i]));
     out.ham_aylar = Array.from(new Set([...(out.ham_aylar || []), y + '-' + String(ham.ay).padStart(2, '0')])).sort();
-    out.olusturma = new Date().toISOString().slice(0, 10);
+    out.olusturma = new Date().toISOString();   // tam zaman damgası: Supabase ile GitHub dosyası arasında yeni olan seçilir (sifreli-veri.js)
     return donemHesapla(out);
   }
 
