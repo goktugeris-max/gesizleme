@@ -149,5 +149,108 @@
     return cikti;
   }
 
-  window.ElkOku = { elektrikOku, analizOku };
+  // ---------- Aylık ham dosya (dağıtım şirketinden gelen "<ay>.<Ay>_<yıl>_Tümü.xlsx") ----------
+  // Tek sayfa; 3. satır başlık (Birim Adı, DB, Abone No, ..., Tarifesi, Tedarikçi, ..., Toplam Tüketim); üstte ay numarası ve adı.
+  // "Toplam Tüketim" = "Aktif kWh" + "Toplam Aktif kWh" (bazı abonelerde okuma iki sütuna bölünür).
+  const ASCII = (t) => String(t == null ? '' : t).replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i').toLowerCase()
+    .replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/\s+/g, ' ').trim();
+  const AY_ASCII = AYLAR.map(ASCII);
+  const ayBul = (t) => { const k = ASCII(t); const i = AY_ASCII.findIndex((a) => k === a || k.startsWith(a)); return i < 0 ? null : i + 1; };
+
+  /** Dosya adından yıl/ay ipucu: "10.Ekim_2026_Tümü.xlsx" -> {yil: 2026, ay: 10}. */
+  function hamAdIpucu(ad) {
+    const t = String(ad || ''), y = t.match(/(20\d\d)/);
+    let ay = null; const bas = t.match(/^\s*(\d{1,2})[._\s-]/);
+    if (bas && +bas[1] >= 1 && +bas[1] <= 12) ay = +bas[1];
+    if (ay == null) { const w = t.split(/[^A-Za-zÇĞİÖŞÜçğıöşü]+/).map(ayBul).find(Boolean); ay = w || null; }
+    return { yil: y ? +y[1] : null, ay };
+  }
+
+  /** Ham aylık dosyayı okur. ipucu = {yil, ay} (dosya adından / elle); dosyada ay yoksa ipucu kullanılır. */
+  function hamAyOku(wb, ipucu) {
+    ipucu = ipucu || {};
+    const M = matris(wb.Sheets[wb.SheetNames[0]]);
+    let h = -1;
+    for (let i = 0; i < Math.min(M.length, 15); i++) { const r = (M[i] || []).map(ASCII); if (r.includes('abone no') && (r.includes('toplam tuketim') || r.includes('toplam aktif kwh'))) { h = i; break; } }
+    if (h < 0) throw new Error('Bu dosya aylık ham elektrik dosyasına benzemiyor ("Abone No" ve "Toplam Tüketim" başlıkları bulunamadı).');
+    const bas = (M[h] || []).map(ASCII), kol = (...ad) => { for (const a of ad) { const j = bas.indexOf(a); if (j >= 0) return j; } return -1; };
+    const c = { ab: kol('abone no'), db: kol('db'), tar: kol('tarifesi', 'tarife'), ted: kol('tedarikci'), tt: kol('toplam tuketim'), akt: kol('aktif kwh'), tak: kol('toplam aktif kwh') };
+    ['ab', 'db', 'tar', 'ted'].forEach((k) => { if (c[k] < 0) throw new Error('Ham dosyada gerekli sütun yok: ' + { ab: 'Abone No', db: 'DB', tar: 'Tarifesi', ted: 'Tedarikçi' }[k]); });
+    if (c.tt < 0 && (c.akt < 0 || c.tak < 0)) throw new Error('Ham dosyada "Toplam Tüketim" (ya da Aktif kWh + Toplam Aktif kWh) sütunu yok.');
+    // ay: başlığın üstündeki hücrelerden (sayı 1-12 ve/veya ay adı)
+    let ayNo = null, ayAd = null;
+    for (let i = 0; i < h; i++) (M[i] || []).forEach((v) => {
+      if (v == null || v === '') return;
+      const n = sayi(v); if (ayNo == null && n != null && Number.isInteger(n) && n >= 1 && n <= 12) ayNo = n;
+      else if (ayAd == null && typeof v === 'string' && ayBul(v)) ayAd = ayBul(v);
+    });
+    if (ayNo != null && ayAd != null && ayNo !== ayAd) throw new Error(`Dosyada ay numarası (${ayNo}) ile ay adı (${AYLAR[ayAd - 1]}) uyuşmuyor.`);
+    const ay = ayNo || ayAd || ipucu.ay;
+    if (!ay) throw new Error('Dosyadan ay okunamadı; dosya adını "10.Ekim_2026_Tümü.xlsx" gibi yazın.');
+    if (ipucu.ay && ipucu.ay !== ay) throw new Error(`Dosya adındaki ay (${AYLAR[ipucu.ay - 1]}) ile dosyanın içindeki ay (${AYLAR[ay - 1]}) uyuşmuyor.`);
+    const satir = []; let sifir = 0, bolunmus = 0, atlanan = 0;
+    for (let i = h + 1; i < M.length; i++) {
+      const r = M[i]; if (!r || r[c.ab] == null || String(r[c.ab]).trim() === '') continue;
+      const akt = c.akt >= 0 ? sayi(r[c.akt]) : null, tak = c.tak >= 0 ? sayi(r[c.tak]) : null;
+      const kwh = c.tt >= 0 && sayi(r[c.tt]) != null ? sayi(r[c.tt]) : (akt || 0) + (tak || 0);
+      if (kwh == null || isNaN(kwh)) { atlanan++; continue; }
+      if (kwh === 0) sifir++; if (akt) bolunmus++;
+      satir.push({ abone: String(r[c.ab]).trim(), db: r[c.db], tarife: r[c.tar], tedarikci: r[c.ted], kwh });
+    }
+    if (!satir.length) throw new Error('Ham dosyada abone satırı bulunamadı.');
+    return { yil: ipucu.yil || null, ay, satir, toplam: satir.reduce((t, x) => t + x.kwh, 0), sifir, bolunmus, atlanan };
+  }
+
+  /** son_donem'i ve "ön ay" listesini arrays'ten yeniden hesaplar: son_donem = gerçek tüketimi tam olan son ay; ön aylar = yalnız faturalısı olan sonrakiler. */
+  function donemHesapla(v) {
+    let { yil, ay } = v.son_donem;
+    const tam = (y, a) => { const A = v.aylik[String(y)]; return !!A && A.gercek[a - 1] != null; };
+    for (;;) { let ny = yil, na = ay + 1; if (na > 12) { na = 1; ny++; } if (tam(ny, na)) { yil = ny; ay = na; } else break; }
+    v.son_donem = { yil, ay };
+    const on = [];
+    Object.keys(v.aylik).map(Number).sort((a, b) => a - b).forEach((y) => {
+      const A = v.aylik[String(y)];
+      for (let a = 1; a <= 12; a++) if ((y > yil || (y === yil && a > ay)) && A.faturali[a - 1] > 0 && A.gercek[a - 1] == null) on.push({ yil: y, ay: a });
+    });
+    if (on.length) v.on_aylar = on; else delete v.on_aylar;
+    return v;
+  }
+
+  /** Ham aylık veriyi yayındaki veriye ekler (aynı ay varsa ÜZERİNE yazar). ek = {mustecir, ges_net, fazla, genel_aydinlatma} (kWh; hepsi verilirse ay "tam" olur). */
+  function hamAyEkle(veri, ham, ek) {
+    if (!ham.yil) throw new Error('Yıl belli değil.');
+    const out = JSON.parse(JSON.stringify(veri)), y = String(ham.yil), i = ham.ay - 1;
+    const ad = (v) => (v == null || v === 0 || v === '0' || String(v).trim() === '' ? 'Belirtilmemiş' : String(v).trim());
+    const g = { db: {}, tarife: {}, tedarikci: {}, dbTarife: {} }; const aboneler = new Set(); let toplam = 0;
+    ham.satir.forEach((r) => {
+      const d = ad(r.db), t = ad(r.tarife), s = ad(r.tedarikci);
+      g.db[d] = (g.db[d] || 0) + r.kwh; g.tarife[t] = (g.tarife[t] || 0) + r.kwh; g.tedarikci[s] = (g.tedarikci[s] || 0) + r.kwh;
+      (g.dbTarife[d] = g.dbTarife[d] || {})[t] = (g.dbTarife[d][t] || 0) + r.kwh;
+      aboneler.add(r.abone); toplam += r.kwh;
+    });
+    const yaz = (hedef, hesap) => {
+      Object.keys(hesap).forEach((k) => { hedef[k] = hedef[k] || {}; if (!hedef[k][y]) hedef[k][y] = new Array(12).fill(0); });
+      Object.keys(hedef).forEach((k) => { if (hedef[k][y]) hedef[k][y][i] = yuvarla(hesap[k] || 0); });
+    };
+    yaz(out.db, g.db); yaz(out.tarife, g.tarife); yaz(out.tedarikci, g.tedarikci);
+    Object.keys(g.dbTarife).forEach((d) => { out.db_tarife[d] = out.db_tarife[d] || {}; });
+    Object.keys(out.db_tarife).forEach((d) => yaz(out.db_tarife[d], g.dbTarife[d] || {}));
+    const bos12 = () => new Array(12).fill(null);
+    const A = (out.aylik[y] = out.aylik[y] || { faturali: bos12(), aydinlatma_pay: bos12(), mustecir: bos12(), ges_net: bos12(), fazla: bos12(), gercek: bos12() });
+    A.faturali[i] = yuvarla(toplam);
+    (out.abone_sayisi[y] = out.abone_sayisi[y] || bos12())[i] = aboneler.size;
+    out.genel_aydinlatma = out.genel_aydinlatma || {}; out.genel_aydinlatma[y] = out.genel_aydinlatma[y] || bos12();
+    if (ek && ['mustecir', 'ges_net', 'fazla', 'genel_aydinlatma'].every((k) => ek[k] != null && isFinite(ek[k]))) {
+      A.mustecir[i] = yuvarla(ek.mustecir); A.ges_net[i] = yuvarla(ek.ges_net); A.fazla[i] = yuvarla(ek.fazla);
+      out.genel_aydinlatma[y][i] = yuvarla(ek.genel_aydinlatma); A.aydinlatma_pay[i] = yuvarla(ek.genel_aydinlatma * 0.2);
+    }
+    const f = A.faturali[i], e = A.aydinlatma_pay[i], m = A.mustecir[i], h = A.fazla[i], gs = A.ges_net[i];
+    A.gercek[i] = [f, e, m, h, gs].every((v) => v != null) ? yuvarla(f + e - m - h + gs) : null;
+    out.veri_notlari = (out.veri_notlari || []).filter((n) => !(n.yil === ham.yil && n.ay === AYLAR[i]));
+    out.ham_aylar = Array.from(new Set([...(out.ham_aylar || []), y + '-' + String(ham.ay).padStart(2, '0')])).sort();
+    out.olusturma = new Date().toISOString().slice(0, 10);
+    return donemHesapla(out);
+  }
+
+  window.ElkOku = { elektrikOku, analizOku, hamAyOku, hamAyEkle, hamAdIpucu, donemHesapla };
 })();
