@@ -32,7 +32,36 @@
   <a href="../index.html"><img src="../logo-yatay.png" alt="İzmir Büyükşehir Belediyesi" /></a>
   <h1>Elektrik verisini yükle ve analiz et</h1>
   <small>Excel dosyalarınız bu sayfadan dışarı <b>gönderilmez</b>; her şey tarayıcınızda yapılır. Parola yalnızca şifrelemede kullanılır, kaydedilmez.</small>
+  <div class="kart" id="hamKart">
+    <h2>A) Aylık ham dosyayı ekle <small>(önerilen)</small></h2>
+    <small>Dağıtım şirketinden gelen aylık dosyayı (örn. <b>10.Ekim_2026_Tümü.xlsx</b>) doğrudan seçin. Sayfa yayındaki şifreli veriyi parolanızla açar, yeni ayı ekler ve yeniden şifreler.</small>
+    <ol>
+      <li>Ham aylık dosyayı (birden fazla ay seçebilirsiniz) ve panelin Elektrik/ISO <b>parolasını</b> girin.</li>
+      <li>Önizlemede ayın toplamı, geçen yılın aynı ayıyla kıyas ve veri kontrolleri görünür.</li>
+      <li>Müstecir, GES net, üretim fazlası ve genel aydınlatma değerleri elinizdeyse yazın; <b>dördü de yazılırsa</b> ayın gerçek tüketimi de hesaplanır. Yazmazsanız ay panelde <b>faturalı (ön)</b> görünür, gerçek tüketim sonra eklenir.</li>
+      <li><b>Şifrele ve indir</b>, sonra dosyayı GitHub'da <b>data</b> klasörüne yükleyin (aşağıdaki B adımı 4 ile aynı).</li>
+    </ol>
+    <label for="ham">Aylık ham dosya(lar) (.xlsx)</label>
+    <input id="ham" type="file" accept=".xlsx" multiple />
+    <div id="hamYil"></div>
+    <label for="parolaA">Parola (panelde kullandığınız aynı parola)</label>
+    <input id="parolaA" type="password" autocomplete="current-password" />
+    <label for="yayinDosya">Yayındaki elektrik.enc.json <small>(isteğe bağlı; boş bırakılırsa sitedeki dosya kullanılır)</small></label>
+    <input id="yayinDosya" type="file" accept=".json" />
+    <div id="hamOnizleme" class="kay"></div>
+    <div id="ekAlan" style="display:none">
+      <h2 style="margin-top:16px">Gerçek tüketim için (isteğe bağlı) <small id="ekAy"></small></h2>
+      <small>kWh olarak yazın. Dördünü de yazarsanız ay tamamlanır. Bilmiyorsanız boş bırakın.</small>
+      <label for="ekMustecir">Müstecir noktalara verilen (kWh)</label><input id="ekMustecir" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
+      <label for="ekGes">GES net üretim (kWh)</label><input id="ekGes" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
+      <label for="ekFazla">Üretim fazlası (kWh)</label><input id="ekFazla" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
+      <label for="ekGa">Genel aydınlatma tüketimi (kWh; %20 payı kuruma yazılır)</label><input id="ekGa" type="number" min="0" step="any" style="width:100%;padding:9px 10px;border:1px solid var(--cizgi);border-radius:6px" />
+    </div>
+    <button id="hamGit" disabled>Şifrele ve indir</button>
+    <div id="hamSonuc"></div>
+  </div>
   <div class="kart">
+    <h2>B) Elektrik.xlsx dosyasının tamamı <small>(eski yol)</small></h2>
     <ol>
       <li><b>Elektrik.xlsx</b> dosyasını seçin (zorunlu). Ekibin <b>Analiz Dosyası</b>nı da seçerseniz 16 gruplu tutarlı toplamlar panele eklenir (isteğe bağlı).</li>
       <li>Aşağıda <b>önizleme ve kontrol</b> anında görünür: veri dönemi, yıllık tüketim, yeni aylar, uyarılar.</li>
@@ -135,7 +164,7 @@
   }
   function hazirMi() { $('git').disabled = !(VERI && $('parola').value.length >= 12 && $('parola').value === $('parola2').value); }
   $('elk').onchange = dosyalariOku; $('analiz').onchange = dosyalariOku;
-  $('parola').oninput = () => { hazirMi(); if ($('parola').value.length === 12) mevcutKarsilastir().then(onizle); };
+  $('parola').oninput = () => { hazirMi(); clearTimeout(window.__pB); window.__pB = setTimeout(() => { if ($('parola').value.length >= 12 && VERI) mevcutKarsilastir().then(onizle); }, 700); };
   $('parola2').oninput = () => { hazirMi(); mesaj($('parola2').value && $('parola').value !== $('parola2').value ? 'Parolalar aynı değil.' : '', 'hata'); };
   $('git').onclick = async () => {
     $('git').disabled = true; mesaj('Şifreleniyor… (birkaç saniye sürebilir)');
@@ -150,7 +179,106 @@
     } catch (e) { mesaj('Hata: ' + e.message, 'hata'); }
     hazirMi();
   };
-  window.ElkYukle = { elektrikOku, analizOku, sifrele, coz };   // deneme için
+  // ---------- A) Aylık ham dosya ----------
+  const { hamAyOku, hamAyEkle, hamAdIpucu } = window.ElkOku;
+  let HAM = [], YAYIN = null, SONUC = null;   // HAM: [{ad, ham}], YAYIN: çözülmüş yayındaki veri, SONUC: birleşmiş veri
+  const hm = (t, sinif) => { $('hamSonuc').className = sinif || ''; $('hamSonuc').textContent = t; };
+  const sayiAl = (id) => { const v = $(id).value.trim(); return v === '' ? null : +v.replace(',', '.'); };
+  const ayAd = (y, a) => AYLAR[a - 1] + ' ' + y;
+
+  async function yayinAl(parola) {
+    const f = $('yayinDosya').files[0];
+    let dosya;
+    if (f) dosya = JSON.parse(await f.text());
+    else { const r = await fetch('../data/elektrik.enc.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('Yayındaki elektrik.enc.json alınamadı (' + r.status + '). Dosyayı yukarıdan elle seçebilirsiniz.'); dosya = await r.json(); }
+    try { return await coz(dosya, parola); } catch (e) { throw new Error('Parola yanlış ya da dosya açılamadı.'); }
+  }
+
+  async function hamHazirla() {
+    SONUC = null; $('hamOnizleme').innerHTML = ''; $('ekAlan').style.display = 'none'; hm('');
+    const dosyalar = Array.from($('ham').files);
+    if (!dosyalar.length) { $('hamYil').innerHTML = ''; return hamHazirMi(); }
+    try {
+      hm('Dosyalar okunuyor…');
+      // yıl: dosya adından; bulunamazsa elle yazılır
+      HAM = [];
+      for (const f of dosyalar) {
+        const ip = hamAdIpucu(f.name), wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+        const yilKutu = $('yil_' + HAM.length);
+        const ham = hamAyOku(wb, { ay: ip.ay });
+        ham.yil = (yilKutu && +yilKutu.value) || ip.yil || null;
+        HAM.push({ ad: f.name, ham });
+      }
+      $('hamYil').innerHTML = HAM.map((h, k) => `<label>${esc(h.ad)}: ${AYLAR[h.ham.ay - 1]} ayı, yıl <input id="yil_${k}" type="number" min="2015" max="2100" value="${h.ham.yil || ''}" style="width:90px;padding:4px 6px;border:1px solid var(--cizgi);border-radius:6px" /></label>`).join('');
+      HAM.forEach((h, k) => { $('yil_' + k).onchange = () => hamHazirla(); });
+      if (HAM.some((h) => !h.ham.yil)) { hm('Dosya adından yıl okunamadı; yukarıdaki kutuya yılı yazın.', 'uyari'); return hamHazirMi(); }
+      if (new Set(HAM.map((h) => h.ham.yil + '-' + h.ham.ay)).size !== HAM.length) throw new Error('Aynı ay iki kez seçilmiş.');
+      const parola = $('parolaA').value;
+      if (parola.length < 12) { hm('Önizleme için parolayı yazın.'); return hamHazirMi(); }
+      hm('Yayındaki veri açılıyor ve ay ekleniyor…');
+      YAYIN = await yayinAl(parola);
+      HAM.sort((a, b) => a.ham.yil * 12 + a.ham.ay - (b.ham.yil * 12 + b.ham.ay));
+      const son = HAM[HAM.length - 1].ham;
+      let v = YAYIN;
+      HAM.forEach((h) => {
+        const ek = h === HAM[HAM.length - 1] ? ekOku() : null;
+        v = hamAyEkle(v, h.ham, ek);
+      });
+      SONUC = v; hm('');
+      hamOnizle(); $('ekAlan').style.display = ''; $('ekAy').textContent = '(' + ayAd(son.yil, son.ay) + ')';
+    } catch (e) { hm('Hata: ' + e.message, 'hata'); }
+    hamHazirMi();
+  }
+  function ekOku() {
+    const o = { mustecir: sayiAl('ekMustecir'), ges_net: sayiAl('ekGes'), fazla: sayiAl('ekFazla'), genel_aydinlatma: sayiAl('ekGa') };
+    const dolu = Object.values(o).filter((x) => x != null && isFinite(x)).length;
+    return dolu === 4 ? o : null;
+  }
+  function hamOnizle() {
+    const v = SONUC, el = $('hamOnizleme');
+    let html = '';
+    HAM.forEach((h) => {
+      const { yil, ay } = h.ham, y = String(yil), i = ay - 1;
+      const fat = v.aylik[y].faturali[i], onceki = (v.aylik[String(yil - 1)] || {}).faturali ? v.aylik[String(yil - 1)].faturali[i] : null;
+      const oncekiAy = i > 0 ? v.abone_sayisi[y][i - 1] : null;
+      const var_mi = YAYIN.aylik[y] && YAYIN.aylik[y].faturali[i] > 0;
+      // daire başkanlığı farkları (geçen yılın aynı ayına göre)
+      const fk = Object.keys(v.db).map((d) => ({ d, f: ((v.db[d][y] || [])[i] || 0) - (((v.db[d][String(yil - 1)] || [])[i]) || 0) })).sort((a, b) => a.f - b.f);
+      const satir = (x) => `<tr><td>${esc(x.d)}</td><td>${(x.f >= 0 ? '+' : '−') + tr0(Math.abs(x.f))}</td></tr>`;
+      html += `<h2 style="margin-top:16px">${ayAd(yil, ay)}: ${h.ham.satir.length.toLocaleString('tr-TR')} abone satırı</h2>
+        <table><tbody><tr><td>Faturalı tüketim</td><td>${tr0(fat)} kWh (${gwh(fat)} GWh)</td></tr>
+        <tr><td>Geçen yılın aynı ayı</td><td>${onceki ? tr0(onceki) + ' kWh, değişim ' + yuzde(fat / onceki - 1) : '—'}</td></tr>
+        <tr><td>Abone sayısı</td><td>${tr0(h.ham.satir.length)}${oncekiAy ? ' (önceki ay ' + tr0(oncekiAy) + ')' : ''}</td></tr>
+        <tr><td>Sıfır tüketimli abone</td><td>${h.ham.sifir}</td></tr>
+        <tr><td>Okuması iki sütuna bölünmüş (toplandı)</td><td>${h.ham.bolunmus}</td></tr></tbody></table>
+        <p class="${var_mi ? 'uyari' : 'ok'}">${var_mi ? 'Bu ay yayındaki veride zaten vardı; yeni dosya ÜZERİNE yazılacak.' : 'Bu ay yayındaki veride yoktu; eklenecek.'}</p>
+        <small>Geçen yılın aynı ayına göre en çok azalan ve artan daire başkanlıkları (kWh):</small>
+        <table><tbody>${fk.slice(0, 3).map(satir).join('')}<tr><td colspan="2" style="text-align:center">…</td></tr>${fk.slice(-3).map(satir).join('')}</tbody></table>`;
+    });
+    const on = v.on_aylar || [];
+    html += on.length ? `<p class="uyari">Gerçek tüketimi henüz tamamlanmamış ay(lar): ${on.map((o) => ayAd(o.yil, o.ay)).join(', ')}. Panelde <b>faturalı (ön)</b> olarak görünür; gerçek tüketim, müstecir, GES net, üretim fazlası ve genel aydınlatma gelince tamamlanır.</p>`
+      : `<p class="ok">Tüm aylar tamam: panelin veri dönemi ${ayAd(v.son_donem.yil, v.son_donem.ay)}.</p>`;
+    el.innerHTML = html;
+  }
+  function hamHazirMi() { $('hamGit').disabled = !(SONUC && $('parolaA').value.length >= 12); }
+  $('ham').onchange = hamHazirla; $('yayinDosya').onchange = hamHazirla;
+  // Parola yapıştırıldığında ya da yazıldığında (12+ karakter) kısa bir beklemeyle önizleme yenilenir
+  $('parolaA').oninput = () => { hamHazirMi(); clearTimeout(window.__pT); window.__pT = setTimeout(() => { if ($('parolaA').value.length >= 12 && $('ham').files.length) hamHazirla(); }, 700); };
+  ['ekMustecir', 'ekGes', 'ekFazla', 'ekGa'].forEach((id) => { $(id).oninput = () => { if (YAYIN && HAM.length) { clearTimeout(window.__ekT); window.__ekT = setTimeout(hamHazirla, 400); } }; });
+  $('hamGit').onclick = async () => {
+    $('hamGit').disabled = true; hm('Şifreleniyor… (birkaç saniye sürebilir)');
+    try {
+      const cikti = JSON.parse(JSON.stringify(SONUC));
+      const dosya = await sifrele(cikti, $('parolaA').value);
+      await coz(dosya, $('parolaA').value);   // öz-sınama
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(dosya)], { type: 'application/json' }));
+      a.download = 'elektrik.enc.json'; document.body.appendChild(a); a.click(); a.remove();
+      hm('Hazır ✔  elektrik.enc.json indirildi. Şimdi GitHub’da data klasörüne yükleyip Commit deyin; birkaç dakika sonra panel yeni veriyle açılır.', 'ok');
+    } catch (e) { hm('Hata: ' + e.message, 'hata'); }
+    hamHazirMi();
+  };
+  window.ElkYukle = { elektrikOku, analizOku, sifrele, coz, hamAyOku, hamAyEkle };   // deneme için
 })();
 </script>
 </body>

@@ -93,7 +93,8 @@
     Object.keys(E.aylik).forEach((y) => {
       const a = E.aylik[y], g = (E.genel_aydinlatma || {})[y] || [], r = ekle(y);
       for (let i = 0; i < 12; i++) {
-        if (a.faturali[i] != null && a.faturali[i] > 0) { r.elek += a.faturali[i] - (a.mustecir[i] || 0); r.elek_ay++; }
+        const on = (E.on_aylar || []).some((o) => String(o.yil) === y && o.ay === i + 1);   // yalnız faturalısı gelmiş (ön) ay envantere girmez: müstecir bilinmeden bina/tesis tüketimi hesaplanamaz
+        if (!on && a.faturali[i] != null && a.faturali[i] > 0) { r.elek += a.faturali[i] - (a.mustecir[i] || 0); r.elek_ay++; }
         if (g[i] != null) r.aydinlatma += g[i];
       }
     });

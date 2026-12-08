@@ -48,6 +48,27 @@
       kart('Üretim fazlası', tr0(fazla / 1000) + ' <span class="text-base font-semibold text-slate-400">MWh</span>', `GES üretiminin ${yuzde(ges ? fazla / ges : null, 1)} kadarı şebekeye verildi`);
   }
 
+  // ---------- ön veri: yalnız faturalısı gelmiş aylar (aylık ham dosyadan; gerçek tüketim bekleniyor) ----------
+  function onVeri() {
+    const el = document.getElementById('elOnVeri'); if (!el) return;
+    const on = E.on_aylar || [];
+    if (!on.length) { el.innerHTML = ''; return; }
+    const { yil: sy, ay: sa } = E.son_donem;
+    el.innerHTML = on.map(({ yil, ay }) => {
+      const y = String(yil), i = ay - 1, fat = E.aylik[y].faturali[i], ofat = ((E.aylik[String(yil - 1)] || {}).faturali || [])[i];
+      const abone = (E.abone_sayisi[y] || [])[i], onceki = i > 0 ? (E.abone_sayisi[y] || [])[i - 1] : null;
+      const fk = Object.entries(E.db).map(([ad, v]) => ({ ad, f: ((v[y] || [])[i] || 0) - ((v[String(yil - 1)] || [])[i] || 0) })).sort((a, b) => a.f - b.f);
+      const sat = (r) => `<div class="flex justify-between gap-3"><span class="truncate">${esc(r.ad)}</span><span class="font-mono ${r.f > 0 ? 'text-red-400' : 'text-emerald-400'}">${r.f > 0 ? '+' : '−'}${tr0(Math.abs(r.f))}</span></div>`;
+      return `<div class="glass-card p-4 mt-3 text-sm">
+        <div class="font-semibold text-slate-100">Ön veri: ${AY_UZUN[i]} ${yil}, yalnız faturalı tüketim</div>
+        <div class="text-slate-300 mt-1"><b>${gwh(fat)} GWh</b>${ofat ? `, geçen yılın aynı ayına göre ${fark(fat / ofat - 1)} (${gwh(ofat)} GWh)` : ''} • ${tr0(abone)} abone${onceki ? ` (önceki ay ${tr0(onceki)})` : ''}</div>
+        <div class="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-3 text-xs text-slate-300">
+          <div><div class="text-slate-500 mb-1">Geçen yılın aynı ayına göre en çok azalan (kWh)</div>${fk.slice(0, 3).map(sat).join('')}</div>
+          <div><div class="text-slate-500 mb-1">En çok artan (kWh)</div>${fk.slice(-3).reverse().map(sat).join('')}</div></div>
+        <div class="text-[11px] text-slate-500 mt-3">Bu ay dağıtım şirketinin ham dosyasından alındı; müstecir, GES net üretimi, üretim fazlası ve genel aydınlatma gelmediği için gerçek tüketim hesaplanamadı. Yukarıdaki göstergeler, daire başkanlığı ve tarife dağılımları ${AY_UZUN[sa - 1]} ${sy} sonuna kadardır; bu ay tamamlanınca onlara eklenir.</div></div>`;
+    }).join('');
+  }
+
   // ---------- grafikler ----------
   function aylikGrafik() {
     const anahtar = secim;
@@ -301,13 +322,13 @@
   }
 
   function ciz() {
-    kartlar(); aylikGrafik(); gesGrafik(); dbTablosu();
+    kartlar(); onVeri(); aylikGrafik(); gesGrafik(); dbTablosu();
     dagilim('chElTarife', E.tarife);
     dagilim('chElTedarikci', E.tedarikci);
     yillikTablo(); gaSenaryo(); dbYilKars(); analiz16Kars(); notlar();
     raporKur(); raporCiz();
     const { yil, ay } = E.son_donem;
-    document.getElementById('elKaynak').textContent = `Veri: ${AY_UZUN[ay - 1]} ${yil} sonuna kadar (Excel, abone bazında toplanmış). Abone numarası, adres ve fatura tutarı yayınlanmaz.`;
+    document.getElementById('elKaynak').textContent = `Veri: ${AY_UZUN[ay - 1]} ${yil} sonuna kadar (Excel, abone bazında toplanmış)${(E.on_aylar || []).length ? '; ' + E.on_aylar.map((o) => AY_UZUN[o.ay - 1] + ' ' + o.yil).join(', ') + ' için yalnız faturalı (ön) veri var' : ''}. Abone numarası, adres ve fatura tutarı yayınlanmaz.`;
     cizildi = true;
   }
 
