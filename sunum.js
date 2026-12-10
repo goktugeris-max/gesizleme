@@ -5,6 +5,8 @@
  * tek sabitler: doğalgaz faktörü 1,994 kg/m³ ve 25 m³/hane/ay su eşdeğeri, kurum su raporundaki 850 bin m³ ≈ 34 bin hane oranı).
  * Altı sayfa: kapak, su, doğalgaz, elektrik, güneş, ISO 50001 ve iştirakler. Dil Türkçe/İngilizce seçilir; sahne 1080×1920 kurulur ve ekrana sığdırılır; "Tam ekran" ile ekranı doldurur.
  * Kontroller: ok tuşları, boşluk (duraklat), F (tam ekran). Sekme gizlenince döngü durur.
+ * Görsel/sunum çıkarma (10.12.2026): "Bu sayfa (PNG)" ve "Sunum oluştur (PPTX)" düğmeleri güncel rakamlarla sayfaları tarayıcıda resme çevirir (html-to-image) ve
+ * PPTX'e koyar (PptxGenJS); html-to-image + PptxGenJS kütüphaneleri yalnız tıklanınca, sürüm ve SRI sabitlenmiş olarak yüklenir. Logo: İzmir Büyükşehir Belediyesi (COP31 logosu kaldırıldı).
  */
 (function () {
   const NAVY = '#211950', BLUE = '#1b78c2', ORG = '#d9622b', YEL = '#e0a100', GRN = '#1f9d6b', GRI = '#9aa7bd';
@@ -104,7 +106,7 @@
   }
 
   // ---------- sayfalar ----------
-  const LOGO = 'logo-izbb-cop31.png';
+  const LOGO = 'logo-yatay.png';
   function sayfa(i, renk, kick, baslik, alt, hero, hu1, hu2, ct, grafik, stats, not) {
     const st = stats.map(([v, l, c]) => `<div class="sn-st"><div class="sn-sv ${v.length <= 6 ? 'a' : v.length <= 10 ? 'b' : 'c'}" style="color:${c}">${v}</div><div class="sn-sl">${l}</div></div>`).join('');
     const dots = '@@';
@@ -194,6 +196,84 @@
   async function hazirla(parola) { const v = await yukle(parola); SU_AYLIK = v.K.su.aylik; D = hesapla(v); }
   const K_su = (y) => SU_AYLIK[y].slice(0, D.su.n);
 
+  // ---------- görsel ve sunum çıkarma (tarayıcıda; dosya dışarı gitmez) ----------
+  // Kütüphaneler yalnız tıklanınca yüklenir; sürüm ve SRI sabit (tedarik zinciri).
+  const KUT = {
+    resim: { genel: 'htmlToImage', url: 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js', sri: 'sha384-UbfRVKN3/elS1r7JcK2FhmPP+KlJ4CvYwbyYD7tH+uTkbT9bNJr9eJeQ0FoFbAgz' },
+    pptx: { genel: 'PptxGenJS', url: 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', sri: 'sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ' },
+  };
+  function kutuphane(ad) {
+    const k = KUT[ad];
+    if (window[k.genel]) return Promise.resolve();
+    return new Promise((ok, red) => {
+      const s = document.createElement('script'); s.src = k.url; s.integrity = k.sri; s.crossOrigin = 'anonymous';
+      s.onload = ok; s.onerror = () => red(new Error('Gerekli bileşen yüklenemedi (internet bağlantısı?)')); document.head.appendChild(s);
+    });
+  }
+  const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+  // SVG içine çizilen sayfada sayfanın yazı tipleri otomatik gelmez: IBM Plex Sans (latin + latin-ext: Türkçe harfler) base64 olarak gömülür
+  let yaziCss = null;
+  async function yaziTipiCss() {
+    if (yaziCss != null) return yaziCss;
+    const l = document.querySelector('link[href*="fonts.googleapis.com"]'); if (!l) return (yaziCss = '');
+    const css = await (await fetch(l.href)).text();
+    const bloklar = [...css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)].filter((m) => /^latin(-ext)?$/.test(m[1]) && /IBM Plex Sans/.test(m[2])).map((m) => m[2]);
+    const adresler = [...new Set(bloklar.flatMap((b) => [...b.matchAll(/url\((https:[^)]+)\)/g)].map((m) => m[1])))], veri = {};
+    await Promise.all(adresler.map(async (u) => { const blob = await (await fetch(u)).blob(); veri[u] = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); }));
+    return (yaziCss = bloklar.map((b) => b.replace(/url\((https:[^)]+)\)/g, (m, u) => `url(${veri[u]})`)).join('\n'));
+  }
+  /** i. sayfayı gerçek boyutunda (1920×1080 ya da 1080×1920) ekran dışında kurup resme çevirir. */
+  async function sayfaResmi(i, olcek) {
+    await kutuphane('resim');
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const yt = kurYt, W = yt ? 1920 : 1080, H = yt ? 1080 : 1920;
+    const kap = document.createElement('div'); kap.style.cssText = `position:fixed;left:-30000px;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+    const sah = document.createElement('div'); sah.className = 'sn-sahne' + (yt ? ' sn-y' : ''); sah.style.cssText = `width:${W}px;height:${H}px;transform:none;left:0;top:0`;
+    const kopya = document.querySelectorAll('#snSahne .sn-sayfa')[i].cloneNode(true); kopya.classList.add('on'); kopya.style.transition = 'none';
+    sah.appendChild(kopya); kap.appendChild(sah); document.body.appendChild(kap);
+    try {
+      const logo = kopya.querySelector('img'); if (logo && !logo.complete) await new Promise((r) => { logo.onload = r; logo.onerror = r; });
+      await bekle(50);
+      // Tarayıcının kendi yerleşimiyle (SVG foreignObject) çizilir; yazı tipleri gömülür (html2canvas büyük, negatif harf aralıklı rakamları kaydırıyordu)
+      return await htmlToImage.toCanvas(sah, { width: W, height: H, pixelRatio: olcek || 1, backgroundColor: '#f4f6fa', cacheBust: false, fontEmbedCSS: await yaziTipiCss() });
+    } finally { kap.remove(); }
+  }
+  const tarih = () => new Date().toISOString().slice(0, 10);
+  const sayfaAdi = ['kapak', 'su', 'dogalgaz', 'elektrik', 'ges', 'iso', 'olcum'];
+  const indir = (blob, ad) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const durum = (t, hata) => { const e = document.getElementById('snDurum'); if (e) { e.textContent = t; e.className = hata ? 'text-rose-400' : 'text-slate-400'; } };
+  let mesgul = false;
+  async function islem(ad, is) {
+    if (mesgul || !sayfalar.length) return; mesgul = true; document.querySelectorAll('.sn-cikar').forEach((b) => { b.disabled = true; b.style.opacity = .5; });
+    try { await is(); } catch (e) { durum('Hata: ' + e.message, true); }
+    mesgul = false; document.querySelectorAll('.sn-cikar').forEach((b) => { b.disabled = false; b.style.opacity = 1; });
+  }
+  const blobAl = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
+  async function gorselIndir(paylas) {
+    await islem('png', async () => {
+      durum('Görsel hazırlanıyor…');
+      const c = await sayfaResmi(idx, 2), blob = await blobAl(c), ad = `enerji-${String(idx + 1).padStart(2, '0')}-${sayfaAdi[idx] || 'sayfa'}-${tarih()}.png`;
+      if (paylas) { const f = new File([blob], ad, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Enerji Yönetim Merkezi' }); durum('Paylaşıldı.'); return; } }
+      indir(blob, ad); durum('İndirildi: ' + ad);
+    });
+  }
+  async function sunumOlustur() {
+    await islem('pptx', async () => {
+      durum('Bileşenler yükleniyor…'); await kutuphane('pptx');
+      const yt = kurYt, W = yt ? 13.333 : 7.5, H = yt ? 7.5 : 13.333, p = new PptxGenJS();
+      p.defineLayout({ name: 'EKRAN', width: W, height: H }); p.layout = 'EKRAN'; p.title = 'Enerji Yönetim Merkezi'; p.company = 'İzmir Büyükşehir Belediyesi'; p.subject = `Enerji ve su göstergeleri, veri: ${tarih()}`;
+      for (let i = 0; i < sayfalar.length; i++) {
+        durum(`Sayfa ${i + 1} / ${sayfalar.length} hazırlanıyor…`);
+        const c = await sayfaResmi(i, 1), s = p.addSlide();
+        s.addImage({ data: c.toDataURL('image/png'), x: 0, y: 0, w: W, h: H });
+        s.addNotes(`Sayfa ${i + 1}: ${sayfaAdi[i] || ''}. Rakamlar ${tarih()} tarihinde panelin güncel verisinden oluşturuldu.`);
+      }
+      durum('Sunum dosyası yazılıyor…');
+      const ad = `enerji-yonetim-sunumu-${L}-${tarih()}.pptx`;
+      await p.writeFile({ fileName: ad }); durum('İndirildi: ' + ad + ' (' + sayfalar.length + ' sayfa, güncel rakamlarla)');
+    });
+  }
+
   // ---------- arayüz ----------
   const CSS = `
   .sn-kap{position:relative;overflow:hidden;margin:0 auto;border-radius:10px;background:#f4f6fa;border:1px solid var(--cizgi,#dfe5f0)}
@@ -205,7 +285,7 @@
   .sn-sayfa *{box-sizing:border-box;margin:0;padding:0}
   .sn-sayfa svg text{text-rendering:geometricPrecision}
   .sn-body,.sn-sol,.sn-sag{display:contents}.sn-y .sn-sol,.sn-y .sn-sag{display:block}
-  .sn-top{background:#fff;border-bottom:2px solid #dfe5f0;padding:34px 0 26px;display:flex;justify-content:center}.sn-top img{width:700px;display:block}
+  .sn-top{background:#fff;border-bottom:2px solid #dfe5f0;padding:52px 0 40px;display:flex;justify-content:center}.sn-top img{width:640px;display:block}
   .sn-kick{margin:44px 72px 0;font-size:36px;font-weight:700}
   .sn-sayfa h1{margin:12px 72px 0;font-size:80px;line-height:1.04;font-weight:800;letter-spacing:-1.5px;background:none;color:${NAVY}}
   .sn-sub{margin:14px 72px 0;font-size:36px;color:#5b6b7e;line-height:1.25}
@@ -216,21 +296,21 @@
   .sn-sv{font-weight:800;line-height:1;letter-spacing:-1.5px}.sn-sv.a{font-size:60px}.sn-sv.b{font-size:46px}.sn-sv.c{font-size:38px}.sn-sl{font-size:28px;font-weight:500;margin-top:12px;line-height:1.22;color:#3c4a5e}
   .sn-ft{position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;font-size:26px;color:#5b6b7e;line-height:1.3}
   .sn-dots{white-space:nowrap;flex-shrink:0}.sn-dots i{display:inline-block;width:18px;height:18px;border-radius:9px;background:#c7d0e0;margin-left:10px}.sn-dots i.on{background:${NAVY};width:46px}
-  .sn-kapak{position:absolute;inset:0;background:${NAVY};color:#fff}.sn-kapak .sn-top{border:none;padding:40px 0 30px}.sn-kapak .sn-top img{width:820px}
+  .sn-kapak{position:absolute;inset:0;background:${NAVY};color:#fff}.sn-kapak .sn-top{border:none;padding:56px 0 44px}.sn-kapak .sn-top img{width:740px}
   .sn-kapak h1{position:absolute;left:72px;right:72px;top:400px;margin:0;font-size:104px;line-height:1.02;font-weight:800;letter-spacing:-2.5px;color:#fff}
   .sn-grid{position:absolute;left:72px;right:72px;top:1000px;display:grid;grid-template-columns:1fr 1fr;gap:28px}.sn-c{background:rgba(255,255,255,.08);border-radius:18px;padding:36px 38px;border:2px solid rgba(255,255,255,.18)}
   .sn-v{font-weight:800;letter-spacing:-3px;line-height:1;font-size:84px}.sn-v.k{font-size:70px}.sn-l{font-size:34px;margin-top:14px;line-height:1.25;color:#e3e7f8}
   .sn-kft{position:absolute;left:72px;right:72px;bottom:46px;font-size:27px;color:#c9cfee;line-height:1.4}
   .sn-ilerleme{position:absolute;left:0;bottom:0;height:8px;background:${NAVY};opacity:.55;width:0}
   /* Yatay düzen (1920×1080, 16:9): sol sütun başlık ve ana rakam, sağ sütun grafik ve göstergeler */
-  .sn-y .sn-top{height:150px;padding:0 72px;justify-content:flex-start;align-items:center}.sn-y .sn-top img{width:520px}
+  .sn-y .sn-top{height:150px;padding:0 72px;justify-content:flex-start;align-items:center}.sn-y .sn-top img{width:559px}
   .sn-y .sn-body{display:grid;grid-template-columns:780px 936px;gap:60px;padding:0 72px}
   .sn-y .sn-kick{margin:34px 0 0;font-size:30px}.sn-y .sn-sayfa h1{margin:8px 0 0;font-size:72px}.sn-y .sn-sub{margin:12px 0 0;font-size:32px}
   .sn-y .sn-hero{margin:26px 0 0;padding:20px 30px}.sn-y .sn-hv{font-size:215px;letter-spacing:-7px}.sn-y .sn-hv.k{font-size:135px}.sn-y .sn-hu{font-size:34px}.sn-y .sn-hu span{font-size:30px}
   .sn-y .sn-ct{margin:34px 0 4px;font-size:28px}.sn-y .sn-ch{margin:0}.sn-y .sn-sts{margin:16px 0 0;gap:16px}.sn-y .sn-st{padding:18px}
   .sn-y .sn-sv.a{font-size:56px}.sn-y .sn-sv.b{font-size:44px}.sn-y .sn-sv.c{font-size:36px}.sn-y .sn-sl{font-size:25px;margin-top:10px}
   .sn-y .sn-ft{left:72px;right:72px;bottom:24px;font-size:23px}
-  .sn-y .sn-kapak .sn-top{height:150px;justify-content:center;padding:0}.sn-y .sn-kapak .sn-top img{width:560px}
+  .sn-y .sn-kapak .sn-top{height:150px;justify-content:center;padding:0}.sn-y .sn-kapak .sn-top img{width:559px}
   .sn-y .sn-kapak h1{left:72px;right:auto;width:900px;top:250px;font-size:84px}
   .sn-y .sn-grid{left:1010px;right:72px;top:250px;gap:22px}.sn-y .sn-c{padding:26px 28px}.sn-y .sn-v{font-size:70px}.sn-y .sn-v.k{font-size:58px}.sn-y .sn-l{font-size:27px;margin-top:10px}
   .sn-y .sn-kft{bottom:34px;font-size:24px}`;
@@ -286,6 +366,11 @@
     <button onclick="Sunum.duraklat()" id="snDur" class="px-3 py-1.5 rounded-md bg-slate-800 text-slate-200 font-semibold">${oynat ? 'Duraklat' : 'Oynat'}</button>
     <button onclick="Sunum.git(-1)" class="px-3 py-1.5 rounded-md bg-slate-800 text-slate-200 font-semibold">Önceki</button><button onclick="Sunum.git(1)" class="px-3 py-1.5 rounded-md bg-slate-800 text-slate-200 font-semibold">Sonraki</button>
     <button onclick="Sunum.tamEkran()" class="px-3 py-1.5 rounded-md bg-amber-500/20 text-amber-300 font-semibold">Tam ekran</button>
+    <span class="mx-1 text-slate-600">|</span>
+    <button onclick="Sunum.gorsel()" class="sn-cikar px-3 py-1.5 rounded-md bg-sky-500/20 text-sky-300 font-semibold" title="Şu an görünen sayfayı güncel rakamlarla PNG olarak indirir">Bu sayfa (PNG)</button>
+    ${navigator.canShare ? '<button onclick="Sunum.gorsel(true)" class="sn-cikar px-3 py-1.5 rounded-md bg-sky-500/20 text-sky-300 font-semibold" title="Görseli e-posta, mesaj gibi uygulamalarla paylaşır">İlet</button>' : ''}
+    <button onclick="Sunum.sunum()" class="sn-cikar px-3 py-1.5 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold" title="Tüm sayfaları güncel rakamlarla PowerPoint sunumu olarak indirir">Sunum oluştur (PPTX)</button>
+    <span id="snDurum" class="text-slate-400"></span>
     <span class="text-slate-500">Ok tuşları: geçiş, boşluk: duraklat, F: tam ekran. Rakamlar sayfa açıldığında panelin güncel verisinden hesaplanır.</span></div>`;
   function ciz() {
     const el = document.getElementById('sunumIcerik'); if (!el) return;
@@ -325,6 +410,8 @@
     sure(s) { sure = Number(s) || 12; try { localStorage.setItem('sunum_v1_sure', String(sure)); } catch (e) { /* kayıt yok */ } sayac = 0; },
     duraklat() { oynat = !oynat; const b = document.getElementById('snDur'); if (b) b.textContent = oynat ? 'Duraklat' : 'Oynat'; },
     git(n) { goster(idx + n); },
+    gorsel(paylas) { gorselIndir(!!paylas); },
+    sunum() { sunumOlustur(); },
     tamEkran() { const k = document.getElementById('snKap'); if (!k) return; if (document.fullscreenElement) document.exitFullscreen(); else if (k.requestFullscreen) k.requestFullscreen(); },
   };
   // Sayfa doğrudan #sunum ile açıldıysa (dashboard.js bu dosyadan önce çalışır) kendini başlat
