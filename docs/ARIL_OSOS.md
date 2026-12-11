@@ -21,13 +21,13 @@ Durum: 11.12.2026. Birinci adım (ARİL Excel'ini yükleme aracı) hazır; otoma
 Veri biçimi (`osos-oku.js` → `birlestir`), şifrelemeden önce gzip ile sıkıştırılır (zarfta `z: "gzip"`, `sifreli-veri.js` çözer):
 
 ```
-{ v, tur: "osos", kaynak, olusturma, son_gun, saatlik_gun: 35,
-  tesisatlar: { "<tesisat>": { ad, adim_dk, meta: {grup, carpan, sozlesme_kw, kurulu_kw, ilce},
+{ v, tur: "osos", kaynak, olusturma, son_gun, saatlik_gun: 35, saatlik_uzun_gun: 400,
+  tesisatlar: { "<tesisat>": { ad, adim_dk, saatlik_uzun: true|yok, meta: {grup, carpan, sozlesme_kw, kurulu_kw, ilce},
     gunluk: {"2026-12-10": kWh}, saatlik: {"2026-12-10": [24 × kWh|null]}, gunluk_v, saatlik_v, eksik: {"gün": boş saat} } },
   yuklemeler: [son 30 yükleme özeti] }
 ```
 
-Endeks dosyasında tüketim = ardışık okumaların farkı × çarpan; geriye giden endeks (sayaç değişimi) atlanır ve uyarılır. Saatlik dizi son 35 gün tutulur, günlükler kalıcıdır. ~190 tesisat, 2 yıllık günlük + 35 günlük saatlik veri sıkıştırılıp şifrelenince yaklaşık 2 MB (Supabase sınırı 3 MB; araç aşarsa yayını durdurur).
+Endeks dosyasında tüketim = ardışık okumaların farkı × çarpan; geriye giden endeks (sayaç değişimi) atlanır ve uyarılır. Saatlik dizi son 35 gün tutulur, günlükler kalıcıdır. Önizlemede **Uzun saatlik** işaretlenen tesisatlarda (ISO 50001 tesisatları; EnPG regresyonu ve baz yük için) saatlik dizi 400 gün tutulur; işaret tesisat kaydında saklanır, sonraki yüklemelerde korunur, kaldırılırsa 35 günden eskiler silinir. Abone listesinde grubu "iso" içeren yeni tesisat işaretli gelir. 11 tesisat × 400 gün saatlik veri şifreli dosyaya yaklaşık 0,4 MB ekler. Tesisat numaraları depoya yazılmaz; seçim araçta yapılır. ~190 tesisat, 2 yıllık günlük + 35 günlük saatlik veri sıkıştırılıp şifrelenince yaklaşık 2 MB (Supabase sınırı 3 MB; araç aşarsa yayını durdurur).
 
 Panelde gösterim henüz YOK (sonraki adım: Elektrik ya da ISO → Ölçüm altında tesisat bazlı günlük/saatlik grafik, GES tesisatlarında veriş).
 
