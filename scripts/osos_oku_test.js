@@ -194,4 +194,26 @@ dene('uzun saatlik: işaretli tesisat 400 gün tutulur, işaret kalıcı, kaldı
   assert.ok(JSON.stringify(V5).length < 2.5e6, JSON.stringify(V5).length);
 });
 
+dene('panel etiketi ve ISO tesisi', () => {
+  const L = O.etiketListesi('# açıklama\n90000001;Kültür merkezi;aassm\n90000002\tBuz salonu\tasikveysel\n90000003,Buca idari,buca\n90000004;Yalnız ad\n123;kısa numara;buca\n90000005;Bilinmeyen tesis;xyz');
+  assert.deepStrictEqual(L['90000001'], { ad: 'Kültür merkezi', tesis: 'aassm' });
+  assert.deepStrictEqual(L['90000002'], { ad: 'Buz salonu', tesis: 'buz' });
+  assert.deepStrictEqual(L['90000003'], { ad: 'Buca idari', tesis: 'buca' });
+  assert.deepStrictEqual(L['90000004'], { ad: 'Yalnız ad' });   // tesis sütunu yok → tesis değişmez
+  assert.ok(!L['123']);
+  assert.strictEqual(L['90000005'].tesis, undefined);
+  const P = { tesisatlar: {} };
+  for (const no of ['90000001', '90000004']) P.tesisatlar[no] = { ad: 'Örnek', saat: { '2026-07-01': new Array(24).fill(10), '2026-07-02': new Array(24).fill(12) }, gun: {}, saatV: {}, gunV: {} };
+  const V = O.birlestir(null, [P], { etiket: { 90000001: { ad: '  Kültür   merkezi ', tesis: 'aassm' }, 90000004: { ad: 'Yalnız ad' }, 99999999: { ad: 'yok' } } });
+  assert.strictEqual(V.tesisatlar['90000001'].etiket, 'Kültür merkezi'); assert.strictEqual(V.tesisatlar['90000001'].iso_tesis, 'aassm');
+  assert.ok(!V.tesisatlar['90000004'].iso_tesis); assert.ok(!V.tesisatlar['99999999']);
+  // dosyasız yeniden yayın: etiket değişir, veri aynı kalır; boş ad etiketi siler, geçersiz tesis kaldırır
+  const V2 = O.birlestir(V, [], { etiket: { 90000001: { ad: '', tesis: 'xyz' }, 90000004: { tesis: 'buca' } } });
+  assert.ok(!V2.tesisatlar['90000001'].etiket); assert.ok(!V2.tesisatlar['90000001'].iso_tesis);
+  assert.strictEqual(V2.tesisatlar['90000004'].iso_tesis, 'buca'); assert.strictEqual(V2.tesisatlar['90000004'].etiket, 'Yalnız ad');
+  assert.deepStrictEqual(V2.tesisatlar['90000001'].gunluk, V.tesisatlar['90000001'].gunluk);
+  const oz = O.ozet(V2).find ? O.ozet(V2).find((x) => x.no === '90000004') : null;
+  if (oz) assert.strictEqual(oz.isoTesis, 'buca');
+});
+
 console.log(`\n${n} sınama geçti.`);

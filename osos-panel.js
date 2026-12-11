@@ -1,0 +1,292 @@
+/* ISO 50001 → tesis → "Saatlik tüketim" alt sekmesi: ARİL OSOS verisinden tesisat bazında günlük ve saatlik elektrik tüketimi, yük göstergeleri ve EnPG ön modeli.
+ *
+ * Veri: data/osos.enc.json ya da Supabase sifreli_veri 'osos' (araclar/osos-yukle.html üretir; osos-oku.js biçimi). Parola ISO/Elektrik ile ortaktır (oturumdaki 'elp').
+ * Hangi tesisatın hangi ISO tesisine ait olduğu ve paneldeki adı şifreli dosyadaki etiketten gelir (osos-yukle → "Panel etiketleri"); tesisat numarası depoda YOKTUR.
+ * Hava: Open-Meteo arşivi (anahtarsız, CC BY 4.0), İzmir için günlük ortalama sıcaklık; tarayıcıda alınır, oturum boyunca saklanır.
+ * EnPG ön modeli (günlük kWh): adaylar CDD (taban 18 °C), HDD (taban 15 °C) ve iş günü; tüm değişkenlerin |t| > 2 olduğu, derece-gün katsayısı pozitif modeller
+ * arasında ayarlı R² en yüksek olan seçilir; hiçbiri geçmezse günlük ortalama. Tüketimde belirgin bir rejim değişimi (ör. buz sezonu) varsa "sezon" değişkenli model
+ * (sezona göre ayrı CDD eğimi) ayarlı R²'yi en az 0,15 artırdığında seçilir. Model aynı dönemin verisiyle kurulur: resmî EnB/EnRÇ değildir, referans dönemi ayrıca belirlenir.
+ * Saf hesap fonksiyonları Node'da da çalışır (scripts/osos_panel_test.js).
+ */
+(function (kok, fabrika) {
+  const m = fabrika();
+  if (typeof module === 'object' && module.exports) module.exports = m; else kok.OsosPanel = m;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const KONUM = { lat: 38.39, lon: 27.17 };   // İzmir merkez (Buca, Konak, Bayraklı tesisleri için ortak)
+  const TABAN = { cdd: 18, hdd: 15 };
+  const GECE = [1, 2, 3, 4];   // gece tabanı: 01:00–05:00 saatlerinin ortalama gücü
+  const ESIK = { t: 2, sezonArtis: 0.15, sezonEnAz: 14, iyiR2: 0.75, iyiCv: 0.2 };
+  // Resmî tatiller (iş günü sayılmaz). Dini bayramlar her yıl değişir: yeni yıl için buraya eklenmeli.
+  const SABIT_TATIL = ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'];
+  const DINI_TATIL = ['2025-03-30', '2025-03-31', '2025-04-01', '2025-06-06', '2025-06-07', '2025-06-08', '2025-06-09',
+    '2026-03-20', '2026-03-21', '2026-03-22', '2026-05-27', '2026-05-28', '2026-05-29', '2026-05-30'];
+  const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+  // ---------- saf hesap ----------
+  const tatilMi = (g) => SABIT_TATIL.includes(g.slice(5)) || DINI_TATIL.includes(g);
+  const haftaGunu = (g) => new Date(g + 'T12:00:00Z').getUTCDay();   // 0 pazar … 6 cumartesi
+  const isGunu = (g) => { const d = haftaGunu(g); return d >= 1 && d <= 5 && !tatilMi(g); };
+  const ort = (a) => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : null);
+
+  // tesisatların günlük ve saatlik dizilerini gün gün toplar (tesis toplamı); saatlikte yalnız tüm tesisatların verisi olan günler
+  function toplamTesisat(liste) {
+    const gunluk = {}, saatlik = {};
+    for (const T of liste) for (const [g, x] of Object.entries(T.gunluk || {})) gunluk[g] = (gunluk[g] || 0) + (x || 0);
+    const ortakGun = Object.keys(liste[0] && liste[0].saatlik ? liste[0].saatlik : {}).filter((g) => liste.every((T) => T.saatlik && T.saatlik[g]));
+    for (const g of ortakGun) saatlik[g] = Array.from({ length: 24 }, (_, h) => liste.reduce((t, T) => t + (T.saatlik[g][h] || 0), 0));
+    for (const g of Object.keys(gunluk)) if (!liste.every((T) => T.gunluk && T.gunluk[g] != null)) delete gunluk[g];   // eksik tesisatlı gün toplamı yanıltır
+    return { gunluk, saatlik };
+  }
+
+  // saatlik dizilerden yük göstergeleri
+  function yukGostergesi(T) {
+    const gunler = Object.keys(T.saatlik || {}).sort().filter((g) => T.saatlik[g].every((x) => x != null));
+    if (!gunler.length) return null;
+    const hepsi = gunler.flatMap((g) => T.saatlik[g]), gece = gunler.flatMap((g) => GECE.map((h) => T.saatlik[g][h]));
+    const profil = (sec) => { const gs = gunler.filter(sec); return gs.length ? Array.from({ length: 24 }, (_, h) => ort(gs.map((g) => T.saatlik[g][h]))) : null; };
+    const isP = profil(isGunu), tatilP = profil((g) => !isGunu(g));
+    const gunToplam = (sec) => ort(gunler.filter(sec).map((g) => T.saatlik[g].reduce((t, x) => t + x, 0)));
+    let enY = -Infinity, enYZaman = null;
+    for (const g of gunler) T.saatlik[g].forEach((x, h) => { if (x > enY) { enY = x; enYZaman = { gun: g, saat: h }; } });
+    const ortalama = ort(hepsi), taban = ort(gece), isG = gunToplam(isGunu), tatG = gunToplam((g) => !isGunu(g));
+    return {
+      ilk: gunler[0], son: gunler[gunler.length - 1], gun: gunler.length, ortalamaKw: ortalama, geceKw: taban, enYuksekKw: enY, enYuksekZaman: enYZaman,
+      yukFaktoru: enY > 0 ? ortalama / enY : null, tabanOrani: ortalama ? taban / ortalama : null,
+      isGunuKwh: isG, tatilKwh: tatG, tatilOrani: isG && tatG != null ? tatG / isG : null,
+      tepeSaat: isP ? isP.indexOf(Math.max(...isP)) : null, profilIs: isP, profilTatil: tatilP,
+      sifirSaat: hepsi.filter((x) => x === 0).length,
+    };
+  }
+
+  // en küçük kareler; X satırları sabit terim içerir. Dönüş: b, t, r2, r2Ayarli, cv (CV(RMSE)), tahmin
+  function ols(X, y) {
+    const n = y.length, k = X[0].length;
+    if (n <= k + 1) return null;
+    const A = Array.from({ length: k }, (_, a) => Array.from({ length: 2 * k }, (_, b) => (b === k + a ? 1 : 0)));
+    const Xy = new Array(k).fill(0);
+    X.forEach((r, i) => { for (let a = 0; a < k; a++) { Xy[a] += r[a] * y[i]; for (let b = 0; b < k; b++) A[a][b] += r[a] * r[b]; } });
+    for (let c = 0; c < k; c++) {   // Gauss-Jordan: (X'X)⁻¹
+      let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      if (Math.abs(A[p][c]) < 1e-9) return null;
+      [A[c], A[p]] = [A[p], A[c]];
+      const d = A[c][c]; for (let j = 0; j < 2 * k; j++) A[c][j] /= d;
+      for (let r = 0; r < k; r++) if (r !== c) { const f = A[r][c]; if (f) for (let j = 0; j < 2 * k; j++) A[r][j] -= f * A[c][j]; }
+    }
+    const inv = A.map((r) => r.slice(k)), b = inv.map((r) => r.reduce((t, v, j) => t + v * Xy[j], 0));
+    const tahmin = X.map((r) => r.reduce((t, v, j) => t + v * b[j], 0)), my = ort(y);
+    const sse = y.reduce((t, v, i) => t + (v - tahmin[i]) ** 2, 0), sst = y.reduce((t, v) => t + (v - my) ** 2, 0);
+    const s2 = sse / (n - k), t = b.map((v, j) => (inv[j][j] > 0 && s2 > 0 ? v / Math.sqrt(s2 * inv[j][j]) : Infinity));
+    const r2 = sst ? 1 - sse / sst : 0;
+    return { b, t, r2, r2Ayarli: 1 - (1 - r2) * (n - 1) / (n - k), cv: my ? Math.sqrt(s2) / my : null, tahmin, n };
+  }
+
+  // günlük kWh + sıcaklık → EnPG ön modeli
+  function modelSec(gunluk, sicaklik) {
+    const gunler = Object.keys(gunluk).sort().filter((g) => gunluk[g] != null && sicaklik[g] != null);
+    const y = gunler.map((g) => gunluk[g]);
+    if (gunler.length < 21) return { model: 'yetersiz', gunler, n: gunler.length };
+    const v = { CDD: gunler.map((g) => Math.max(sicaklik[g] - TABAN.cdd, 0)), HDD: gunler.map((g) => Math.max(TABAN.hdd - sicaklik[g], 0)), 'İş': gunler.map((g) => (isGunu(g) ? 1 : 0)) };
+    const gecerli = (m, adlar) => m && adlar.every((a, j) => Math.abs(m.t[j + 1]) > ESIK.t && (!/DD/.test(a) || m.b[j + 1] > 0));
+    let en = null;
+    for (const adlar of [['CDD', 'İş'], ['HDD', 'İş'], ['CDD', 'HDD', 'İş'], ['CDD'], ['HDD'], ['İş']]) {
+      if (adlar.some((a) => !v[a].some((x) => x))) continue;
+      const m = ols(gunler.map((_, i) => [1, ...adlar.map((a) => v[a][i])]), y);
+      if (gecerli(m, adlar) && (!en || m.r2Ayarli > en.r2Ayarli)) en = Object.assign(m, { degisken: adlar });
+    }
+    // rejim değişimi (sezon): en iyi kırılma günü aranır; modelde sezon, sezon içi ve dışı CDD eğimi ve iş günü
+    let sezon = null;
+    for (let i = ESIK.sezonEnAz; i <= gunler.length - ESIK.sezonEnAz; i++) {
+      const S = gunler.map((_, j) => (j >= i ? 1 : 0)), adlar = ['Sezon', 'CDD × sezon', 'CDD × sezon dışı', 'İş'];
+      const m = ols(gunler.map((_, j) => [1, S[j], v.CDD[j] * S[j], v.CDD[j] * (1 - S[j]), v['İş'][j]]), y);
+      if (m && m.t.slice(1).every((x) => Math.abs(x) > ESIK.t) && m.b[2] > 0 && m.b[3] > 0 && (!sezon || m.r2Ayarli > sezon.r2Ayarli)) sezon = Object.assign(m, { degisken: adlar, sezonBas: gunler[i] });
+    }
+    if (sezon && sezon.r2Ayarli >= (en ? en.r2Ayarli : 0) + ESIK.sezonArtis) en = sezon;
+    if (!en) {
+      const m = ols(gunler.map(() => [1]), y);
+      en = Object.assign(m || { b: [ort(y)], t: [Infinity], r2: 0, r2Ayarli: 0, cv: null, tahmin: y.map(() => ort(y)), n: y.length }, { degisken: [] });
+    }
+    en.model = en.degisken.length ? (en.sezonBas ? 'sezon' : 'regresyon') : 'ortalama';
+    en.gunler = gunler; en.gercek = y;
+    en.guven = en.model === 'ortalama' ? (en.cv != null && en.cv < ESIK.iyiCv ? 'ortalama yeterli' : 'model yok')
+      : en.r2Ayarli >= ESIK.iyiR2 && en.cv < ESIK.iyiCv ? 'iyi' : en.cv < ESIK.iyiCv || en.r2Ayarli >= ESIK.iyiR2 ? 'orta' : 'zayıf';
+    return en;
+  }
+
+  function aylik(gunluk) { const A = {}; for (const [g, x] of Object.entries(gunluk || {})) A[g.slice(0, 7)] = (A[g.slice(0, 7)] || 0) + (x || 0); return A; }
+
+  const hesap = { tatilMi, isGunu, toplamTesisat, yukGostergesi, ols, modelSec, aylik, TABAN, KONUM };
+  if (typeof document === 'undefined') return hesap;
+
+  // ---------- tarayıcı: veri ----------
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tr = (n, d) => (n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }));
+  const yuzde = (n) => (n == null || !isFinite(n) ? '—' : '%' + tr(n * 100, 0));
+  const tarih = (g) => (g ? `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]} ${g.slice(0, 4)}` : '—');
+  const parola = () => { try { return sessionStorage.getItem('elp'); } catch (e) { return null; } };
+  const grafik = {};
+  let V = null, HAVA = null, durum = 'bos', hata = '', st = { tesis: null, secim: null, hafta: 0 };
+
+  let yukleme = null;
+  function veriYukle() { if (durum === 'hazir') return Promise.resolve(); if (!yukleme) yukleme = veriAc().finally(() => { yukleme = null; }); return yukleme; }
+  async function veriAc() {
+    const p = parola();
+    if (!p) { durum = 'parola'; return; }
+    if (!window.SifreliVeri) { durum = 'hata'; hata = 'Şifre çözücü (sifreli-veri.js) yüklenmedi.'; return; }
+    durum = 'yukleniyor';
+    try {
+      if (!(await SifreliVeri.var('osos', 'data/osos.enc.json'))) { durum = 'yok'; return; }
+      V = await SifreliVeri.coz('osos', 'data/osos.enc.json', p);
+      durum = 'hazir';
+    } catch (e) { durum = 'hata'; hata = 'OSOS verisi bu parolayla açılamadı. Yükleme aracında aynı parola kullanılmalı.'; }
+  }
+
+  async function havaGetir(bas, son) {
+    const anahtar = `osos_hava_${bas}_${son}`;
+    try { const k = sessionStorage.getItem(anahtar); if (k) return JSON.parse(k); } catch (e) { /* depolama yok */ }
+    const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${KONUM.lat}&longitude=${KONUM.lon}&start_date=${bas}&end_date=${son}&daily=temperature_2m_mean&timezone=Europe%2FIstanbul`;
+    const r = await fetch(u); if (!r.ok) throw new Error('hava verisi alınamadı (' + r.status + ')');
+    const j = await r.json(), S = {};
+    (j.daily && j.daily.time || []).forEach((g, i) => { const t = j.daily.temperature_2m_mean[i]; if (t != null) S[g] = t; });
+    try { sessionStorage.setItem(anahtar, JSON.stringify(S)); } catch (e) { /* depolama yok */ }
+    return S;
+  }
+
+  // ---------- görünüm ----------
+  const TESIS_AD = { aassm: 'AASSM', buz: 'Buz Sporları', buca: 'Buca SYK' };
+  const guvenRenk = { iyi: '#1f9d6b', orta: '#d9962b', 'zayıf': '#d64545', 'ortalama yeterli': '#1f9d6b', 'model yok': '#94a3b8', yetersiz: '#94a3b8' };
+  const kart = (b, d, alt) => `<div class="glass-card p-4"><div class="text-[11px] text-slate-400">${b}</div><div class="text-2xl font-bold mt-1 text-white">${d}</div><div class="text-[11px] text-slate-500 mt-1">${alt}</div></div>`;
+  const bos = (m) => `<div class="glass-card rounded-lg p-6 text-sm text-slate-300 space-y-2">${m}</div>`;
+
+  function denklem(m) {
+    if (m.model === 'ortalama') return `E = ${tr(m.b[0])}`;
+    const terim = (ad, b) => `${b < 0 ? '−' : '+'} ${tr(Math.abs(b), Math.abs(b) < 100 ? 1 : 0)}·${ad === 'İş' ? 'İş günü' : ad}`;
+    return `E = ${tr(m.b[0])} ${m.degisken.map((a, j) => terim(a, m.b[j + 1])).join(' ')}`;
+  }
+
+  async function panel(tesis, el) {
+    Object.values(grafik).forEach((g) => g && g.destroy()); Object.keys(grafik).forEach((k) => delete grafik[k]);
+    if (st.tesis !== tesis) st = { tesis, secim: null, hafta: 0 };
+    if (durum !== 'hazir') { el.innerHTML = '<div class="text-sm text-slate-400 p-4">OSOS verisi açılıyor…</div>'; await veriYukle(); }
+    if (st.tesis !== tesis) return;   // bu arada başka tesis seçildi
+    if (durum === 'parola') { el.innerHTML = bos('Bu görünüm ISO parolasıyla açılır. ISO 50001 sekmesine parolayla girin.'); return; }
+    if (durum === 'yok') { el.innerHTML = bos('Yayında OSOS verisi yok. ARİL\'den indirilen saatlik tüketim dosyaları <a class="underline" href="araclar/osos-yukle.html">OSOS yükleme aracıyla</a> şifrelenip yayına alınır.'); return; }
+    if (durum === 'hata') { el.innerHTML = bos(esc(hata)); return; }
+    const tumu = Object.entries(V.tesisatlar || {});
+    const liste = tumu.filter(([, T]) => T.iso_tesis === tesis).map(([no, T]) => ({ no, T, ad: T.etiket || 'Adsız tesisat' })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    if (!liste.length) {
+      const isaretsiz = tumu.filter(([, T]) => T.saatlik_uzun && !T.iso_tesis).length;
+      el.innerHTML = bos(`${esc(TESIS_AD[tesis] || tesis)} için ISO tesisi seçilmiş OSOS tesisatı yok.${isaretsiz ? ` Yayındaki veride uzun saatlik işaretli ama tesisi seçilmemiş ${isaretsiz} tesisat var.` : ''}</p>
+        <p><a class="underline" href="araclar/osos-yukle.html">OSOS yükleme aracında</a> parolayı yazın; önizleme tablosunda her tesisata panel adını ve ISO tesisini seçip <b>Yayına al</b> deyin (yeni dosya gerekmez).`);
+      return;
+    }
+    const secenek = liste.length > 1 ? [{ no: 'toplam', ad: `${TESIS_AD[tesis] || tesis} toplamı` }, ...liste] : liste;
+    if (!st.secim || !secenek.some((x) => x.no === st.secim)) st.secim = secenek[0].no;
+    const sec = secenek.find((x) => x.no === st.secim);
+    const T = sec.no === 'toplam' ? toplamTesisat(liste.map((x) => x.T)) : sec.T;
+    const gunler = Object.keys(T.gunluk || {}).sort();
+    const yuk = yukGostergesi(T);
+
+    el.innerHTML = `<div class="space-y-4">
+      <p class="text-xs text-slate-400">GDZ ARİL saatlik tüketim verisi (OSOS, şebekeden çekiş). Çatı GES'inin tesiste tüketilen kısmı bu sayaçlarda görünmez. Değerler bilgi amaçlıdır, tahakkuka esas değildir.</p>
+      <div class="flex flex-wrap gap-1">${secenek.map((x) => `<button data-osos-secim="${esc(x.no)}" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${x.no === st.secim ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300 hover:text-white'}">${esc(x.ad)}</button>`).join('')}</div>
+      <section class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+        ${kart('Dönem tüketimi', `${tr(gunler.reduce((t, g) => t + T.gunluk[g], 0) / 1000, 1)} <span class="text-sm font-medium text-slate-400">MWh</span>`, `${tarih(gunler[0])} – ${tarih(gunler[gunler.length - 1])}, ${gunler.length} gün`)}
+        ${kart('Ortalama güç ve gece tabanı', yuk ? `${tr(yuk.ortalamaKw, 1)} <span class="text-sm font-medium text-slate-400">kW</span>` : '—', yuk ? `Gece (01–05) ${tr(yuk.geceKw, 1)} kW; ortalamaya oranı ${yuzde(yuk.tabanOrani)}` : 'Saatlik veri yok')}
+        ${kart('En yüksek saat', yuk ? `${tr(yuk.enYuksekKw, 1)} <span class="text-sm font-medium text-slate-400">kW</span>` : '—', yuk && yuk.enYuksekZaman ? `${tarih(yuk.enYuksekZaman.gun)} ${String(yuk.enYuksekZaman.saat).padStart(2, '0')}:00; yük faktörü ${tr(yuk.yukFaktoru, 2)}` : '')}
+        ${kart('Hafta sonu ve tatil', yuk && yuk.tatilOrani != null ? yuzde(yuk.tatilOrani) : '—', yuk ? `İş gününe göre günlük tüketim (${tr(yuk.tatilKwh)} / ${tr(yuk.isGunuKwh)} kWh)` : '')}
+      </section>
+      <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Günlük tüketim ve EnPG ön modeli</h3><span id="ososModelOzet" class="text-[11px] text-slate-400">Hava verisi alınıyor…</span></div>
+        <div class="h-64"><canvas id="chOsosGun"></canvas></div>
+        <div id="ososModel" class="mt-2 text-[11px] text-slate-400"></div></div>
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Ortalama günlük yük eğrisi</h3><span class="text-[11px] text-slate-400">${yuk ? `İş günü tepe saati ${String(yuk.tepeSaat).padStart(2, '0')}:00` : ''}</span></div><div class="h-56"><canvas id="chOsosProfil"></canvas></div></div>
+        <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Saatlik tüketim, 7 gün</h3><span class="flex items-center gap-1 text-[11px] text-slate-400"><button data-osos-hafta="1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">‹ önceki</button><span id="ososHafta"></span><button data-osos-hafta="-1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">sonraki ›</button></span></div><div class="h-56"><canvas id="chOsosHafta"></canvas></div></div>
+      </section>
+      ${tabloAylik(liste)}
+      <details class="glass-card rounded-lg p-4 text-xs text-slate-400"><summary class="cursor-pointer text-slate-200 font-semibold">Yöntem ve sınırlar</summary><div class="mt-2 space-y-1.5">
+        <p>EnPG ön modeli günlük kWh üzerinedir. Aday değişkenler soğutma derece-gün (CDD, taban ${TABAN.cdd} °C), ısıtma derece-gün (HDD, taban ${TABAN.hdd} °C) ve iş günüdür (hafta içi, resmî tatil değil). Tüm katsayıların t değeri 2'den büyük, derece-gün katsayısı pozitif modeller arasında ayarlı R² en yüksek olan seçilir. Tüketimde belirgin bir dönem değişimi varsa (ör. buz sezonu) sezon değişkenli model, ayarlı R²'yi en az 0,15 artırırsa seçilir. Hiçbiri geçmezse gösterge günlük ortalamadır.</p>
+        <p>Güven: ayarlı R² ≥ 0,75 ve CV(RMSE) &lt; %20 iyi; biri sağlanıyorsa orta. Model aynı dönemin verisiyle kurulduğu için gerçekleşen ile model arasındaki fark burada sapma değildir. Resmî enerji referans çizgisi (EnRÇ) ve referans dönemi ayrıca belirlenmelidir; ARİL'de saatlik veri Temmuz 2026'dan başlar.</p>
+        <p>Saatlik değerler yükleme aracında "Uzun saatlik" işaretli tesisatlarda 400 gün, diğerlerinde 35 gün tutulur; günlük toplamlar kalıcıdır. Toplam görünümünde yalnız tüm tesisatların verisi olan günler toplanır.</p>
+        <p>Hava: <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> arşivi (CC BY 4.0), İzmir günlük ortalama sıcaklık. Arşiv birkaç gün geriden gelir; sıcaklığı olmayan günler modele girmez.</p></div></details></div>`;
+
+    el.querySelectorAll('[data-osos-secim]').forEach((b) => { b.onclick = () => { st.secim = b.dataset.ososSecim; st.hafta = 0; panel(tesis, el); }; });
+    el.querySelectorAll('[data-osos-hafta]').forEach((b) => { b.onclick = () => { st.hafta = Math.max(0, st.hafta + Number(b.dataset.ososHafta)); haftaCiz(T); }; });
+    profilCiz(yuk); haftaCiz(T);
+    gunlukCiz(T, null);
+    if (!gunler.length) return;
+    try {
+      HAVA = await havaGetir(gunler[0], gunler[gunler.length - 1]);
+      if (st.tesis !== tesis || !document.body.contains(el)) return;
+      const m = modelSec(T.gunluk, HAVA);
+      gunlukCiz(T, m); modelYaz(m);
+    } catch (e) {
+      const o = document.getElementById('ososModelOzet'); if (o) o.textContent = 'Hava verisi alınamadı; model kurulamadı (' + e.message + ').';
+    }
+  }
+
+  function tabloAylik(liste) {
+    const aylar = [...new Set(liste.flatMap((x) => Object.keys(aylik(x.T.gunluk))))].sort();
+    if (!aylar.length) return '';
+    const etiket = (k) => `${AY[+k.slice(5) - 1]} ${k.slice(2, 4)}`;
+    const satir = liste.map((x) => { const A = aylik(x.T.gunluk), top = aylar.reduce((t, k) => t + (A[k] || 0), 0); return { x, A, top }; }).sort((a, b) => b.top - a.top);
+    return `<div class="glass-card rounded-lg overflow-hidden"><div class="px-4 py-2 text-sm font-semibold text-white">Aylık tüketim (kWh)</div><div class="overflow-x-auto"><table class="w-full text-xs" style="min-width:${300 + aylar.length * 80}px">
+      <thead class="text-[11px] text-slate-400"><tr><th class="px-3 py-2 text-left">Tesisat</th>${aylar.map((k) => `<th class="px-3 text-right">${etiket(k)}</th>`).join('')}<th class="px-3 text-right">Toplam</th></tr></thead>
+      <tbody>${satir.map(({ x, A, top }) => `<tr class="border-t border-slate-800/70"><td class="px-3 py-2 text-slate-100">${esc(x.ad)}</td>${aylar.map((k) => `<td class="px-3 text-right">${tr(A[k])}</td>`).join('')}<td class="px-3 text-right font-semibold">${tr(top)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="px-4 py-2 text-[11px] text-slate-500">Yarım kalan ilk ve son aylar ay toplamı değildir.</p></div>`;
+  }
+
+  function renk() { const koyu = typeof koyuMu === 'function' && koyuMu(); return { ana: typeof TV === 'function' ? TV() : '#211950', ikinci: koyu ? '#6f86a8' : '#9db4d1', model: '#d9962b', cizgi: koyu ? '#e2e8f0' : '#334155' }; }
+
+  function gunlukCiz(T, m) {
+    const c = document.getElementById('chOsosGun'); if (!c || !window.Chart) return;
+    if (grafik.gun) grafik.gun.destroy();
+    const gunler = Object.keys(T.gunluk).sort(), R = renk(), tahmin = {};
+    if (m && m.tahmin) m.gunler.forEach((g, i) => { tahmin[g] = m.tahmin[i]; });
+    grafik.gun = new Chart(c, { data: { labels: gunler.map((g) => `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]}`), datasets: [
+      { type: 'bar', label: 'Gerçekleşen', data: gunler.map((g) => Math.round(T.gunluk[g])), backgroundColor: gunler.map((g) => (isGunu(g) ? R.ana : R.ikinci)), borderRadius: 1 },
+      ...(m && m.tahmin ? [{ type: 'line', label: 'Model', data: gunler.map((g) => (tahmin[g] == null ? null : Math.round(tahmin[g]))), borderColor: R.model, borderWidth: 1.5, pointRadius: 0, spanGaps: false }] : [])] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, generateLabels: (ch) => [{ text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana }, { text: 'Hafta sonu / tatil', fillStyle: R.ikinci, strokeStyle: R.ikinci }, ...(m && m.tahmin ? [{ text: 'Model', fillStyle: R.model, strokeStyle: R.model }] : [])] } },
+          tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } } },
+        scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
+  }
+
+  function modelYaz(m) {
+    const o = document.getElementById('ososModelOzet'), d = document.getElementById('ososModel'); if (!o || !d) return;
+    if (m.model === 'yetersiz') { o.textContent = 'Model için en az 21 günlük veri gerekir.'; return; }
+    o.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${guvenRenk[m.guven] || '#94a3b8'}"></span>${esc(m.guven)}${m.model !== 'ortalama' ? `, ayarlı R² ${tr(m.r2Ayarli, 2)}` : ''}, CV(RMSE) ${m.cv == null ? '—' : yuzde(m.cv)}</span>`;
+    const ack = m.model === 'sezon' ? `Sezon ${tarih(m.sezonBas)} tarihinde başlıyor (tüketimdeki kırılmadan bulundu). Sezon içinde ve dışında CDD eğimi ayrıdır.`
+      : m.model === 'ortalama' ? 'Sıcaklık ve iş günü anlamlı bir etken çıkmadı; gösterge günlük ortalama tüketimdir.'
+      : `Değişkenler: ${m.degisken.map((a) => (a === 'İş' ? 'iş günü (1/0)' : a)).join(', ')}.`;
+    d.innerHTML = `<p><b class="text-slate-200">Önerilen EnPG (kWh/gün):</b> <span class="font-mono text-slate-200">${esc(denklem(m))}</span></p><p class="mt-1">${ack} ${m.n} günle kuruldu. Ön modeldir: resmî referans dönemi belirlenince yeniden kurulmalı.</p>`;
+  }
+
+  function profilCiz(yuk) {
+    const c = document.getElementById('chOsosProfil'); if (!c || !window.Chart || !yuk) return;
+    const R = renk();
+    grafik.profil = new Chart(c, { type: 'line', data: { labels: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')), datasets: [
+      { label: 'İş günü', data: yuk.profilIs, borderColor: R.ana, backgroundColor: R.ana, borderWidth: 2, pointRadius: 0, tension: 0.2 },
+      ...(yuk.profilTatil ? [{ label: 'Hafta sonu / tatil', data: yuk.profilTatil, borderColor: R.ikinci, backgroundColor: R.ikinci, borderWidth: 2, pointRadius: 0, tension: 0.2 }] : []),
+      { label: 'Gece tabanı', data: new Array(24).fill(yuk.geceKw), borderColor: R.cizgi, borderDash: [4, 4], borderWidth: 1, pointRadius: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${tr(t.parsed.y, 1)} kW` } } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: 'kW' } } } } });
+  }
+
+  function haftaCiz(T) {
+    const c = document.getElementById('chOsosHafta'), et = document.getElementById('ososHafta'); if (!c || !window.Chart) return;
+    if (grafik.hafta) grafik.hafta.destroy();
+    const gunler = Object.keys(T.saatlik || {}).sort();
+    if (!gunler.length) { if (et) et.textContent = 'saatlik veri yok'; return; }
+    const enCok = Math.max(0, Math.ceil(gunler.length / 7) - 1); st.hafta = Math.min(st.hafta, enCok);
+    const son = gunler.length - st.hafta * 7, secili = gunler.slice(Math.max(0, son - 7), son);
+    if (et) et.textContent = `${tarih(secili[0])} – ${tarih(secili[secili.length - 1])}`;
+    const R = renk(), etiket = [], deger = [];
+    secili.forEach((g) => T.saatlik[g].forEach((x, h) => { etiket.push(h === 0 ? `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]}` : `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]} ${String(h).padStart(2, '0')}:00`); deger.push(x); }));
+    grafik.hafta = new Chart(c, { type: 'line', data: { labels: etiket, datasets: [{ label: 'kWh (saatlik)', data: deger, borderColor: R.ana, backgroundColor: R.ana, borderWidth: 1.2, pointRadius: 0, spanGaps: false }] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (t) => `${tr(t.parsed.y, 1)} kWh` } } },
+        scales: { x: { ticks: { autoSkip: false, maxRotation: 0, callback: (v, i) => (i % 24 === 0 ? etiket[i] : '') } }, y: { beginAtZero: true } } } });
+  }
+
+  return Object.assign(hesap, { panel, sifirla() { V = null; durum = 'bos'; yukleme = null; } });
+});

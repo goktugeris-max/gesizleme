@@ -13,6 +13,7 @@
   'use strict';
   const SAATLIK_GUN = 35;            // saatlik dizi bu kadar gün tutulur (dosya boyu: ~200 tesisat × 35 gün × 24 saat)
   const UZUN_GUN = 400;              // "saatlik geçmişi uzun tut" işaretli tesisatlar (ör. ISO 50001 EnPG için) bu kadar gün tutulur
+  const ISO_TESIS = ['aassm', 'buz', 'buca'];   // ISO 50001 sekmesindeki tesis kimlikleri (iso.js)
   const KAYNAK = 'GDZ ARİL OSOS (bilgi amaçlı, tahakkuka esas değil)';
   const iki = (n) => String(n).padStart(2, '0');
   const gunAnahtar = (y, a, g) => `${y}-${iki(a)}-${iki(g)}`;
@@ -283,7 +284,7 @@
 
   // ---------- birleştirme (yayındaki veri + yeni dosyalar) ----------
   function birlestir(mevcut, parcalar, opt) {
-    const o = Object.assign({ simdi: new Date().toISOString(), meta: null, saatlikGun: SAATLIK_GUN, uzunGun: UZUN_GUN, uzun: null }, opt);
+    const o = Object.assign({ simdi: new Date().toISOString(), meta: null, saatlikGun: SAATLIK_GUN, uzunGun: UZUN_GUN, uzun: null, etiket: null }, opt);
     o.uzunGun = Math.max(o.uzunGun, o.saatlikGun);
     const V = mevcut && mevcut.tesisatlar ? JSON.parse(JSON.stringify(mevcut)) : { v: 1, tesisatlar: {}, yuklemeler: [] };
     let yeniGun = 0, yeniTesisat = 0;
@@ -310,6 +311,12 @@
       }
     }
     if (o.meta) for (const [no, m] of Object.entries(o.meta)) { if (V.tesisatlar[no]) { const T = V.tesisatlar[no]; T.meta = m; if (!T.ad && m.ad) T.ad = m.ad; } }
+    // panel etiketi ve ISO tesisi: { tesisat: { ad, tesis } }; boş değer alanı siler, listede olmayanlar olduğu gibi kalır
+    if (o.etiket) for (const [no, e] of Object.entries(o.etiket)) {
+      const T = V.tesisatlar[no]; if (!T || !e) continue;
+      if (e.ad !== undefined) { const a = String(e.ad || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (a) T.etiket = a; else delete T.etiket; }
+      if (e.tesis !== undefined) { if (ISO_TESIS.includes(e.tesis)) T.iso_tesis = e.tesis; else delete T.iso_tesis; }
+    }
     // "saatlik geçmişi uzun tut" işareti: { tesisat: true|false }; listede olmayanların işareti olduğu gibi kalır
     if (o.uzun) for (const [no, a] of Object.entries(o.uzun)) { const T = V.tesisatlar[no]; if (!T) continue; if (a) T.saatlik_uzun = true; else delete T.saatlik_uzun; }
     // saatlik pencereyi kırp (en son günden geriye; işaretli tesisatlarda uzun pencere)
@@ -334,7 +341,7 @@
     return Object.entries(V.tesisatlar || {}).map(([no, T]) => {
       const g = Object.keys(T.gunluk || {}).sort(), son30 = g.slice(-30);
       return { no, ad: T.ad || (T.meta && T.meta.ad) || '', grup: T.meta ? T.meta.grup : '', ilk: g[0] || null, son: g[g.length - 1] || null, gunSayisi: g.length,
-        saatlikUzun: !!T.saatlik_uzun, saatlikGun: Object.keys(T.saatlik || {}).length,
+        etiket: T.etiket || '', isoTesis: T.iso_tesis || '', saatlikUzun: !!T.saatlik_uzun, saatlikGun: Object.keys(T.saatlik || {}).length,
         son30: yuvarla(son30.reduce((t, k) => t + (T.gunluk[k] || 0), 0), 1), son30Veris: T.gunluk_v ? yuvarla(son30.reduce((t, k) => t + (T.gunluk_v[k] || 0), 0), 1) : null,
         eksikSaat: Object.values(T.eksik || {}).reduce((t, x) => t + x, 0), adim: T.adim_dk || null };
     }).sort((a, b) => (b.son30 || 0) - (a.son30 || 0));
@@ -361,5 +368,17 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(tampon); } catch (e) { return new TextDecoder('windows-1254').decode(tampon); }
   }
 
-  return { SAATLIK_GUN, UZUN_GUN, KAYNAK, sayi, ondalikTahmin, zaman, saatDk, saatBaslik, sade, cozumle, aboneListesi, raporBilgisi, oku, birlestir, aylik, ozet, csvMatris, metinCoz };
+    // "tesisat;ad;tesis" satırları (ayraç ; sekme ya da ,) → { tesisat: { ad, tesis } }; tesis AASSM / Buz / Buca adıyla da yazılabilir
+  function etiketListesi(metin) {
+    const E = {}, tesisAd = (t) => { const x = sade(t); return !x ? '' : x.startsWith('aassm') || x.includes('sanat') ? 'aassm' : x.startsWith('buz') || x.includes('asikveysel') ? 'buz' : x.startsWith('buca') ? 'buca' : null; };
+    for (const satir of String(metin || '').split(/\r?\n/)) {
+      const p = satir.split(/[;\t]/.test(satir) ? /[;\t]/ : ',').map((x) => x.trim());
+      if (!/^\d{5,}$/.test(p[0] || '')) continue;
+      const t = tesisAd(p[2] || '');
+      E[p[0]] = { ad: p[1] || '' }; if (p.length > 2 && t !== null) E[p[0]].tesis = t;
+    }
+    return E;
+  }
+
+  return { SAATLIK_GUN, UZUN_GUN, ISO_TESIS, etiketListesi, KAYNAK, sayi, ondalikTahmin, zaman, saatDk, saatBaslik, sade, cozumle, aboneListesi, raporBilgisi, oku, birlestir, aylik, ozet, csvMatris, metinCoz };
 });
