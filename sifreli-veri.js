@@ -9,7 +9,10 @@
   async function ac(zarf, parola) {
     const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(parola), 'PBKDF2', false, ['deriveKey']);
     const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(zarf.salt), iterations: zarf.iter, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(zarf.iv) }, k, b64(zarf.data))));
+    const ham = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(zarf.iv) }, k, b64(zarf.data));
+    // z: 'gzip' → şifrelemeden önce sıkıştırılmış (osos.enc.json; büyük dosya Supabase 3 MB sınırına sığsın). Alan yoksa eski biçim.
+    const metin = zarf.z === 'gzip' ? await new Response(new Blob([ham]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(ham);
+    return JSON.parse(metin);
   }
   async function githubZarf(yol, getir) {
     try {

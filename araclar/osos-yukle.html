@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OSOS (GDZ ARİL) verisini yükle | Enerji Yönetim Merkezi</title>
+  <link rel="icon" href="../logo-dik.png" type="image/png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root { --kurum: #211950; --cizgi: #dbe1e8; --yazi: #16212e; --yazi3: #5b6b7e; --sayfa: #f3f5f8; --iyi: #067647; --kotu: #b42318; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--sayfa); color: var(--yazi); font: 15px/1.5 "IBM Plex Sans", Inter, system-ui, sans-serif; }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 16px 64px; }
+    img { height: 36px; }
+    .kart { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 18px; margin-top: 16px; }
+    h1 { font-size: 20px; margin: 16px 0 4px; } h2 { font-size: 15px; margin: 0 0 8px; } h3 { font-size: 14px; margin: 14px 0 4px; }
+    ol { padding-left: 20px; margin: 8px 0 0; } li { margin: 6px 0; }
+    label { display: block; font-size: 13px; color: var(--yazi3); margin: 14px 0 4px; }
+    input[type=password], input[type=file], input[type=email], input[type=text], input[type=number], select { width: 100%; padding: 9px 10px; border: 1px solid var(--cizgi); border-radius: 6px; font-size: 14px; background: #fff; }
+    .izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; }
+    button { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 6px; background: var(--kurum); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    button.ikincil { background: #fff; color: var(--kurum); border: 1px solid var(--kurum); margin-top: 8px; font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--cizgi); text-align: right; white-space: nowrap; } th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+    th { color: var(--yazi3); font-weight: 600; }
+    .kay { overflow-x: auto; }
+    details { border: 1px solid var(--cizgi); border-radius: 6px; padding: 8px 12px; margin-top: 12px; }
+    summary { cursor: pointer; font-size: 14px; }
+    #sonuc { margin-top: 14px; font-size: 14px; white-space: pre-line; }
+    .hata { color: var(--kotu); } .ok { color: var(--iyi); } small { color: var(--yazi3); } .uyari { color: #b54708; }
+    ul.uyarilar { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #b54708; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="../index.html"><img src="../logo-yatay.png" alt="İzmir Büyükşehir Belediyesi" /></a>
+  <h1>OSOS verisini yükle (GDZ ARİL)</h1>
+  <small>ARİL'den indirdiğiniz Excel ya da CSV dosyaları bu sayfadan dışarı <b>gönderilmez</b>; okuma, birleştirme ve şifreleme tarayıcınızda yapılır. ARİL şifrenizi bu sayfaya <b>yazmayın</b>; sayfa ARİL'e bağlanmaz. Gediz bu verilerin bilgi amaçlı olduğunu, tahakkuka esas olmadığını belirtir.</small>
+
+  <div class="kart">
+    <h2>1) ARİL'den dosyayı indirin</h2>
+    <ol>
+      <li>ARİL portalında <b>Yük Profili Değerleri</b> sekmesini açın, tesisatları seçin (Tümünü Seç de olur), başlangıç ve bitiş tarihini girin.</li>
+      <li><b>Çarpanlı?</b> kutusunu <b>işaretleyin</b> (işaretlemezseniz değerler sayaç sekonderinden gelir ve çarpanla çarpılmalıdır).</li>
+      <li><b>Arama</b> deyin, sonra bölümün sağ üstündeki <b>indirme</b> simgesiyle Excel raporunu alın (ekran 1000 kayıtla sınırlıdır, Excel'de hepsi vardır).</li>
+      <li>İsteğe bağlı: <b>Abone Seçimi</b> listesinin indirme simgesiyle abone listesini de alın. Tesisat adı, grubu (ör. ges), çarpanı ve sözleşme gücü buradan eklenir; açık adres alınmaz, yalnız ilçe.</li>
+    </ol>
+    <small>Tüketim sekmesinden (Rapor tipi: Abone Bazlı, Periyot: Saat ya da Gün) alınan dosyalar da okunur. Saatlik değerler son <span id="pencere"></span> gün tutulur, günlük toplamlar kalıcıdır.</small>
+  </div>
+
+  <div class="kart" id="girisKart">
+    <h2>2) Yayına almak için giriş <small>(isteğe bağlı)</small></h2>
+    <small>Panelin <b>Veri Girişi</b> hesabıyla (girişçi ya da yönetici) giriş yaparsanız dosya GitHub'a gitmeden yayına alınır. Giriş yapmazsanız <b>Dosyayı indir</b> ile <code>osos.enc.json</code> indirip GitHub'da <b>data</b> klasörüne yükleyebilirsiniz.</small>
+    <div id="girisForm">
+      <label for="gEposta">E-posta</label><input id="gEposta" type="email" autocomplete="username" />
+      <label for="gSifre">Veri Girişi şifresi</label><input id="gSifre" type="password" autocomplete="current-password" />
+      <button id="gBtn" type="button" class="ikincil">Giriş yap</button>
+    </div>
+    <div id="girisDurum" style="margin-top:10px;font-size:14px"></div>
+  </div>
+
+  <div class="kart">
+    <h2>3) Dosyaları seçin</h2>
+    <label for="dosyalar">ARİL yük profili ya da tüketim dosyaları (.xlsx, .xls, .csv; birden fazla seçilebilir)</label>
+    <input id="dosyalar" type="file" accept=".xlsx,.xls,.csv,.txt" multiple />
+    <label for="abone">Abone listesi (isteğe bağlı)</label>
+    <input id="abone" type="file" accept=".xlsx,.xls,.csv,.txt" />
+    <div id="ayarlar"></div>
+  </div>
+
+  <div class="kart">
+    <h2>4) Parola, önizleme ve yayın</h2>
+    <label for="parola">Parola (panelde Elektrik/ISO için kullandığınız aynı parola)</label>
+    <input id="parola" type="password" autocomplete="current-password" />
+    <div id="parola2Alan" style="display:none">
+      <label for="parola2">Parolayı tekrar yazın (yayında elektrik verisi bulunamadı, parola onunla sınanamıyor)</label>
+      <input id="parola2" type="password" autocomplete="new-password" />
+    </div>
+    <div id="onizleme" class="kay"></div>
+    <div id="neden" class="uyari" style="margin-top:12px;font-size:13px"></div>
+    <button id="yayin" disabled>Yayına al (GitHub gerekmez)</button>
+    <button id="indir" class="ikincil" disabled>Dosyayı indir (GitHub için, yedek)</button>
+    <div id="sonuc"></div>
+  </div>
+  <p><small>Şifreli dosyada tesisat numarası, ARİL'deki ünvan, ilçe, grup, çarpan, sözleşme gücü ve kWh değerleri bulunur; açık adres, sayaç seri numarası, akım/gerilim/cos φ ve reaktif değerler <b>alınmaz</b>. Dosya şifrelenmeden önce sıkıştırılır. Okuma kodu <code>osos-oku.js</code>, sınamaları <code>node scripts/osos_oku_test.js</code>.</small></p>
+</main>
+<script src="../supabase-ayar.js"></script>
+<script src="../veridb.js"></script>
+<script src="../sifreli-veri.js"></script>
+<script src="../osos-oku.js"></script>
+<script>
+(function () {
+  const PBKDF2_TUR = 600000, SINIR = 2900000;   // Supabase sifreli_veri.icerik en çok 3.000.000 karakter
+  const O = window.OsosOku, $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tr0 = (n) => (n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString('tr-TR'));
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const mesaj = (t, sinif) => { $('sonuc').className = sinif || ''; $('sonuc').textContent = t; };
+  $('pencere').textContent = O.SAATLIK_GUN;
+
+  // ---------- şifreleme: gzip + AES-GCM (sifreli-veri.js 'z: gzip' alanıyla çözer) ----------
+  async function sifrele(veri, parola) {
+    const ham = new Uint8Array(await new Response(new Blob([JSON.stringify(veri)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(parola), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_TUR, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    return { v: 1, z: 'gzip', iter: PBKDF2_TUR, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, ham))) };
+  }
+
+  // ---------- dosya okuma ----------
+  async function matrisler(f) {   // → [{sayfa, M}]
+    const tampon = await f.arrayBuffer();
+    if (/\.(csv|txt)$/i.test(f.name)) return [{ sayfa: f.name, M: O.csvMatris(O.metinCoz(tampon)) }];
+    const wb = XLSX.read(tampon, { type: 'array', raw: false, cellDates: false });
+    return wb.SheetNames.map((ad) => {
+      const ws = wb.Sheets[ad], r = XLSX.utils.decode_range(ws['!ref'] || 'A1');
+      r.s.r = 0; r.s.c = 0; ws['!ref'] = XLSX.utils.encode_range(r);
+      return { sayfa: ad, M: XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }) };
+    });
+  }
+  let DOSYA = [], ABONE = null, YAYIN = null, YAYIN_DURUM = 'okunmadı', SONUC = null;
+  async function dosyalariOku() {
+    DOSYA = []; mesaj('Dosyalar okunuyor…');
+    for (const f of $('dosyalar').files) {
+      try {
+        let en = null;
+        for (const s of await matrisler(f)) { const c = O.cozumle(s.M); if (c && (!en || c.puan > en.c.puan)) en = { ad: f.name, sayfa: s.sayfa, M: s.M, c }; }
+        DOSYA.push(en ? Object.assign(en, { ayar: Object.assign({ carpanMod: 'carpanli', carpan: 1 }, en.c) }) : { ad: f.name, hata: 'Tarih ve tüketim sütunu bulunamadı. Doğru dosya mı?' });
+      } catch (e) { DOSYA.push({ ad: f.name, hata: 'Okunamadı: ' + e.message }); }
+    }
+    ABONE = null;
+    if ($('abone').files[0]) { try { for (const s of await matrisler($('abone').files[0])) { ABONE = O.aboneListesi(s.M); if (ABONE) break; } if (!ABONE) mesaj('Abone listesinde "Tesisat" ve "Çarpan" sütunları bulunamadı.', 'hata'); } catch (e) { mesaj('Abone listesi okunamadı: ' + e.message, 'hata'); } }
+    ayarCiz(); await hesapla();
+  }
+
+  // ---------- dosya başına ayarlar (tahmin edilen sütunlar değiştirilebilir) ----------
+  const ALAN_AD = { tesisat: 'Tesisat no', ad: 'Ünvan', tarih: 'Tarih (ve saat)', saat: 'Ayrı saat sütunu', deger: 'Çekiş (tüketim)', veris: 'Veriş (şebekeye verilen)' };
+  function ayarCiz() {
+    $('ayarlar').innerHTML = DOSYA.map((d, k) => {
+      if (d.hata) return `<details open><summary class="hata">${esc(d.ad)}: ${esc(d.hata)}</summary></details>`;
+      const A = d.ayar, sec = (alan) => `<label>${ALAN_AD[alan]}</label><select data-k="${k}" data-alan="${alan}"><option value="-1">— yok —</option>${d.c.basliklar.map((h, i) => `<option value="${i}" ${A.sutun[alan] === i ? 'selected' : ''}>${esc(h || '(boş başlık ' + (i + 1) + ')')}</option>`).join('')}</select>`;
+      const opt = (ad, deger, liste) => `<select data-k="${k}" data-opt="${ad}">${liste.map(([v, t]) => `<option value="${v}" ${deger === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      return `<details ${k === 0 ? 'open' : ''}><summary>${esc(d.ad)} <small>(${esc(d.sayfa)}, başlık satırı ${d.c.baslikSatiri + 1}${A.genis ? ', gün × saat biçimi' : ''})</small></summary>
+        <div class="izgara">${['tesisat', 'ad', 'tarih', 'saat', 'deger', 'veris'].filter((a) => !(A.genis && (a === 'deger' || a === 'veris' || a === 'saat'))).map(sec).join('')}
+          <div><label>Değer türü</label>${opt('tur', A.tur, [['endeks', 'Endeks (kümülatif sayaç okuması)'], ['tuketim', 'Tüketim (aralık değeri)']])}</div>
+          <div><label>Birim</label>${opt('birim', A.birim, [['kWh', 'kWh'], ['Wh', 'Wh'], ['MWh', 'MWh'], ['kW', 'kW (aralık ortalama gücü)']])}</div>
+          <div><label>Ondalık ayıracı</label>${opt('ondalik', A.ondalik === 'belirsiz' ? 'nokta' : A.ondalik, [['virgul', 'Virgül (4.821,208)'], ['nokta', 'Nokta (4821.208)']])}</div>
+          <div><label>Zaman damgası</label>${opt('damga', A.damga, [['bas', 'Aralığın başı'], ['son', 'Aralığın sonu']])}</div>
+          <div><label>Çarpan</label>${opt('carpanMod', A.carpanMod, [['carpanli', 'Değerler çarpanlı (ARİL\'de işaretli)'], ['liste', 'Abone listesindeki çarpanla çarp'], ['elle', 'Elle çarpan gir']])}</div>
+          <div style="${A.carpanMod === 'elle' ? '' : 'display:none'}"><label>Çarpan değeri</label><input type="number" min="0" step="any" data-k="${k}" data-opt="carpan" value="${A.carpan}" /></div>
+          <div style="${A.sutun.tesisat >= 0 ? 'display:none' : ''}"><label>Tesisat no (dosyada sütun yoksa)</label><input type="text" data-k="${k}" data-opt="sabitTesisat" value="${esc(A.sabitTesisat || '')}" /></div>
+        </div>${A.ondalik === 'belirsiz' ? '<p class="uyari" style="font-size:13px">Değerlerde yalnız "1.234" gibi sayılar var; ondalık ayıracı kesin değil, lütfen kontrol edin.</p>' : ''}</details>`;
+    }).join('');
+    $('ayarlar').querySelectorAll('select, input').forEach((el) => {
+      el.onchange = () => {
+        const A = DOSYA[+el.dataset.k].ayar;
+        if (el.dataset.alan) A.sutun[el.dataset.alan] = +el.value;
+        else A[el.dataset.opt] = el.type === 'number' ? +el.value : el.value;
+        ayarCiz(); hesapla();
+      };
+    });
+  }
+
+  // ---------- parola ve yayındaki veri ----------
+  let parolaOk = false;
+  async function parolaSina() {
+    const p = $('parola').value; parolaOk = false; YAYIN = null; YAYIN_DURUM = 'okunmadı';
+    if (p.length < 12) return;
+    const elkVar = await SifreliVeri.var('elektrik', '../data/elektrik.enc.json');
+    $('parola2Alan').style.display = elkVar ? 'none' : '';
+    if (elkVar) { try { await SifreliVeri.coz('elektrik', '../data/elektrik.enc.json', p); parolaOk = true; } catch (e) { YAYIN_DURUM = 'Parola panelin Elektrik parolasıyla aynı değil.'; return; } }
+    else parolaOk = p === $('parola2').value;
+    if (await SifreliVeri.var('osos', '../data/osos.enc.json')) {
+      try { YAYIN = await SifreliVeri.coz('osos', '../data/osos.enc.json', p); YAYIN_DURUM = `yayında ${Object.keys(YAYIN.tesisatlar || {}).length} tesisat, son gün ${YAYIN.son_gun || '—'}`; }
+      catch (e) { parolaOk = false; YAYIN_DURUM = 'Yayındaki OSOS verisi bu parolayla açılamadı.'; }
+    } else YAYIN_DURUM = 'yayında henüz OSOS verisi yok, yeni dosya oluşturulacak';
+  }
+
+  // ---------- birleştirme ve önizleme ----------
+  async function hesapla() {
+    SONUC = null;
+    const iyi = DOSYA.filter((d) => !d.hata);
+    if (!iyi.length) { $('onizleme').innerHTML = ''; durum(); return; }
+    const parcalar = [], uyarilar = [];
+    for (const d of iyi) {
+      const A = d.ayar;
+      if (A.carpanMod === 'liste' && !ABONE) uyarilar.push(`${d.ad}: çarpan için abone listesi seçilmedi; çarpan 1 alındı.`);
+      const P = O.oku(d.M, Object.assign({}, A, { ondalik: A.ondalik === 'belirsiz' ? 'nokta' : A.ondalik, carpan: A.carpanMod === 'elle' ? A.carpan || 1 : 1, carpanlar: A.carpanMod === 'liste' && ABONE ? Object.fromEntries(Object.entries(ABONE).map(([k, v]) => [k, v.carpan])) : null }));
+      P.uyarilar.forEach((u) => uyarilar.push(`${d.ad}: ${u}`));
+      if (!Object.keys(P.tesisatlar).length) uyarilar.push(`${d.ad}: hiç değer okunamadı; sütun seçimlerini kontrol edin.`);
+      // akla yatkınlık: en yüksek saatlik çekiş sözleşme gücüyle kıyaslanır
+      if (ABONE) for (const [no, T] of Object.entries(P.tesisatlar)) {
+        const L = ABONE[no], enY = Math.max(0, ...Object.values(T.saat).flat().filter((x) => x != null));
+        if (!L || !L.sozlesme_kw || !enY) continue;
+        if (enY > 3 * L.sozlesme_kw) uyarilar.push(`${no}: en yüksek saatlik çekiş ${tr0(enY)} kWh, sözleşme gücünün (${tr0(L.sozlesme_kw)} kW) 3 katından fazla. Çarpan iki kez uygulanmış olabilir.`);
+        else if (L.carpan >= 20 && A.carpanMod === 'carpanli' && enY * L.carpan < 1.5 * L.sozlesme_kw && enY < L.sozlesme_kw / 10) uyarilar.push(`${no}: değerler çok küçük (en yüksek saat ${enY.toLocaleString('tr-TR')} kWh); dosya çarpansız alınmış olabilir (listedeki çarpan ${L.carpan}).`);
+      }
+      parcalar.push(P);
+    }
+    SONUC = O.birlestir(YAYIN, parcalar, { meta: ABONE });
+    const yeni = new Set(parcalar.flatMap((P) => Object.keys(P.tesisatlar)));
+    const satir = O.ozet(SONUC).filter((x) => yeni.has(x.no));
+    const boy = JSON.stringify(SONUC).length;
+    $('onizleme').innerHTML = `<h3>Önizleme <small>(${satir.length} tesisat bu dosyalarda; ${esc(YAYIN_DURUM)})</small></h3>
+      <table><tr><th>Tesisat</th><th>Ünvan / grup</th><th>Dönem</th><th>Gün</th><th>Son 30 gün çekiş (kWh)</th><th>Veriş (kWh)</th><th>Boş saat</th></tr>
+      ${satir.slice(0, 200).map((x) => `<tr><td>${esc(x.no)}</td><td>${esc((x.ad || '').slice(0, 28))}${x.grup ? ' · ' + esc(x.grup) : ''}</td><td>${esc(x.ilk || '—')} – ${esc(x.son || '—')}</td><td>${x.gunSayisi}</td><td>${tr0(x.son30)}</td><td>${x.son30Veris == null ? '—' : tr0(x.son30Veris)}</td><td>${x.eksikSaat || ''}</td></tr>`).join('')}</table>
+      ${uyarilar.length ? `<ul class="uyarilar">${uyarilar.slice(0, 30).map((u) => `<li>${esc(u)}</li>`).join('')}${uyarilar.length > 30 ? `<li>… ve ${uyarilar.length - 30} uyarı daha</li>` : ''}</ul>` : ''}
+      <p><small>Toplam ${Object.keys(SONUC.tesisatlar).length} tesisat; sıkıştırma öncesi ${(boy / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB.</small></p>`;
+    durum();
+  }
+
+  // ---------- giriş ve yayın (elektrik-yukle.html ile aynı düzen) ----------
+  const giriste = () => !!(window.VeriDB && VeriDB.hazir() && VeriDB.oturum());
+  let ROL = null;
+  const yazabilir = () => giriste() && (ROL === 'girisci' || ROL === 'yonetici');
+  function girisGoster() {
+    const o = giriste() && VeriDB.oturum();
+    $('girisForm').style.display = o ? 'none' : '';
+    $('girisDurum').innerHTML = !(window.VeriDB && VeriDB.hazir()) ? '<span class="uyari">Veri tabanı ayarı bulunamadı; yalnız dosya indirme kullanılabilir.</span>'
+      : o ? `<span class="ok">● Giriş yapıldı: ${esc(o.user.email)} (${esc(ROL || 'rol okunuyor…')})</span> <a href="#" id="gCik">çıkış</a>` : '';
+    const c = $('gCik'); if (c) c.onclick = (e) => { e.preventDefault(); VeriDB.cikis(); ROL = null; girisGoster(); durum(); };
+  }
+  $('gEposta').value = (() => { try { return localStorage.getItem('veri_eposta') || ''; } catch (e) { return ''; } })();
+  $('gBtn').onclick = async () => {
+    $('girisDurum').textContent = 'Giriş yapılıyor…';
+    try {
+      const ep = $('gEposta').value.trim(), sf = $('gSifre').value;
+      if (!ep || !sf) throw new Error('E-posta ve şifre gerekli.');
+      await VeriDB.giris(ep, sf); try { localStorage.setItem('veri_eposta', ep); } catch (e) { /* depolama yok */ }
+      const r = await VeriDB.rol(); ROL = r && r.rol; girisGoster();
+      if (!yazabilir()) $('girisDurum').innerHTML += '<br><span class="uyari">Bu hesabın yazma yetkisi yok (rol: ' + esc(ROL || 'yok') + ').</span>';
+    } catch (e) { $('girisDurum').innerHTML = '<span class="hata">' + esc(/invalid|credentials/i.test(e.message) ? 'E-posta ya da şifre yanlış.' : e.message) + '</span>'; }
+    durum();
+  };
+  function durum() {
+    const temel = [];
+    if (!SONUC) temel.push('okunabilen dosya yok');
+    if ($('parola').value.length < 12) temel.push('parola yazılmadı (en az 12 karakter)');
+    else if (!parolaOk) temel.push(YAYIN_DURUM.startsWith('Parola') || YAYIN_DURUM.startsWith('Yayındaki') ? YAYIN_DURUM.replace(/\.$/, '').toLocaleLowerCase('tr-TR') : 'parola doğrulanmadı');
+    const yayin = temel.slice();
+    if (!(window.VeriDB && VeriDB.hazir())) yayin.push('veri tabanı ayarı yok');
+    else if (!giriste()) yayin.push('Veri Girişi hesabıyla giriş yapılmadı');
+    else if (!yazabilir()) yayin.push('hesabın yazma yetkisi yok');
+    $('indir').disabled = temel.length > 0; $('yayin').disabled = yayin.length > 0;
+    $('neden').textContent = yayin.length ? 'Yayına al için eksik: ' + yayin.join('; ') + '.' : '';
+  }
+  async function zarfHazirla() {
+    const dosya = await sifrele(SONUC, $('parola').value);
+    const geri = await SifreliVeri.ac(dosya, $('parola').value);   // öz-sınama: aynı parolayla geri açılabiliyor mu
+    if (geri.olusturma !== SONUC.olusturma) throw new Error('Öz-sınama başarısız: şifreli dosya geri açılamadı.');
+    return dosya;
+  }
+  $('indir').onclick = async () => {
+    $('indir').disabled = true; mesaj('Sıkıştırılıp şifreleniyor…');
+    try {
+      const dosya = await zarfHazirla(), a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(dosya)], { type: 'application/json' }));
+      a.download = 'osos.enc.json'; document.body.appendChild(a); a.click(); a.remove();
+      mesaj('Hazır ✔  osos.enc.json indirildi. GitHub’da data klasörüne yükleyip Commit deyin.', 'ok');
+    } catch (e) { mesaj('Hata: ' + e.message, 'hata'); }
+    durum();
+  };
+  $('yayin').onclick = async () => {
+    $('yayin').disabled = true; mesaj('Sıkıştırılıyor, şifreleniyor ve yayına alınıyor…');
+    try {
+      const dosya = await zarfHazirla(), icerik = JSON.stringify(dosya);
+      if (icerik.length > SINIR) throw new Error(`Şifreli dosya ${(icerik.length / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB; veri tabanı sınırı 3 MB. Dosyayı indir yolunu kullanın ya da saatlik pencere kısaltılmalı.`);
+      await VeriDB.istek('/rest/v1/sifreli_veri?on_conflict=ad', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ ad: 'osos', icerik }] });
+      SifreliVeri.sifirla();
+      const z = await SifreliVeri.zarflar('osos', '../data/osos.enc.json');
+      if (!z.supabase) throw new Error('Yüklendi ama doğrulama için geri okunamadı.');
+      const geri = await SifreliVeri.ac(z.supabase, $('parola').value);
+      if (geri.olusturma !== SONUC.olusturma) throw new Error('Doğrulama başarısız: yayındaki kopya yüklenenle aynı değil.');
+      SifreliVeri.sifirla(); YAYIN = SONUC;
+      mesaj('Yayında ✔  OSOS verisi şifrelendi, yayına alındı ve geri okunarak doğrulandı. Önceki sürüm geri dönülebilecek şekilde saklandı.', 'ok');
+    } catch (e) { mesaj('Hata: ' + e.message, 'hata'); }
+    durum();
+  };
+
+  $('dosyalar').onchange = dosyalariOku; $('abone').onchange = dosyalariOku;
+  const parolaDegisti = () => { durum(); clearTimeout(window.__pT); window.__pT = setTimeout(async () => { await parolaSina(); await hesapla(); }, 700); };
+  $('parola').oninput = parolaDegisti; $('parola2').oninput = parolaDegisti;
+  girisGoster();
+  if (giriste()) VeriDB.rol().then((r) => { ROL = r && r.rol; girisGoster(); durum(); }).catch(() => { VeriDB.cikis(); girisGoster(); });
+  durum();
+  window.OsosYukle = { sifrele, hesapla, get sonuc() { return SONUC; } };   // deneme için
+})();
+</script>
+</body>
+</html>
