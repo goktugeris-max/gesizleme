@@ -22,7 +22,7 @@ Veri biçimi (`osos-oku.js` → `birlestir`), şifrelemeden önce gzip ile sık�
 
 ```
 { v, tur: "osos", kaynak, olusturma, son_gun, saatlik_gun: 35, saatlik_uzun_gun: 400,
-  tesisatlar: { "<tesisat>": { ad, adim_dk, saatlik_uzun: true|yok, meta: {grup, carpan, sozlesme_kw, kurulu_kw, ilce},
+  tesisatlar: { "<tesisat>": { ad, adim_dk, saatlik_uzun: true|yok, etiket: "panel adı"|yok, iso_tesis: "aassm"|"buz"|"buca"|yok, meta: {grup, carpan, sozlesme_kw, kurulu_kw, ilce},
     gunluk: {"2026-12-10": kWh}, saatlik: {"2026-12-10": [24 × kWh|null]}, gunluk_v, saatlik_v, eksik: {"gün": boş saat} } },
   yuklemeler: [son 30 yükleme özeti] }
 ```
@@ -30,6 +30,12 @@ Veri biçimi (`osos-oku.js` → `birlestir`), şifrelemeden önce gzip ile sık�
 Endeks dosyasında tüketim = ardışık okumaların farkı × çarpan; geriye giden endeks (sayaç değişimi) atlanır ve uyarılır. Saatlik dizi son 35 gün tutulur, günlükler kalıcıdır. Önizlemede **Uzun saatlik** işaretlenen tesisatlarda (ISO 50001 tesisatları; EnPG regresyonu ve baz yük için) saatlik dizi 400 gün tutulur; işaret tesisat kaydında saklanır, sonraki yüklemelerde korunur, kaldırılırsa 35 günden eskiler silinir. Abone listesinde grubu "iso" içeren yeni tesisat işaretli gelir. 11 tesisat × 400 gün saatlik veri şifreli dosyaya yaklaşık 0,4 MB ekler. Tesisat numaraları depoya yazılmaz; seçim araçta yapılır. ~190 tesisat, 2 yıllık günlük + 35 günlük saatlik veri sıkıştırılıp şifrelenince yaklaşık 2 MB (Supabase sınırı 3 MB; araç aşarsa yayını durdurur).
 
 Panelde gösterim henüz YOK (sonraki adım: Elektrik ya da ISO → Ölçüm altında tesisat bazlı günlük/saatlik grafik, GES tesisatlarında veriş).
+
+## Panelde gösterim: ISO 50001 → tesis → "Saatlik tüketim" (`osos-panel.js`)
+
+Hangi tesisatın hangi ISO tesisine ait olduğu ve paneldeki adı **şifreli dosyadaki etiketten** gelir; depoda tesisat numarası yoktur. Etiketler yükleme aracında verilir: önizleme tablosunda her satıra "Panel adı" ve "ISO tesisi" girilir ya da "Panel etiketleri" kutusuna `tesisat;ad;tesis` satırları yapıştırılır (tesis: aassm, buz, buca; ayraç `;`, sekme ya da virgül). Dosya seçmeden parolayla açıp yalnız etiket değiştirmek de olur: araç yayındaki veriyi aynen alıp etiketle yeniden şifreler.
+
+Sayfa, seçili ISO tesisinin etiketli tesisatlarını (ve birden çoksa tesis toplamını) gösterir: dönem tüketimi, ortalama güç, gece tabanı (01–05), en yüksek saat ve yük faktörü, hafta sonu/iş günü oranı; günlük tüketim grafiği ve EnPG ön modeli; iş günü ve hafta sonu ortalama yük eğrisi; 7 günlük saatlik çizgi; aylık tablo. Hava: Open-Meteo arşivi (İzmir, günlük ortalama sıcaklık, CC BY 4.0) tarayıcıda alınır. EnPG ön modeli günlük kWh üzerinedir: adaylar CDD (18 °C), HDD (15 °C) ve iş günü; tüm t > 2 ve derece-gün katsayısı pozitif modeller içinde ayarlı R² en yüksek olan; belirgin rejim değişiminde (buz sezonu) sezonlu model ayarlı R²'yi en az 0,15 artırırsa seçilir. Model aynı dönemin verisiyle kurulur: resmî EnRÇ değildir. Dini bayramlar `osos-panel.js` içinde yıl yıl listelenir; yeni yıl eklenmelidir. Sınama: `node scripts/osos_panel_test.js`.
 
 ## İkinci adım: otomatik çekme (kurulmadı; önce kullanıcı kararı gerekir)
 
