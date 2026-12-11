@@ -41,6 +41,7 @@
   <div class="kart">
     <h2>1) ARİL'den dosyayı indirin</h2>
     <ol>
+      <li><b>Kolay yol, tek tesisat:</b> ARİL'de <b>Tüketim</b> sayfasında Rapor Tipi <b>Abone Bazlı</b>, Periyot <b>Saat</b> seçip raporu Excel olarak indirin. Bu dosyadaki değerler çarpanlıdır ve tesisat numarası rapor bilgisinden otomatik okunur. Aşağıdaki adımlar çok tesisatlı yük profili içindir.</li>
       <li>ARİL portalında <b>Yük Profili Değerleri</b> sekmesini açın, tesisatları seçin (Tümünü Seç de olur), başlangıç ve bitiş tarihini girin.</li>
       <li><b>Çarpanlı?</b> kutusunu <b>işaretleyin</b> (işaretlemezseniz değerler sayaç sekonderinden gelir ve çarpanla çarpılmalıdır).</li>
       <li><b>Arama</b> deyin, sonra bölümün sağ üstündeki <b>indirme</b> simgesiyle Excel raporunu alın (ekran 1000 kayıtla sınırlıdır, Excel'de hepsi vardır).</li>
@@ -124,9 +125,16 @@
     DOSYA = []; mesaj('Dosyalar okunuyor…');
     for (const f of $('dosyalar').files) {
       try {
-        let en = null;
-        for (const s of await matrisler(f)) { const c = O.cozumle(s.M); if (c && (!en || c.puan > en.c.puan)) en = { ad: f.name, sayfa: s.sayfa, M: s.M, c }; }
-        DOSYA.push(en ? Object.assign(en, { ayar: Object.assign({ carpanMod: 'carpanli', carpan: 1 }, en.c) }) : { ad: f.name, hata: 'Tarih ve tüketim sütunu bulunamadı. Doğru dosya mı?' });
+        let en = null; const sayfalar = await matrisler(f);
+        for (const s of sayfalar) { const c = O.cozumle(s.M); if (c && (!en || c.puan > en.c.puan)) en = { ad: f.name, sayfa: s.sayfa, M: s.M, c }; }
+        if (!en) { DOSYA.push({ ad: f.name, hata: 'Tarih ve tüketim sütunu bulunamadı. Doğru dosya mı?' }); continue; }
+        const ayar = Object.assign({ carpanMod: 'carpanli', carpan: 1 }, en.c);
+        if (en.c.sutun.tesisat < 0) {   // abone bazlı tüketim raporu: tesisat "Rapor Bilgileri" sayfasında ya da dosya adında
+          const rb = O.raporBilgisi(sayfalar.map((s) => s.M), f.name);
+          if (rb.kaynak === 'toplu') { DOSYA.push({ ad: f.name, hata: 'Bu Kümülatif (toplu) rapor; tek tesisata yazılamaz. ARİL\'de Rapor Tipi "Abone Bazlı" seçip yeniden indirin.' }); continue; }
+          ayar.sabitTesisat = rb.tesisat;
+        }
+        DOSYA.push(Object.assign(en, { ayar }));
       } catch (e) { DOSYA.push({ ad: f.name, hata: 'Okunamadı: ' + e.message }); }
     }
     ABONE = null;

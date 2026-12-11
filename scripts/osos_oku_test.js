@@ -1,4 +1,4 @@
-// osos-oku.js sınaması (gerçek ARİL dosyası yok; ekranda görülen biçimle kurulmuş sentetik veri). Çalıştır: node scripts/osos_oku_test.js
+// osos-oku.js sınaması (sentetik veri; ARİL ekranındaki ve gerçek "Tüketim Raporu (Portal)" dosyasındaki biçimle kuruldu, gerçek numara yok). Çalıştır: node scripts/osos_oku_test.js
 'use strict';
 const assert = require('assert');
 const O = require('../osos-oku.js');
@@ -125,6 +125,35 @@ dene('CSV: noktalı virgül, tırnak, Windows-1254', () => {
   assert.deepStrictEqual(M[1], ['90000001', 'İZMİR; BB', '10/Aralık/2026 00:00', '4.821,208']);
   const tampon = Buffer.from([0x53, 0xfd, 0x6b]);   // "Sık" Windows-1254
   assert.strictEqual(O.metinCoz(tampon), 'Sık');
+});
+
+dene('ARİL "Tüketim Raporu (Portal)": abone bazlı saatlik, tesisat rapor bilgisinden', () => {
+  const bas = ['Profil Tarihi', 'Tüketim (Çekiş)', 'Reak. Ind. Çekiş', 'Reak. Kap. Çekiş', 'Üretim (Veriş)', 'Reak. Ind. Veriş', 'Reak. Kap. Veriş', 'Çarpan', 'Tüketim Ek', 'Üretim Ek', 'Durum', 'Çekiş R.Ind./Tüketim Oran', 'Çekiş R.Kap./Tüketim Oran', 'Veriş R.Ind./Üretim Oran', 'Veriş R.Kap./Üretim Oran'];
+  const M = [[], bas];
+  for (let g = 1; g <= 3; g++) for (let h = 0; h < 24; h++) {
+    const t = `${String(g).padStart(2, '0')}/11/2026 ${String(h).padStart(2, '0')}:00:00`;
+    M.push([t, 5.4, 0.12, 0.24, h === 12 ? 1.2 : 0, 0, 0, 120, 0, 0, g === 2 && h === 5 ? '2-Tahmini' : '4-Başarılı', 2.22, 4.44]);
+  }
+  const bilgi = [['Rapor Adı', '90000005 Tüketim Raporu (Portal)'], ['Rapor Oluşturan Kullanıcı', 'ornek@ornek.gov.tr'], ['Raport Kriteri', '90000005 (Abone)']];
+  const c = O.cozumle(M);
+  assert.strictEqual(c.baslikSatiri, 1);
+  assert.strictEqual(c.sutun.tesisat, -1);
+  assert.strictEqual(c.sutun.deger, 1);   // reaktif sütunlar değil, Tüketim (Çekiş)
+  assert.strictEqual(c.sutun.veris, 4);
+  assert.strictEqual(c.tur, 'tuketim');
+  const rb = O.raporBilgisi([M, bilgi], '90000005_tuketim_raporu_portal.xlsx');
+  assert.deepStrictEqual(rb, { tesisat: '90000005', kaynak: 'rapor' });
+  assert.strictEqual(O.raporBilgisi([], '90000006_tuketim.xlsx').tesisat, '90000006');
+  assert.strictEqual(O.raporBilgisi([[['Rapor Kriteri', 'Kümülatif']]], 'x.xlsx').kaynak, 'toplu');
+  const P = O.oku(M, Object.assign({}, c, { sabitTesisat: rb.tesisat, ondalik: 'nokta' }));
+  const T = P.tesisatlar['90000005'];
+  assert.deepStrictEqual(Object.keys(T.gun).sort(), ['2026-11-01', '2026-11-02', '2026-11-03']);
+  assert.strictEqual(T.gun['2026-11-01'], 129.6);   // 24 × 5,4; değerler zaten çarpanlı
+  assert.strictEqual(T.saat['2026-11-01'][0], 5.4);
+  assert.strictEqual(T.gunV['2026-11-02'], 1.2);
+  assert.strictEqual(P.sayac.supheli, 1);
+  assert.ok(P.uyarilar.some((u) => /Başarılı/.test(u)));
+  assert.ok(!JSON.stringify(O.birlestir(null, [P])).includes('ornek@'));   // rapor bilgisindeki kullanıcı saklanmaz
 });
 
 console.log(`\n${n} sınama geçti.`);

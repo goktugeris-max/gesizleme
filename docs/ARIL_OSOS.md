@@ -7,13 +7,14 @@ Durum: 11.12.2026. Birinci adım (ARİL Excel'ini yükleme aracı) hazır; otoma
 - Adres: `arilportal.gdzelektrik.com.tr` (tek sayfalık uygulama). Menü: Anasayfa, Gruplama, Endeks, Tüketim, Yük Profili Değerleri, Dilek/Şikayet/Öneri, Profil. **API ya da web servis menüsü yok.**
 - Hesapta kurumun OSOS'lu tesisatları listelenir. Abone listesi sütunları: tesisat, sayaç markası/seri, ünvan, adres, grup (ör. `ges`), çarpan, tarife, sözleşme gücü, kurulu güç, erişim sonlanma tarihi. Listenin indirme düğmesi var.
 - **Yük Profili Değerleri:** 15 dakikalık. Sütunlar: Abone, Ünvan, Profil Tarihi (`10/Aralık/2026 00:15`), T Toplam Çekiş / T Toplam Veriş (**endeks**, kümülatif, `4.821,208`), RI/RC çekiş-veriş, akım, gerilim, cos φ. "Çarpanlı?" işaretlenmezse değerler sayaç sekonderidir. Ekran 1000 kayıtla sınırlı; "tüm sonuçlar için excel raporu alınız" → indirme düğmesi.
-- **Tüketim:** Rapor tipi Abone Bazlı / Kümülatif, periyot Saat / Gün / Ay / Yıl; sütunlar Aktif Çekiş, Reaktif İndüktif/Kapasitif Çekiş, Aktif Veriş, Reaktif Veriş, Tanım Sayısı, Veri Oranı. İndirme düğmesi görülmedi.
+- **Tüketim:** Rapor tipi Abone Bazlı / Kümülatif, periyot Saat / Gün / Ay / Yıl; sütunlar Aktif Çekiş, Reaktif İndüktif/Kapasitif Çekiş, Aktif Veriş, Reaktif Veriş, Tanım Sayısı, Veri Oranı. Rapor Excel olarak indirilebiliyor (11.12.2026'da gerçek dosyayla doğrulandı): "Tüketim Raporu (Portal)", iki sayfa. "Rapor Sonuçları - 1": 2. satır başlık; Profil Tarihi (`01/11/2026 00:00:00`, saat başı), Tüketim (Çekiş), Reak. Ind./Kap. Çekiş, Üretim (Veriş), Reak. Ind./Kap. Veriş, Çarpan, Tüketim Ek, Üretim Ek, Durum (`4-Başarılı`), oranlar. Değerler **kWh ve zaten çarpanlı** (Çarpan sütunu bilgi amaçlı). Tesisat sütunu YOK: numara "Rapor Bilgileri" sayfasındaki "Raport Kriteri: <no> (Abone)" satırında ve dosya adının başında. Bu sayfada raporu oluşturan kullanıcının e-postası da yazar; araç onu okumaz.
 - Tüm veri tek uç noktadan gelir: `POST /aril-portalserver/api/customer-esb` (gövde AES ile şifreli, önünde F5 WAF; bkz. CLAUDE.md "Sıradaki işler"). Bu istek yapısı **tersine çözülmedi** ve çözülmemeli (aşağıda).
 - Sayfa notu: değerler bilgi amaçlıdır, tahakkuka esas değildir.
 
 ## Birinci adım: elle indirme + yükleme aracı (hazır)
 
-1. ARİL → Yük Profili Değerleri → tesisatları seç, tarih aralığı, **Çarpanlı? işaretli** → Arama → indirme (Excel).
+1. Tek tesisat için en kolayı: ARİL → Tüketim → Rapor Tipi **Abone Bazlı**, Periyot **Saat** → rapor Excel'i. Tesisat numarası rapordan otomatik okunur. Kümülatif rapor reddedilir (tek tesisata yazılamaz).
+   Çok tesisat için: ARİL → Yük Profili Değerleri → tesisatları seç, tarih aralığı, **Çarpanlı? işaretli** → Arama → indirme (Excel).
 2. İsteğe bağlı: Abone Seçimi listesinin Excel'i (ad, grup, çarpan, güç; açık adres alınmaz, yalnız ilçe).
 3. `araclar/osos-yukle.html`: dosyaları seç, sütun tahminini gözden geçir, panelin Elektrik parolasını yaz (yayındaki `elektrik.enc.json` ile sınanır), **Yayına al** (Supabase `sifreli_veri`, `ad = 'osos'`, tablo değişikliği gerekmez) ya da **Dosyayı indir** (`data/osos.enc.json`).
 

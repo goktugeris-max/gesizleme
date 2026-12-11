@@ -101,8 +101,9 @@
     saat: [/^saat$/, /^hour$/, /saataraligi|zamanaraligi|^aralik$/],
     deger: [/^aktifcekis/, /^ttoplamcekis$|^toplamcekis$/, /aktiftuketim|tuketimaktif|aktifenerji/, /^tuketim/, /cekis/, /kwh/, /^deger$|^miktar$/, /endeks/],
     veris: [/^aktifveris/, /^ttoplamveris$|^toplamveris$/, /veris|uretim/],
+    durum: [/^durum$/, /^veridurumu$|^okumadurumu$/],
   };
-  const DISLA = { deger: /reaktif|enduktif|kapasitif|^r[ic]|veris|tutar|bedel|carpan|tl$/, veris: /reaktif|enduktif|kapasitif|^r[ic]|tutar/, tarih: /sonlanma|erisim|kayit/, tesisat: /adres/ };
+  const DISLA = { deger: /^reak|reaktif|enduktif|kapasitif|^r[ic]|veris|tutar|bedel|carpan|tl$/, veris: /^reak|reaktif|enduktif|kapasitif|^r[ic]|tutar/, tarih: /sonlanma|erisim|kayit/, tesisat: /adres/ };
   function sutunBul(bas, alan, kullanilan) {
     for (const re of KALIP[alan]) {
       const i = bas.findIndex((h, j) => h && !kullanilan.has(j) && re.test(h) && !(DISLA[alan] && DISLA[alan].test(h)));
@@ -112,7 +113,7 @@
   }
   function tahmin(satir) {
     const bas = (satir || []).map(sade), kullanilan = new Set(), sutun = {};
-    for (const alan of ['tesisat', 'tarih', 'deger', 'veris', 'ad', 'saat']) { const i = sutunBul(bas, alan, kullanilan); sutun[alan] = i; if (i >= 0) kullanilan.add(i); }
+    for (const alan of ['tesisat', 'tarih', 'deger', 'veris', 'ad', 'saat', 'durum']) { const i = sutunBul(bas, alan, kullanilan); sutun[alan] = i; if (i >= 0) kullanilan.add(i); }
     const saatler = (satir || []).map((h, i) => ({ i, dk: kullanilan.has(i) ? null : saatBaslik(h) })).filter((x) => x.dk != null);
     const genis = saatler.length >= 20 && sutun.tarih >= 0;
     const dh = sutun.deger >= 0 ? bas[sutun.deger] : '';
@@ -170,7 +171,7 @@
   function oku(M, ayar) {
     const A = Object.assign({ tur: 'tuketim', birim: 'kWh', ondalik: 'virgul', damga: 'bas', carpan: 1 }, ayar);
     const S = A.sutun || {}, birimK = { kWh: 1, Wh: 0.001, MWh: 1000, kW: 1 }[A.birim] || 1;
-    const say = { satir: 0, tarihsiz: 0, degersiz: 0, cakisan: 0, negatif: 0, sifirlama: 0, adimsiz: 0, eksikSaat: 0 }, uyarilar = [];
+    const say = { satir: 0, tarihsiz: 0, degersiz: 0, cakisan: 0, negatif: 0, sifirlama: 0, adimsiz: 0, eksikSaat: 0, supheli: 0 }, uyarilar = [];
     const seri = {};   // no → { ad, c: Map(dk→değer), v: Map, gunluk: bool }
     const al = (r, i) => (i == null || i < 0 ? null : r[i]);
     const ekle = (no, ad, dk, c, v, gunluk) => {
@@ -193,6 +194,7 @@
       const z = zaman(al(s, S.tarih));
       if (!z) { say.tarihsiz++; continue; }
       say.satir++;
+      if (S.durum >= 0) { const d = sade(al(s, S.durum)); if (d && !/basarili|tamam|^ok$/.test(d)) say.supheli++; }
       if (A.genis) {
         for (const h of A.saatler) { const c = sayi(s[h.i], A.ondalik); if (c == null) { say.degersiz++; continue; } ekle(no, ad, z.dk + h.dk, c, null, false); }
       } else {
@@ -255,8 +257,27 @@
     if (say.negatif) uyarilar.push(`${say.negatif} negatif tüketim değeri atlandı.`);
     if (say.adimsiz) uyarilar.push(`${say.adimsiz} kW değeri aralık uzunluğu bulunamadığı için atlandı.`);
     if (say.eksikSaat) uyarilar.push(`Dönem içinde ${say.eksikSaat} saat boş (veri gelmemiş).`);
+    if (say.supheli) uyarilar.push(`${say.supheli} satırın durumu "Başarılı" değil (tahmini ya da eksik okuma olabilir); değerler alındı, kontrol edin.`);
     if (say.tarihsiz) uyarilar.push(`${say.tarihsiz} satırın tarihi okunamadı; atlandı.`);
     return { tesisatlar: cikti, sayac: say, uyarilar };
+  }
+
+  /**
+   * Tesisat sütunu olmayan ARİL raporlarında (ör. "Tüketim Raporu (Portal)", abone bazlı) tesisat
+   * numarasını "Rapor Bilgileri" sayfasındaki "Rapor Kriteri: 12345678 (Abone)" satırından,
+   * yoksa dosya adının başındaki numaradan bulur. Diğer bilgi satırları (kullanıcı vb.) alınmaz.
+   */
+  function raporBilgisi(sayfalar, dosyaAdi) {
+    for (const M of [].concat(sayfalar || [])) {
+      for (const s of M || []) {
+        if (!s || !/^rapor[t]?kriter/.test(sade(s[0]))) continue;
+        const m = String(s[1] == null ? '' : s[1]).match(/(\d{5,})\s*\(\s*abone\s*\)/i);
+        if (m) return { tesisat: m[1], kaynak: 'rapor' };
+        if (/kumulatif|grup/i.test(sade(s[1]))) return { tesisat: '', kaynak: 'toplu' };
+      }
+    }
+    const d = String(dosyaAdi || '').match(/^(\d{6,12})[_\-\s]/);
+    return d ? { tesisat: d[1], kaynak: 'dosyaadi' } : { tesisat: '', kaynak: '' };
   }
 
   // ---------- birleştirme (yayındaki veri + yeni dosyalar) ----------
@@ -332,5 +353,5 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(tampon); } catch (e) { return new TextDecoder('windows-1254').decode(tampon); }
   }
 
-  return { SAATLIK_GUN, KAYNAK, sayi, ondalikTahmin, zaman, saatDk, saatBaslik, sade, cozumle, aboneListesi, oku, birlestir, aylik, ozet, csvMatris, metinCoz };
+  return { SAATLIK_GUN, KAYNAK, sayi, ondalikTahmin, zaman, saatDk, saatBaslik, sade, cozumle, aboneListesi, raporBilgisi, oku, birlestir, aylik, ozet, csvMatris, metinCoz };
 });
