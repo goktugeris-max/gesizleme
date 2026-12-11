@@ -186,7 +186,7 @@ durumunu ve performansını tek ekranda gösteren panel. Kullanıcı yazılımc�
 1. SMA durum kodu 55'in anlamını kullanıcıdan öğren, `SMA_DURUM`'a ekle.
 2. Huawei için Türkiye'de sürekli açık bir makine bulunursa yerel toplayıcı.
 3. Canlı günlük üretimi biriktirip (data/gunluk.json) Excel'in henüz girilmediği ayları panelde canlı göstermek.
-4. **GDZ ARİL** — CORS/F5 WAF + AES şifreli istekler; GitHub'dan engellenebilir. Şimdilik panelde kopyala-yapıştır.
+4. **GDZ ARİL** — CORS/F5 WAF + AES şifreli istekler; GitHub'dan engellenebilir. Santral durumu için panelde kopyala-yapıştır. **OSOS tüketimi (11.12.2026):** `araclar/osos-yukle.html` + `osos-oku.js` ile ARİL Excel'i (Yük Profili, 15 dk endeks; Tüketim; Abone listesi) tarayıcıda okunur, Elektrik parolasıyla gzip+AES şifrelenip Supabase `sifreli_veri` (`ad='osos'`) ya da `data/osos.enc.json` olarak yayınlanır (`sifreli-veri.js` `z:'gzip'` zarfını çözer). Sınama: `node scripts/osos_oku_test.js`. Gerçek "Tüketim Raporu (Portal)" (abone bazlı, saatlik, 720 satır) ile 11.12.2026'da denendi: okuyucunun toplamı ham toplamla birebir aynı; tesisat "Rapor Bilgileri" sayfasından (`raporBilgisi`), değerler zaten çarpanlı, "Durum" Başarılı değilse uyarı. Gerçek Yük Profili (15 dk endeks) dosyasıyla HENÜZ DENENMEDİ. Gerçek dosya ya da tesisat numarası depoya KONMAZ. Panelde gösterim YOK (sonraki adım). Otomatik çekme kurulmadı: tasarım, portal bulguları ve Gediz erişim formu şartlarıyla çakışmalar `docs/ARIL_OSOS.md`'de. ESB isteklerinin şifrelemesini çözmeye çalışmayın; otomasyon olacaksa Türkiye'deki self-hosted makinede normal tarayıcı akışıyla, kimlik yalnız Secrets'ta.
 5. Excel'deki tutarsızlıklar (`performans.json` → `veri_notlari`): kullanıcıya bildirildi.
 
 ## Dikkat
