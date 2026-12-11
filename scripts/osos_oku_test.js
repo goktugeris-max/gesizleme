@@ -156,4 +156,42 @@ dene('ARİL "Tüketim Raporu (Portal)": abone bazlı saatlik, tesisat rapor bilg
   assert.ok(!JSON.stringify(O.birlestir(null, [P])).includes('ornek@'));   // rapor bilgisindeki kullanıcı saklanmaz
 });
 
+dene('uzun saatlik: işaretli tesisat 400 gün tutulur, işaret kalıcı, kaldırınca kısa pencere', () => {
+  // 90000001 işaretli, 90000002 işaretsiz; 1 Temmuz – 30 Kasım her gün 24 saat (gerçek dosyadaki 5 aylık dönem gibi)
+  const parca = (nolar, bas, gunSay) => {
+    const P = { tesisatlar: {} };
+    for (const no of nolar) {
+      const t = { ad: 'Örnek', saat: {}, gun: {}, saatV: {}, gunV: {} };
+      for (let i = 0; i < gunSay; i++) t.saat[new Date(bas + i * 86400000).toISOString().slice(0, 10)] = Array.from({ length: 24 }, (_, h) => 100 + h);
+      P.tesisatlar[no] = t;
+    }
+    return P;
+  };
+  const P = parca(['90000001', '90000002'], Date.UTC(2026, 6, 1), 153);
+  const V1 = O.birlestir(null, [P], { simdi: '2026-12-11T20:00:00Z', uzun: { 90000001: true } });
+  assert.strictEqual(V1.son_gun, '2026-11-30');
+  assert.strictEqual(Object.keys(V1.tesisatlar['90000001'].saatlik).length, 153);
+  assert.strictEqual(Object.keys(V1.tesisatlar['90000002'].saatlik).length, O.SAATLIK_GUN);
+  assert.strictEqual(Object.keys(V1.tesisatlar['90000002'].gunluk).length, 153);   // günlük toplamlar kalıcı
+  assert.ok(V1.tesisatlar['90000001'].saatlik_uzun && !V1.tesisatlar['90000002'].saatlik_uzun);
+  assert.strictEqual(V1.saatlik_uzun_gun, O.UZUN_GUN);
+  const oz = O.ozet(V1).find((x) => x.no === '90000001'); assert.ok(oz.saatlikUzun); assert.strictEqual(oz.saatlikGun, 153);
+  // sonraki yükleme işaret vermeden: işaret yayındaki dosyadan gelir, eski saatler kalır
+  const V2 = O.birlestir(V1, [parca(['90000001'], Date.UTC(2026, 11, 1), 10)], { simdi: '2026-12-12T08:00:00Z' });
+  assert.ok(V2.tesisatlar['90000001'].saatlik_uzun);
+  assert.ok(V2.tesisatlar['90000001'].saatlik['2026-07-01']);
+  // 400 günü aşınca en eski gün düşer
+  const V3 = O.birlestir(V2, [parca(['90000001'], Date.UTC(2027, 7, 5), 1)], { simdi: '2027-08-06T08:00:00Z' });
+  assert.ok(!V3.tesisatlar['90000001'].saatlik['2026-07-01']); assert.ok(V3.tesisatlar['90000001'].saatlik['2026-08-01']);
+  // işaret kaldırılınca kısa pencere uygulanır
+  const V4 = O.birlestir(V2, [], { uzun: { 90000001: false } });
+  assert.ok(!V4.tesisatlar['90000001'].saatlik_uzun);
+  assert.strictEqual(Object.keys(V4.tesisatlar['90000001'].saatlik).length, O.SAATLIK_GUN);
+  assert.strictEqual(Object.keys(V4.tesisatlar['90000001'].gunluk).length, 163);
+  // boy: 11 tesisat × 400 gün saatlik, sıkıştırma öncesi 3 MB sınırının epey altında
+  const P11 = parca(Array.from({ length: 11 }, (_, i) => String(90000100 + i)), Date.UTC(2026, 0, 1), 400);
+  const V5 = O.birlestir(null, [P11], { uzun: Object.fromEntries(Object.keys(P11.tesisatlar).map((k) => [k, true])) });
+  assert.ok(JSON.stringify(V5).length < 2.5e6, JSON.stringify(V5).length);
+});
+
 console.log(`\n${n} sınama geçti.`);

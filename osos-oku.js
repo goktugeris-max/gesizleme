@@ -12,6 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const SAATLIK_GUN = 35;            // saatlik dizi bu kadar gün tutulur (dosya boyu: ~200 tesisat × 35 gün × 24 saat)
+  const UZUN_GUN = 400;              // "saatlik geçmişi uzun tut" işaretli tesisatlar (ör. ISO 50001 EnPG için) bu kadar gün tutulur
   const KAYNAK = 'GDZ ARİL OSOS (bilgi amaçlı, tahakkuka esas değil)';
   const iki = (n) => String(n).padStart(2, '0');
   const gunAnahtar = (y, a, g) => `${y}-${iki(a)}-${iki(g)}`;
@@ -282,7 +283,8 @@
 
   // ---------- birleştirme (yayındaki veri + yeni dosyalar) ----------
   function birlestir(mevcut, parcalar, opt) {
-    const o = Object.assign({ simdi: new Date().toISOString(), meta: null, saatlikGun: SAATLIK_GUN }, opt);
+    const o = Object.assign({ simdi: new Date().toISOString(), meta: null, saatlikGun: SAATLIK_GUN, uzunGun: UZUN_GUN, uzun: null }, opt);
+    o.uzunGun = Math.max(o.uzunGun, o.saatlikGun);
     const V = mevcut && mevcut.tesisatlar ? JSON.parse(JSON.stringify(mevcut)) : { v: 1, tesisatlar: {}, yuklemeler: [] };
     let yeniGun = 0, yeniTesisat = 0;
     for (const P of [].concat(parcalar)) {
@@ -308,15 +310,20 @@
       }
     }
     if (o.meta) for (const [no, m] of Object.entries(o.meta)) { if (V.tesisatlar[no]) { const T = V.tesisatlar[no]; T.meta = m; if (!T.ad && m.ad) T.ad = m.ad; } }
-    // saatlik pencereyi kırp (en son günden geriye)
+    // "saatlik geçmişi uzun tut" işareti: { tesisat: true|false }; listede olmayanların işareti olduğu gibi kalır
+    if (o.uzun) for (const [no, a] of Object.entries(o.uzun)) { const T = V.tesisatlar[no]; if (!T) continue; if (a) T.saatlik_uzun = true; else delete T.saatlik_uzun; }
+    // saatlik pencereyi kırp (en son günden geriye; işaretli tesisatlarda uzun pencere)
     let son = '';
     for (const T of Object.values(V.tesisatlar)) for (const g of Object.keys(T.gunluk || {})) if (g > son) son = g;
     if (son) {
-      const [y, a, g] = son.split('-').map(Number), sinir = new Date(Date.UTC(y, a - 1, g) - (o.saatlikGun - 1) * 86400000).toISOString().slice(0, 10);
-      for (const T of Object.values(V.tesisatlar)) for (const k of ['saatlik', 'saatlik_v']) if (T[k]) for (const d of Object.keys(T[k])) if (d < sinir) delete T[k][d];
-      for (const T of Object.values(V.tesisatlar)) if (T.eksik) for (const d of Object.keys(T.eksik)) if (d < sinir) delete T.eksik[d];
+      const [y, a, g] = son.split('-').map(Number), sinirGun = (n) => new Date(Date.UTC(y, a - 1, g) - (n - 1) * 86400000).toISOString().slice(0, 10);
+      const kisa = sinirGun(o.saatlikGun), uzun = sinirGun(o.uzunGun);
+      for (const T of Object.values(V.tesisatlar)) {
+        const sinir = T.saatlik_uzun ? uzun : kisa;
+        for (const k of ['saatlik', 'saatlik_v', 'eksik']) if (T[k]) for (const d of Object.keys(T[k])) if (d < sinir) delete T[k][d];
+      }
     }
-    V.v = 1; V.tur = 'osos'; V.kaynak = KAYNAK; V.olusturma = o.simdi; V.son_gun = son || null; V.saatlik_gun = o.saatlikGun;
+    V.v = 1; V.tur = 'osos'; V.kaynak = KAYNAK; V.olusturma = o.simdi; V.son_gun = son || null; V.saatlik_gun = o.saatlikGun; V.saatlik_uzun_gun = o.uzunGun;
     V.yuklemeler = (V.yuklemeler || []).concat([{ tarih: o.simdi, tesisat: Object.keys(Object.assign({}, ...[].concat(parcalar).map((P) => P.tesisatlar))).length, yeni_gun: yeniGun, yeni_tesisat: yeniTesisat }]).slice(-30);
     return V;
   }
@@ -327,6 +334,7 @@
     return Object.entries(V.tesisatlar || {}).map(([no, T]) => {
       const g = Object.keys(T.gunluk || {}).sort(), son30 = g.slice(-30);
       return { no, ad: T.ad || (T.meta && T.meta.ad) || '', grup: T.meta ? T.meta.grup : '', ilk: g[0] || null, son: g[g.length - 1] || null, gunSayisi: g.length,
+        saatlikUzun: !!T.saatlik_uzun, saatlikGun: Object.keys(T.saatlik || {}).length,
         son30: yuvarla(son30.reduce((t, k) => t + (T.gunluk[k] || 0), 0), 1), son30Veris: T.gunluk_v ? yuvarla(son30.reduce((t, k) => t + (T.gunluk_v[k] || 0), 0), 1) : null,
         eksikSaat: Object.values(T.eksik || {}).reduce((t, x) => t + x, 0), adim: T.adim_dk || null };
     }).sort((a, b) => (b.son30 || 0) - (a.son30 || 0));
@@ -353,5 +361,5 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(tampon); } catch (e) { return new TextDecoder('windows-1254').decode(tampon); }
   }
 
-  return { SAATLIK_GUN, KAYNAK, sayi, ondalikTahmin, zaman, saatDk, saatBaslik, sade, cozumle, aboneListesi, raporBilgisi, oku, birlestir, aylik, ozet, csvMatris, metinCoz };
+  return { SAATLIK_GUN, UZUN_GUN, KAYNAK, sayi, ondalikTahmin, zaman, saatDk, saatBaslik, sade, cozumle, aboneListesi, raporBilgisi, oku, birlestir, aylik, ozet, csvMatris, metinCoz };
 });
