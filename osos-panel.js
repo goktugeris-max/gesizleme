@@ -15,7 +15,8 @@
   'use strict';
   const KONUM = { lat: 38.39, lon: 27.17 };   // İzmir merkez (Buca, Konak, Bayraklı tesisleri için ortak)
   const TABAN = { cdd: 18, hdd: 15 };
-  const GECE = [1, 2, 3, 4];   // gece tabanı: 01:00–05:00 saatlerinin ortalama gücü
+  const GECE = [1, 2, 3, 4];
+  const MESAI = { bas: 8, son: 18 };   // mesai saatleri 08:00–18:00 (saat 8–17 dilimleri); geri kalan 14 saat mesai dışı   // gece tabanı: 01:00–05:00 saatlerinin ortalama gücü
   const ESIK = { t: 2, sezonArtis: 0.15, sezonEnAz: 14, iyiR2: 0.75, iyiCv: 0.2 };
   // Resmî tatiller (iş günü sayılmaz). Dini bayramlar her yıl değişir: yeni yıl için buraya eklenmeli.
   const SABIT_TATIL = ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'];
@@ -113,6 +114,47 @@
     return en;
   }
 
+  // en iyi alt küme: tüm katsayılar |t| > eşik, derece-gün/saat katsayıları pozitif, ayarlı R² en yüksek; hiçbiri geçmezse ortalama
+  function enIyiAltKume(n, y, v, adaylar) {
+    const gecerli = (m, adlar) => m && adlar.every((a, j) => Math.abs(m.t[j + 1]) > ESIK.t && (!/D[DH]/.test(a) || m.b[j + 1] > 0));
+    let en = null;
+    for (const adlar of adaylar) {
+      if (adlar.some((a) => !v[a] || !v[a].some((x) => x))) continue;
+      const m = ols(Array.from({ length: n }, (_, i) => [1, ...adlar.map((a) => v[a][i])]), y);
+      if (gecerli(m, adlar) && (!en || m.r2Ayarli > en.r2Ayarli)) en = Object.assign(m, { degisken: adlar });
+    }
+    if (!en) { const m = ols(Array.from({ length: n }, () => [1]), y); en = Object.assign(m || { b: [ort(y)], t: [Infinity], r2: 0, r2Ayarli: 0, cv: null, tahmin: y.map(() => ort(y)), n }, { degisken: [] }); }
+    return en;
+  }
+  const altKumeler = (adlar) => adlar.reduce((A, a) => A.concat(A.map((k) => [...k, a])), [[]]).filter((k) => k.length);
+  const guvenOf = (r2a, cv) => (r2a >= ESIK.iyiR2 && cv < ESIK.iyiCv ? 'iyi' : cv < ESIK.iyiCv || r2a >= ESIK.iyiR2 ? 'orta' : 'zayıf');
+
+  // Mesai ayrımlı model: saatlik tüketim mesai (08–18) ve mesai dışı diye iki parçaya ayrılır; her parça kendi saatlerinin derece-saatiyle
+  // (saatlik sıcaklık; CDH taban 18 °C, HDH taban 15 °C, °C·saat) ve iş günüyle ayrı modellenir, günlük tahmin iki parçanın toplamıdır.
+  // saatlik: { gün: [24 kWh] }, sicaklikSaat: { gün: [24 °C] }, secenek.sezonBas: varsa sezon kukla değişkeni de aday olur.
+  function mesaiModeli(saatlik, sicaklikSaat, secenek) {
+    const sezonBas = secenek && secenek.sezonBas;
+    const tam = (a) => Array.isArray(a) && a.length === 24 && a.every((x) => x != null && isFinite(x));
+    const gunler = Object.keys(saatlik || {}).sort().filter((g) => tam(saatlik[g]) && sicaklikSaat && tam(sicaklikSaat[g]));
+    if (gunler.length < 21) return { model: 'yetersiz', gunler, n: gunler.length };
+    const mesaiMi = (h) => h >= MESAI.bas && h < MESAI.son;
+    const parca = (ic) => {
+      const sec = (g) => Array.from({ length: 24 }, (_, h) => h).filter((h) => mesaiMi(h) === ic);
+      const y = gunler.map((g) => sec(g).reduce((t, h) => t + saatlik[g][h], 0));
+      const v = { CDH: gunler.map((g) => sec(g).reduce((t, h) => t + Math.max(sicaklikSaat[g][h] - TABAN.cdd, 0), 0)),
+        HDH: gunler.map((g) => sec(g).reduce((t, h) => t + Math.max(TABAN.hdd - sicaklikSaat[g][h], 0), 0)),
+        'İş': gunler.map((g) => (isGunu(g) ? 1 : 0)), Sezon: gunler.map((g) => (sezonBas && g >= sezonBas ? 1 : 0)) };
+      const m = enIyiAltKume(gunler.length, y, v, altKumeler(sezonBas ? ['CDH', 'HDH', 'İş', 'Sezon'] : ['CDH', 'HDH', 'İş']));
+      return Object.assign(m, { gercek: y, degerler: v, saat: ic ? `${String(MESAI.bas).padStart(2, '0')}–${String(MESAI.son).padStart(2, '0')}` : 'diğer 14 saat' });
+    };
+    const mesai = parca(true), disi = parca(false);
+    const gercek = gunler.map((g) => saatlik[g].reduce((t, x) => t + x, 0)), tahmin = gunler.map((_, i) => mesai.tahmin[i] + disi.tahmin[i]);
+    const n = gunler.length, k = mesai.b.length + disi.b.length, my = ort(gercek);
+    const sse = gercek.reduce((t, x, i) => t + (x - tahmin[i]) ** 2, 0), sst = gercek.reduce((t, x) => t + (x - my) ** 2, 0);
+    const r2 = sst ? 1 - sse / sst : 0, r2Ayarli = n > k ? 1 - (1 - r2) * (n - 1) / (n - k) : null, cv = my && n > k ? Math.sqrt(sse / (n - k)) / my : null;
+    return { model: 'mesai', mesai, disi, gunler, gercek, tahmin, n, k, r2, r2Ayarli, cv, guven: guvenOf(r2Ayarli, cv), sezonBas: sezonBas || null };
+  }
+
   function aylik(gunluk) { const A = {}; for (const [g, x] of Object.entries(gunluk || {})) A[g.slice(0, 7)] = (A[g.slice(0, 7)] || 0) + (x || 0); return A; }
 
   const tr = (n, d) => (n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }));
@@ -125,7 +167,7 @@
   // ---------- Excel çıktısı (saf; tablo satırları üretir, dosyayı tarayıcı yazar) ----------
   const GUN_AD = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
   const gunTuru = (g) => (isGunu(g) ? 'iş günü' : tatilMi(g) ? 'resmî tatil' : 'hafta sonu');
-  const DEGISKEN = ['CDD', 'HDD', 'İş', 'Sezon', 'CDD × sezon', 'CDD × sezon dışı'];
+  const DEGISKEN = ['CDD', 'HDD', 'CDH', 'HDH', 'İş', 'Sezon', 'CDD × sezon', 'CDD × sezon dışı'];
   const MODEL_AD = { regresyon: 'regresyon', sezon: 'sezon değişkenli regresyon', ortalama: 'günlük ortalama', yetersiz: 'kurulmadı (veri az)' };
   const yuv = (x, d) => (x == null || !isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d);
   // bir günün model değişkeni değeri (modelSec ile aynı tanım)
@@ -145,23 +187,33 @@
     const hava = o.hava || {}, sec = o.secenekler.find((x) => x.ad === o.secim) || o.secenekler[0];
     const ozetBaslik = ['Seçenek', 'İlk gün', 'Son gün', 'Modeldeki gün', 'Model türü', 'Güven', 'Denklem (kWh/gün)', 'R²', 'Ayarlı R²', 'CV(RMSE) %', 'Sezon başlangıcı', 'Sabit', 'Sabit t',
       ...DEGISKEN.flatMap((a) => [a === 'İş' ? 'İş günü' : a, (a === 'İş' ? 'İş günü' : a) + ' t'])];
-    const ozet = [ozetBaslik, ...o.secenekler.map(({ ad, T, m }) => {
-      const gs = Object.keys(T.gunluk || {}).sort();
-      if (!m || m.model === 'yetersiz') return [ad, gs[0] || null, gs[gs.length - 1] || null, m ? m.n : 0, MODEL_AD.yetersiz];
-      const kat = DEGISKEN.flatMap((a) => { const j = m.degisken.indexOf(a); return j < 0 ? [null, null] : [yuv(m.b[j + 1], 3), yuv(m.t[j + 1], 2)]; });
-      return [ad, m.gunler[0], m.gunler[m.gunler.length - 1], m.n, MODEL_AD[m.model], m.guven, denklem(m), yuv(m.r2, 4), m.model === 'ortalama' ? null : yuv(m.r2Ayarli, 4),
-        m.cv == null ? null : yuv(m.cv * 100, 1), m.sezonBas || null, yuv(m.b[0], 3), yuv(m.t[0], 2), ...kat];
+    const katsayi = (m) => [yuv(m.b[0], 3), yuv(m.t[0], 2), ...DEGISKEN.flatMap((a) => { const j = m.degisken.indexOf(a); return j < 0 ? [null, null] : [yuv(m.b[j + 1], 3), yuv(m.t[j + 1], 2)]; })];
+    const parcaSatir = (ad, ms, p, tur) => { const pm = Object.assign({}, p, { model: p.degisken.length ? 'regresyon' : 'ortalama' });
+      return [ad, ms.gunler[0], ms.gunler[ms.gunler.length - 1], ms.n, tur, null, denklem(pm) + ' (kWh/parça)', yuv(p.r2, 4), p.degisken.length ? yuv(p.r2Ayarli, 4) : null, p.cv == null ? null : yuv(p.cv * 100, 1), ms.sezonBas, ...katsayi(p)]; };
+    const ozet = [ozetBaslik, ...o.secenekler.flatMap(({ ad, T, m, ms }) => {
+      const gs = Object.keys(T.gunluk || {}).sort(), satirlar = [];
+      if (!m || m.model === 'yetersiz') satirlar.push([ad, gs[0] || null, gs[gs.length - 1] || null, m ? m.n : 0, MODEL_AD.yetersiz]);
+      else satirlar.push([ad, m.gunler[0], m.gunler[m.gunler.length - 1], m.n, MODEL_AD[m.model], m.guven, denklem(m), yuv(m.r2, 4), m.model === 'ortalama' ? null : yuv(m.r2Ayarli, 4),
+        m.cv == null ? null : yuv(m.cv * 100, 1), m.sezonBas || null, ...katsayi(m)]);
+      if (ms && ms.model === 'mesai') satirlar.push(
+        [ad, ms.gunler[0], ms.gunler[ms.gunler.length - 1], ms.n, 'mesai ayrımlı (iki parça toplamı)', ms.guven, 'mesai + mesai dışı', yuv(ms.r2, 4), yuv(ms.r2Ayarli, 4), ms.cv == null ? null : yuv(ms.cv * 100, 1), ms.sezonBas],
+        parcaSatir(ad, ms, ms.mesai, `mesai parçası (${ms.mesai.saat})`), parcaSatir(ad, ms, ms.disi, 'mesai dışı parçası'));
+      return satirlar;
     })];
     const m = sec.m && sec.m.tahmin ? sec.m : null, tahmin = {};
     if (m) m.gunler.forEach((g, i) => { tahmin[g] = m.tahmin[i]; });
     const degiskenler = m ? m.degisken : [];
     const gunluk = [['Tarih', 'Gün', 'Gün türü', 'Ortalama sıcaklık °C', `CDD (taban ${TABAN.cdd} °C)`, `HDD (taban ${TABAN.hdd} °C)`, 'İş günü (1/0)',
-      ...degiskenler.filter((a) => !['CDD', 'HDD', 'İş'].includes(a)), 'Gerçekleşen kWh', 'Model kWh', 'Fark kWh (gerçek − model)', 'Fark %']];
+      ...degiskenler.filter((a) => !['CDD', 'HDD', 'İş'].includes(a)), 'Gerçekleşen kWh', 'Model kWh', 'Fark kWh (gerçek − model)', 'Fark %',
+      ...(sec.ms ? ['Mesai kWh', 'Mesai dışı kWh', 'CDH mesai °C·saat', 'CDH mesai dışı °C·saat', 'HDH mesai °C·saat', 'HDH mesai dışı °C·saat', 'Mesai ayrımlı model kWh', 'Fark kWh (mesai ayrımlı)'] : [])]];
+    const msIdx = {}; if (sec.ms) sec.ms.gunler.forEach((g, i) => { msIdx[g] = i; });
     for (const g of Object.keys(sec.T.gunluk || {}).sort()) {
       const t = hava[g], y = sec.T.gunluk[g], e = tahmin[g];
       gunluk.push([g, GUN_AD[haftaGunu(g)], gunTuru(g), yuv(t, 1), yuv(degiskenDegeri('CDD', g, t), 2), yuv(degiskenDegeri('HDD', g, t), 2), isGunu(g) ? 1 : 0,
         ...degiskenler.filter((a) => !['CDD', 'HDD', 'İş'].includes(a)).map((a) => yuv(degiskenDegeri(a, g, t, m), 2)),
-        yuv(y, 1), e == null ? null : yuv(e, 1), e == null ? null : yuv(y - e, 1), e == null || !e ? null : yuv((y - e) / e * 100, 1)]);
+        yuv(y, 1), e == null ? null : yuv(e, 1), e == null ? null : yuv(y - e, 1), e == null || !e ? null : yuv((y - e) / e * 100, 1),
+        ...(sec.ms ? (msIdx[g] == null ? new Array(8).fill(null) : ((i, M) => [yuv(M.mesai.gercek[i], 1), yuv(M.disi.gercek[i], 1), yuv(M.mesai.degerler.CDH[i], 1), yuv(M.disi.degerler.CDH[i], 1),
+          yuv(M.mesai.degerler.HDH[i], 1), yuv(M.disi.degerler.HDH[i], 1), yuv(M.tahmin[i], 1), yuv(M.gercek[i] - M.tahmin[i], 1)])(msIdx[g], sec.ms)) : [])]);
     }
     const saatlik = [['Tarih', 'Saat', 'Gün', 'Gün türü', 'kWh']];
     for (const g of Object.keys(sec.T.saatlik || {}).sort()) sec.T.saatlik[g].forEach((x, h) => saatlik.push([g, `${String(h).padStart(2, '0')}:00`, GUN_AD[haftaGunu(g)], gunTuru(g), yuv(x, 3)]));
@@ -180,6 +232,7 @@
       ['Veri', 'GDZ ARİL saatlik tüketim (OSOS, şebekeden çekiş). Çatı GES\'inin tesiste tüketilen kısmı görünmez. Bilgi amaçlıdır, tahakkuka esas değildir.'],
       ['Hava', 'Open-Meteo arşivi (CC BY 4.0), İzmir günlük ortalama sıcaklık.'],
       ['Model', `Günlük kWh için en küçük kareler. Adaylar CDD (taban ${TABAN.cdd} °C), HDD (taban ${TABAN.hdd} °C) ve iş günü; gerekirse sezon değişkeni. Tüm katsayıların |t| > ${ESIK.t} olması gerekir.`],
+      ['Mesai ayrımlı model', `Saatlik tüketim mesai (${String(MESAI.bas).padStart(2, '0')}:00–${String(MESAI.son).padStart(2, '0')}:00) ve mesai dışı diye ikiye ayrılır; her parça kendi saatlerinin derece-saatiyle (saatlik sıcaklık, CDH taban ${TABAN.cdd} °C, HDH taban ${TABAN.hdd} °C) ve iş günüyle ayrı modellenir, günlük tahmin iki parçanın toplamıdır. Yalnız saatlik verisi ve saatlik sıcaklığı tam olan günler girer.`],
       ['Güven', `İyi: ayarlı R² ≥ ${ESIK.iyiR2} ve CV(RMSE) < %${ESIK.iyiCv * 100}; biri sağlanıyorsa orta.`],
       ['Sınır', 'Ön modeldir: aynı dönemin verisiyle kurulur, gerçek ile model farkı burada sapma değildir. Resmî enerji referans çizgisi (EnRÇ) ve referans dönemi ayrıca belirlenmelidir.'],
       [], ['Sayfalar', 'Model özeti: tüm seçeneklerin modeli. Günlük veri, Saatlik veri ve Yük göstergeleri: yalnız yukarıdaki seçenek.']];
@@ -187,7 +240,7 @@
       { ad: 'Yük göstergeleri', satirlar: yukT }, { ad: 'Saatlik veri', satirlar: saatlik }];
   }
 
-  const hesap = { tatilMi, isGunu, toplamTesisat, yukGostergesi, ols, modelSec, aylik, excelTablolari, TABAN, KONUM };
+  const hesap = { tatilMi, isGunu, toplamTesisat, yukGostergesi, ols, modelSec, mesaiModeli, aylik, excelTablolari, TABAN, KONUM, MESAI };
   if (typeof document === 'undefined') return hesap;
 
   // ---------- tarayıcı: veri ----------
@@ -220,6 +273,19 @@
     const j = await r.json(), S = {};
     (j.daily && j.daily.time || []).forEach((g, i) => { const t = j.daily.temperature_2m_mean[i]; if (t != null) S[g] = t; });
     try { sessionStorage.setItem(anahtar, JSON.stringify(S)); } catch (e) { /* depolama yok */ }
+    return S;
+  }
+
+  // saatlik sıcaklık (Open-Meteo arşivi, yerel saat; Türkiye'de yaz saati yok, her gün 24 değer)
+  async function havaSaatGetir(bas, son) {
+    const anahtar = `osos_havaS_${bas}_${son}`;
+    try { const k = sessionStorage.getItem(anahtar); if (k) return JSON.parse(k); } catch (e) { /* depolama yok */ }
+    const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${KONUM.lat}&longitude=${KONUM.lon}&start_date=${bas}&end_date=${son}&hourly=temperature_2m&timezone=Europe%2FIstanbul`;
+    const r = await fetch(u); if (!r.ok) throw new Error('saatlik hava verisi alınamadı (' + r.status + ')');
+    const j = await r.json(), S = {};
+    (j.hourly && j.hourly.time || []).forEach((z, i) => { const g = z.slice(0, 10), h = +z.slice(11, 13), t = j.hourly.temperature_2m[i]; (S[g] = S[g] || new Array(24).fill(null))[h] = t; });
+    for (const g of Object.keys(S)) if (S[g].some((x) => x == null)) delete S[g];
+    try { sessionStorage.setItem(anahtar, JSON.stringify(S)); } catch (e) { /* depolama yok ya da dolu */ }
     return S;
   }
 
@@ -313,6 +379,7 @@
       ${gazHtml(tesis)}
       <details class="glass-card rounded-lg p-4 text-xs text-slate-400"><summary class="cursor-pointer text-slate-200 font-semibold">Yöntem ve sınırlar</summary><div class="mt-2 space-y-1.5">
         <p>EnPG ön modeli günlük kWh üzerinedir. Aday değişkenler soğutma derece-gün (CDD, taban ${TABAN.cdd} °C), ısıtma derece-gün (HDD, taban ${TABAN.hdd} °C) ve iş günüdür (hafta içi, resmî tatil değil). Tüm katsayıların t değeri 2'den büyük, derece-gün katsayısı pozitif modeller arasında ayarlı R² en yüksek olan seçilir. Tüketimde belirgin bir dönem değişimi varsa (ör. buz sezonu) sezon değişkenli model, ayarlı R²'yi en az 0,15 artırırsa seçilir. Hiçbiri geçmezse gösterge günlük ortalamadır.</p>
+        <p>Mesai ayrımlı model saatlik veriyle kurulur: mesai (${String(MESAI.bas).padStart(2, '0')}:00–${String(MESAI.son).padStart(2, '0')}:00) ve mesai dışı tüketim ayrı ayrı, kendi saatlerinin derece-saatiyle (saatlik sıcaklıktan CDH ve HDH, °C·saat) ve iş günüyle modellenir; günlük tahmin iki parçanın toplamıdır. Mesai saatinde klima ve aydınlatma, mesai dışında taban yük çalıştığı için günlük ortalama sıcaklıktan daha doğru bir bağ verir. Günlük modelle aynı günlerde ayarlı R² ve CV(RMSE) karşılaştırılır.</p>
         <p>Güven: ayarlı R² ≥ 0,75 ve CV(RMSE) &lt; %20 iyi; biri sağlanıyorsa orta. Model aynı dönemin verisiyle kurulduğu için gerçekleşen ile model arasındaki fark burada sapma değildir. Resmî referansa (EnRÇ 2025) göre aylık sapma yukarıdaki aylık geçmiş bölümündedir; ARİL'de saatlik veri Temmuz 2026'dan başlar.</p>
         <p>Saatlik değerler yükleme aracında "Uzun saatlik" işaretli tesisatlarda 400 gün, diğerlerinde 35 gün tutulur; günlük toplamlar kalıcıdır. Toplam görünümünde yalnız tüm tesisatların verisi olan günler toplanır.</p>
         <p>Hava: <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> arşivi (CC BY 4.0), İzmir günlük ortalama sıcaklık. Arşiv birkaç gün geriden gelir; sıcaklığı olmayan günler modele girmez.</p></div></details></div>`;
@@ -329,6 +396,21 @@
       if (st.tesis !== tesis || !document.body.contains(el)) return;
       const m = modelSec(T.gunluk, HAVA);
       gunlukCiz(T, m); modelYaz(m); zoomDugmeleri();
+      // mesai ayrımlı model: saatlik veri ve saatlik sıcaklıkla; aynı günlerde günlük modelle karşılaştırılır
+      const sg = Object.keys(T.saatlik || {}).sort();
+      if (sg.length >= 21) {
+        try {
+          const HS = await havaSaatGetir(sg[0], sg[sg.length - 1]);
+          if (st.tesis !== tesis || !document.body.contains(el)) return;
+          const ms = mesaiModeli(T.saatlik, HS, { sezonBas: m.sezonBas });
+          if (ms.model === 'mesai') {
+            const ayni = modelSec(Object.fromEntries(ms.gunler.filter((g) => T.gunluk[g] != null).map((g) => [g, T.gunluk[g]])), HAVA);
+            gunlukCiz(T, m, ms); modelYaz(m, ms, ayni); zoomDugmeleri();
+          }
+        } catch (e) {
+          const d = document.getElementById('ososModel'); if (d) d.insertAdjacentHTML('beforeend', `<p class="mt-1">Mesai ayrımlı model kurulamadı (${esc(e.message)}).</p>`);
+        }
+      }
     } catch (e) {
       const o = document.getElementById('ososModelOzet'); if (o) o.textContent = 'Hava verisi alınamadı; model kurulamadı (' + e.message + ').';
     }
@@ -345,6 +427,10 @@
       let hava = {};
       if (tum.length) { try { hava = await havaGetir(tum[0], tum[tum.length - 1]); } catch (e) { hava = HAVA || {}; } }
       sec2.forEach((x) => { x.m = Object.keys(x.T.gunluk || {}).length ? modelSec(x.T.gunluk, hava) : null; });
+      const tumS = sec2.flatMap((x) => Object.keys(x.T.saatlik || {})).sort();
+      let havaS = null;
+      if (tumS.length >= 21) { try { havaS = await havaSaatGetir(tumS[0], tumS[tumS.length - 1]); } catch (e) { havaS = null; } }
+      if (havaS) sec2.forEach((x) => { const ms = mesaiModeli(x.T.saatlik, havaS, { sezonBas: x.m && x.m.sezonBas }); if (ms.model === 'mesai') x.ms = ms; });
       const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
       const sayfalar = excelTablolari({ tesis: TESIS_AD[tesis] || tesis, secim: sec.ad, secenekler: sec2, hava, olusturma: bugun });
       const wb = XLSX.utils.book_new();
@@ -462,7 +548,7 @@
   function renk() {
     const koyu = typeof koyuMu === 'function' && koyuMu();
     return { ana: typeof TV === 'function' ? TV() : '#211950', tatil: koyu ? '#3fc1b0' : '#13857a', tatilBant: koyu ? 'rgba(63,193,176,.13)' : 'rgba(19,133,122,.09)',
-      ikinci: koyu ? '#6f86a8' : '#9db4d1', model: '#d9962b', cizgi: koyu ? '#e2e8f0' : '#334155', yazi: (window.Chart && Chart.defaults.color) || (koyu ? '#94a3b8' : '#5b6b7e') };
+      ikinci: koyu ? '#6f86a8' : '#9db4d1', model: '#d9962b', model2: koyu ? '#6aa8f0' : '#2563b8', cizgi: koyu ? '#e2e8f0' : '#334155', yazi: (window.Chart && Chart.defaults.color) || (koyu ? '#94a3b8' : '#5b6b7e') };
   }
   const desenler = {};
   function tarali(r) {
@@ -475,32 +561,45 @@
     x.beginPath(); x.moveTo(0, o); x.lineTo(o, 0); x.moveTo(-o / 2, o / 2); x.lineTo(o / 2, -o / 2); x.moveTo(o / 2, o * 1.5); x.lineTo(o * 1.5, o / 2); x.stroke();
     return (desenler[r] = x.createPattern(k, 'repeat') || r);
   }
-  function gunlukCiz(T, m) {
+  function gunlukCiz(T, m, ms) {
     const c = document.getElementById('chOsosGun'); if (!c || !window.Chart) return;
     if (grafik.gun) grafik.gun.destroy();
     const gunler = Object.keys(T.gunluk).sort(), R = renk(), tahmin = {};
     if (m && m.tahmin) m.gunler.forEach((g, i) => { tahmin[g] = m.tahmin[i]; });
+    const tahminM = {}; if (ms && ms.tahmin) ms.gunler.forEach((g, i) => { tahminM[g] = ms.tahmin[i]; });
     grafik.gun = new Chart(c, { data: { labels: gunler.map((g) => `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]}`), datasets: [
       { type: 'bar', label: 'Gerçekleşen', data: gunler.map((g) => Math.round(T.gunluk[g])), backgroundColor: gunler.map((g) => (isGunu(g) ? R.ana : tarali(R.tatil))),
         borderColor: gunler.map((g) => (isGunu(g) ? R.ana : R.tatil)), borderWidth: gunler.map((g) => (isGunu(g) ? 0 : 1)), borderRadius: 1 },
-      ...(m && m.tahmin ? [{ type: 'line', label: 'Model', data: gunler.map((g) => (tahmin[g] == null ? null : Math.round(tahmin[g]))), borderColor: R.model, borderWidth: 1.5, pointRadius: 0, spanGaps: false }] : [])] },
+      ...(m && m.tahmin ? [{ type: 'line', label: 'Model', data: gunler.map((g) => (tahmin[g] == null ? null : Math.round(tahmin[g]))), borderColor: R.model, borderWidth: 1.5, pointRadius: 0, spanGaps: false }] : []),
+      ...(ms && ms.tahmin ? [{ type: 'line', label: 'Mesai ayrımlı model', data: gunler.map((g) => (tahminM[g] == null ? null : Math.round(tahminM[g]))), borderColor: R.model2, borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, spanGaps: false }] : [])] },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
         plugins: { legend: { position: 'bottom', onClick: () => {}, labels: { boxWidth: 12, boxHeight: 12, generateLabels: () => [
             { text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana, lineWidth: 0, fontColor: R.yazi },
             { text: 'Hafta sonu / tatil', fillStyle: tarali(R.tatil), strokeStyle: R.tatil, lineWidth: 1, fontColor: R.yazi },
-            ...(m && m.tahmin ? [{ text: 'Model', fillStyle: R.model, strokeStyle: R.model, lineWidth: 0, fontColor: R.yazi }] : [])] } },
+            ...(m && m.tahmin ? [{ text: 'Model', fillStyle: R.model, strokeStyle: R.model, lineWidth: 0, fontColor: R.yazi }] : []),
+            ...(ms && ms.tahmin ? [{ text: 'Mesai ayrımlı model', fillStyle: R.model2, strokeStyle: R.model2, lineWidth: 0, fontColor: R.yazi }] : [])] } },
           tooltip: { callbacks: { title: (t) => { const g = gunler[t[0].dataIndex]; return `${tarih(g)}, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } }, ...zoomAyar(3) },
         scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
   }
 
-  function modelYaz(m) {
+  function modelYaz(m, ms, ayni) {
     const o = document.getElementById('ososModelOzet'), d = document.getElementById('ososModel'); if (!o || !d) return;
     if (m.model === 'yetersiz') { o.textContent = 'Model için en az 21 günlük veri gerekir.'; return; }
     o.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${guvenRenk[m.guven] || '#94a3b8'}"></span>${esc(m.guven)}${m.model !== 'ortalama' ? `, ayarlı R² ${tr(m.r2Ayarli, 2)}` : ''}, CV(RMSE) ${m.cv == null ? '—' : yuzde(m.cv)}</span>`;
     const ack = m.model === 'sezon' ? `Sezon ${tarih(m.sezonBas)} tarihinde başlıyor (tüketimdeki kırılmadan bulundu). Sezon içinde ve dışında CDD eğimi ayrıdır.`
       : m.model === 'ortalama' ? 'Sıcaklık ve iş günü anlamlı bir etken çıkmadı; gösterge günlük ortalama tüketimdir.'
       : `Değişkenler: ${m.degisken.map((a) => (a === 'İş' ? 'iş günü (1/0)' : a)).join(', ')}.`;
-    d.innerHTML = `<p><b class="text-slate-200">Önerilen EnPG (kWh/gün):</b> <span class="font-mono text-slate-200">${esc(denklem(m))}</span></p><p class="mt-1">${ack} ${m.n} günle kuruldu. Ön modeldir: resmî referans dönemi belirlenince yeniden kurulmalı.</p>`;
+    let ek = '';
+    if (ms && ms.model === 'mesai') {
+      const fark = ayni && ayni.model !== 'yetersiz' ? ms.r2Ayarli - (ayni.model === 'ortalama' ? 0 : ayni.r2Ayarli) : null;
+      const sonuc = fark == null ? '' : fark >= 0.02 ? 'Mesai ayrımlı model tüketimi daha iyi açıklıyor.' : fark > -0.02 ? 'İki model benzer; günlük model yeterli.' : 'Günlük model daha iyi açıklıyor.';
+      const parcaDenklem = (p) => esc(denklem(Object.assign({}, p, { model: p.degisken.length ? 'regresyon' : 'ortalama' })));
+      ek = `<div class="mt-3 pt-2 border-t border-slate-800"><p><b class="text-slate-200">Mesai ayrımlı model (saatlik sıcaklıkla):</b> mesai (${esc(ms.mesai.saat)}) ve mesai dışı tüketim, kendi saatlerinin derece-saatiyle (CDH, HDH, °C·saat) ayrı modellenip toplanır.</p>
+        <p class="mt-1">Mesai: <span class="font-mono text-slate-200">${parcaDenklem(ms.mesai)}</span></p>
+        <p>Mesai dışı: <span class="font-mono text-slate-200">${parcaDenklem(ms.disi)}</span></p>
+        <p class="mt-1">Aynı ${ms.n} günde: mesai ayrımlı ayarlı R² <b class="text-slate-200">${tr(ms.r2Ayarli, 2)}</b>, CV(RMSE) ${yuzde(ms.cv)} (${esc(ms.guven)}); günlük model ${ayni && ayni.model !== 'yetersiz' ? `ayarlı R² ${ayni.model === 'ortalama' ? '0,00' : tr(ayni.r2Ayarli, 2)}, CV(RMSE) ${ayni.cv == null ? '—' : yuzde(ayni.cv)}` : '—'}. ${sonuc}</p></div>`;
+    }
+    d.innerHTML = `<p><b class="text-slate-200">Önerilen EnPG (kWh/gün):</b> <span class="font-mono text-slate-200">${esc(denklem(m))}</span></p><p class="mt-1">${ack} ${m.n} günle kuruldu. Ön modeldir: resmî referans dönemi belirlenince yeniden kurulmalı.</p>${ek}`;
   }
 
   function profilCiz(yuk) {

@@ -9,6 +9,7 @@ const gun = (i) => new Date(Date.UTC(2026, 6, 1) + i * 86400000).toISOString().s
 let tohum = 7; const rast = () => ((tohum = (tohum * 16807) % 2147483647) / 2147483647 - 0.5);
 const G = Array.from({ length: 153 }, (_, i) => gun(i));
 const S = Object.fromEntries(G.map((g, i) => [g, 30 - 20 * i / 152 + 2 * rast()]));
+const ort24 = (a) => a.reduce((t, x) => t + x, 0) / a.length;
 const cdd = (g) => Math.max(S[g] - 18, 0), hdd = (g) => Math.max(15 - S[g], 0);
 
 dene('tatil ve iş günü', () => {
@@ -93,6 +94,34 @@ dene('Excel tabloları: model özeti, günlük ve saatlik veri, sezon değişken
   const g2 = P.excelTablolari({ tesis: 'Buz', secim: 'x', hava: S, secenekler: [{ ad: 'x', T: A, m: sezon }] })[2].satirlar;
   const ci = g2[0].indexOf('CDD × sezon'), r = g2.find((x) => x[0] === '2026-07-01');
   assert.ok(g2[0].includes('Sezon') && r[ci] === 0 && g2.find((x) => x[0] === '2026-09-14')[g2[0].indexOf('Sezon')] === 1);
+});
+
+dene('mesai ayrımlı model: saatlik sıcaklık ve mesai yükü', () => {
+  // gün içi sıcaklık salınımı: öğleden sonra en sıcak; mesai yükü yalnız iş günü 08–18, soğutma mesaide saatlik sıcaklığa bağlı
+  const sicS = {}, sat = {}, gunlukY = {}, gunlukT = {};
+  G.forEach((g, i) => {
+    const ortT = S[g], gen = 6 + 4 * Math.abs(rast());
+    sicS[g] = Array.from({ length: 24 }, (_, h) => ortT + gen * Math.sin((h - 9) / 24 * 2 * Math.PI));
+    sat[g] = sicS[g].map((T, h) => { const m = h >= 8 && h < 18 && P.isGunu(g); return 20 + (m ? 60 + 9 * Math.max(T - 18, 0) : 1.5 * Math.max(T - 18, 0)) + 3 * rast(); });
+    gunlukY[g] = sat[g].reduce((t, x) => t + x, 0); gunlukT[g] = ort24(sicS[g]);
+  });
+  const ms = P.mesaiModeli(sat, sicS);
+  assert.strictEqual(ms.model, 'mesai'); assert.strictEqual(ms.n, G.length);
+  assert.ok(ms.mesai.degisken.includes('İş') && ms.mesai.degisken.includes('CDH'), ms.mesai.degisken.join());
+  assert.ok(ms.disi.degisken.includes('CDH'), ms.disi.degisken.join());
+  ms.gunler.forEach((g, i) => assert.ok(Math.abs(ms.mesai.tahmin[i] + ms.disi.tahmin[i] - ms.tahmin[i]) < 1e-9));
+  const gunluk = P.modelSec(gunlukY, gunlukT);
+  assert.ok(ms.r2Ayarli > gunluk.r2Ayarli, `${ms.r2Ayarli} > ${gunluk.r2Ayarli}`);
+  assert.ok(ms.cv < gunluk.cv);
+  assert.strictEqual(P.mesaiModeli(Object.fromEntries(G.slice(0, 10).map((g) => [g, sat[g]])), sicS).model, 'yetersiz');
+  const eksik = { ...sat, [G[0]]: sat[G[0]].map((x, h) => (h === 3 ? null : x)) };
+  assert.strictEqual(P.mesaiModeli(eksik, sicS).n, G.length - 1);   // eksik saatli gün modele girmez
+  const x = P.excelTablolari({ tesis: 'AASSM', secim: 'Ana', hava: gunlukT, secenekler: [{ ad: 'Ana', T: { gunluk: gunlukY, saatlik: sat }, m: gunluk, ms }] });
+  const oz = x[1].satirlar; assert.strictEqual(oz.length, 5); assert.strictEqual(oz[2][4], 'mesai ayrımlı (iki parça toplamı)');
+  assert.ok(Math.abs(oz[3][oz[0].indexOf('CDH')] - ms.mesai.b[1 + ms.mesai.degisken.indexOf('CDH')]) < 1e-3);
+  const gs = x[2].satirlar, k = gs[0].indexOf('Mesai ayrımlı model kWh');
+  assert.ok(k > 0 && Math.abs(gs[1][k] - ms.tahmin[0]) < 0.06);
+  assert.ok(Math.abs(gs[1][gs[0].indexOf('Mesai kWh')] + gs[1][gs[0].indexOf('Mesai dışı kWh')] - gs[1][gs[0].indexOf('Gerçekleşen kWh')]) < 0.2);
 });
 
 console.log(`\n${n} sınama geçti.`);
