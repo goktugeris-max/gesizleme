@@ -321,7 +321,25 @@
         scales: { y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
   }
 
-  function renk() { const koyu = typeof koyuMu === 'function' && koyuMu(); return { ana: typeof TV === 'function' ? TV() : '#211950', ikinci: koyu ? '#6f86a8' : '#9db4d1', model: '#d9962b', cizgi: koyu ? '#e2e8f0' : '#334155' }; }
+  // İş günü kurum rengiyle dolu; hafta sonu / tatil ayrı bir tonda (deniz yeşili) ve çapraz taralı, iki grup renk körlüğünde de desenle ayrılır.
+  function renk() {
+    const koyu = typeof koyuMu === 'function' && koyuMu();
+    return { ana: typeof TV === 'function' ? TV() : '#211950', tatil: koyu ? '#3fc1b0' : '#13857a', tatilBant: koyu ? 'rgba(63,193,176,.13)' : 'rgba(19,133,122,.09)',
+      ikinci: koyu ? '#6f86a8' : '#9db4d1', model: '#d9962b', cizgi: koyu ? '#e2e8f0' : '#334155', yazi: (window.Chart && Chart.defaults.color) || (koyu ? '#94a3b8' : '#5b6b7e') };
+  }
+  const desenler = {};
+  function tarali(r) {
+    if (desenler[r]) return desenler[r];
+    if (typeof document === 'undefined') return r;
+    const k = document.createElement('canvas'), o = 8; k.width = o; k.height = o;
+    const x = k.getContext('2d');
+    x.globalAlpha = 0.35; x.fillStyle = r; x.fillRect(0, 0, o, o);
+    x.globalAlpha = 1; x.strokeStyle = r; x.lineWidth = 2.2; x.lineCap = 'square';
+    x.beginPath(); x.moveTo(0, o); x.lineTo(o, 0); x.moveTo(-o / 2, o / 2); x.lineTo(o / 2, -o / 2); x.moveTo(o / 2, o * 1.5); x.lineTo(o * 1.5, o / 2); x.stroke();
+    return (desenler[r] = x.createPattern(k, 'repeat') || r);
+  }
+  const GUN_AD = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const gunTuru = (g) => (isGunu(g) ? 'iş günü' : tatilMi(g) ? 'resmî tatil' : 'hafta sonu');
 
   function gunlukCiz(T, m) {
     const c = document.getElementById('chOsosGun'); if (!c || !window.Chart) return;
@@ -329,11 +347,15 @@
     const gunler = Object.keys(T.gunluk).sort(), R = renk(), tahmin = {};
     if (m && m.tahmin) m.gunler.forEach((g, i) => { tahmin[g] = m.tahmin[i]; });
     grafik.gun = new Chart(c, { data: { labels: gunler.map((g) => `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]}`), datasets: [
-      { type: 'bar', label: 'Gerçekleşen', data: gunler.map((g) => Math.round(T.gunluk[g])), backgroundColor: gunler.map((g) => (isGunu(g) ? R.ana : R.ikinci)), borderRadius: 1 },
+      { type: 'bar', label: 'Gerçekleşen', data: gunler.map((g) => Math.round(T.gunluk[g])), backgroundColor: gunler.map((g) => (isGunu(g) ? R.ana : tarali(R.tatil))),
+        borderColor: gunler.map((g) => (isGunu(g) ? R.ana : R.tatil)), borderWidth: gunler.map((g) => (isGunu(g) ? 0 : 1)), borderRadius: 1 },
       ...(m && m.tahmin ? [{ type: 'line', label: 'Model', data: gunler.map((g) => (tahmin[g] == null ? null : Math.round(tahmin[g]))), borderColor: R.model, borderWidth: 1.5, pointRadius: 0, spanGaps: false }] : [])] },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, generateLabels: (ch) => [{ text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana }, { text: 'Hafta sonu / tatil', fillStyle: R.ikinci, strokeStyle: R.ikinci }, ...(m && m.tahmin ? [{ text: 'Model', fillStyle: R.model, strokeStyle: R.model }] : [])] } },
-          tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } } },
+        plugins: { legend: { position: 'bottom', onClick: () => {}, labels: { boxWidth: 12, boxHeight: 12, generateLabels: () => [
+            { text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana, lineWidth: 0, fontColor: R.yazi },
+            { text: 'Hafta sonu / tatil', fillStyle: tarali(R.tatil), strokeStyle: R.tatil, lineWidth: 1, fontColor: R.yazi },
+            ...(m && m.tahmin ? [{ text: 'Model', fillStyle: R.model, strokeStyle: R.model, lineWidth: 0, fontColor: R.yazi }] : [])] } },
+          tooltip: { callbacks: { title: (t) => { const g = gunler[t[0].dataIndex]; return `${tarih(g)}, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } } },
         scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
   }
 
@@ -352,7 +374,7 @@
     const R = renk();
     grafik.profil = new Chart(c, { type: 'line', data: { labels: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')), datasets: [
       { label: 'İş günü', data: yuk.profilIs, borderColor: R.ana, backgroundColor: R.ana, borderWidth: 2, pointRadius: 0, tension: 0.2 },
-      ...(yuk.profilTatil ? [{ label: 'Hafta sonu / tatil', data: yuk.profilTatil, borderColor: R.ikinci, backgroundColor: R.ikinci, borderWidth: 2, pointRadius: 0, tension: 0.2 }] : []),
+      ...(yuk.profilTatil ? [{ label: 'Hafta sonu / tatil', data: yuk.profilTatil, borderColor: R.tatil, backgroundColor: R.tatil, borderWidth: 2, pointRadius: 0, tension: 0.2 }] : []),
       { label: 'Gece tabanı', data: new Array(24).fill(yuk.geceKw), borderColor: R.cizgi, borderDash: [4, 4], borderWidth: 1, pointRadius: 0 }] },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${tr(t.parsed.y, 1)} kW` } } },
         scales: { y: { beginAtZero: true, title: { display: true, text: 'kW' } } } } });
@@ -368,8 +390,28 @@
     if (et) et.textContent = `${tarih(secili[0])} – ${tarih(secili[secili.length - 1])}`;
     const R = renk(), etiket = [], deger = [];
     secili.forEach((g) => T.saatlik[g].forEach((x, h) => { etiket.push(h === 0 ? `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]}` : `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]} ${String(h).padStart(2, '0')}:00`); deger.push(x); }));
-    grafik.hafta = new Chart(c, { type: 'line', data: { labels: etiket, datasets: [{ label: 'kWh (saatlik)', data: deger, borderColor: R.ana, backgroundColor: R.ana, borderWidth: 1.2, pointRadius: 0, spanGaps: false }] },
-      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (t) => `${tr(t.parsed.y, 1)} kWh` } } },
+    const tatilGun = secili.map((g) => !isGunu(g)), tatilSaat = (i) => tatilGun[Math.floor(i / 24)];
+    const bant = { id: 'ososTatilBandi', beforeDatasetsDraw(ch) {
+      const { ctx, chartArea: A, scales: { x } } = ch; if (!A) return;
+      ctx.save(); ctx.font = `600 11px ${Chart.defaults.font.family}`; ctx.textBaseline = 'top';
+      secili.forEach((g, d) => {
+        if (!tatilGun[d]) return;
+        const x0 = Math.max(A.left, x.getPixelForValue(d * 24) - (d ? 0.5 * (x.getPixelForValue(1) - x.getPixelForValue(0)) : 0));
+        const x1 = Math.min(A.right, x.getPixelForValue(d * 24 + 23) + 0.5 * (x.getPixelForValue(1) - x.getPixelForValue(0)));
+        ctx.fillStyle = R.tatilBant; ctx.fillRect(x0, A.top, x1 - x0, A.bottom - A.top);
+        ctx.fillStyle = R.tatil; ctx.fillRect(x0, A.top, x1 - x0, 2);
+        const yazi = tatilMi(g) ? 'Tatil' : GUN_AD[haftaGunu(g)];
+        if (ctx.measureText(yazi).width + 8 < x1 - x0) ctx.fillText(yazi, x0 + 4, A.top + 5);
+      });
+      ctx.restore();
+    } };
+    grafik.hafta = new Chart(c, { type: 'line', plugins: [bant], data: { labels: etiket, datasets: [{ label: 'kWh (saatlik)', data: deger, borderColor: R.ana, backgroundColor: R.ana, borderWidth: 1.4, pointRadius: 0, spanGaps: false,
+        segment: { borderColor: (s) => (tatilSaat(s.p0DataIndex) && tatilSaat(s.p1DataIndex) ? R.tatil : R.ana) } }] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: true, position: 'bottom', onClick: () => {}, labels: { boxWidth: 12, boxHeight: 12, generateLabels: () => [
+            { text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana, lineWidth: 0, fontColor: R.yazi },
+            ...(tatilGun.some(Boolean) ? [{ text: 'Hafta sonu / tatil (gölgeli)', fillStyle: R.tatil, strokeStyle: R.tatil, lineWidth: 0, fontColor: R.yazi }] : [])] } },
+          tooltip: { callbacks: { title: (t) => { const i = t[0].dataIndex, g = secili[Math.floor(i / 24)]; return `${tarih(g)} ${String(i % 24).padStart(2, '0')}:00, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${tr(t.parsed.y, 1)} kWh` } } },
         scales: { x: { ticks: { autoSkip: false, maxRotation: 0, callback: (v, i) => (i % 24 === 0 ? etiket[i] : '') } }, y: { beginAtZero: true } } } });
   }
 
