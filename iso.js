@@ -477,11 +477,26 @@
   }
 
   function altNavCiz() {
-    document.getElementById('isoAlt').innerHTML = ALT.map(([k, ad]) => `<button onclick="Iso.alt('${k}')" data-iso-alt="${k}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${k === altSekme ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}">${ad}</button>`).join('');
+    document.getElementById('isoAlt').innerHTML = ALT.map(([k, ad]) => `<button onclick="Iso.alt('${k}')" data-iso-alt="${k}" title="${ad}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${k === altSekme ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}">${ad}</button>`).join('');
     // telefonda başlıklar tek satırda yana kayar: seçili başlık görünür alana getirilir (geniş ekranda iki satıra sarılır, kaydırma yok)
     const nav = document.getElementById('isoAlt'), b = nav.querySelector(`[data-iso-alt="${altSekme}"]`);
+    altNavDuzen();
     if (b && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
   }
+
+  // geniş ekranda başlıklar eşit sütunlu ızgarada: en uzun başlığın sığdığı en çok sütundan satır sayısı bulunur,
+  // sonra başlıklar satırlara eşit bölünür (16 başlık → 2 satırda 8'er; dar ekranda 3 satırda 6'şar)
+  function altNavDuzen() {
+    const nav = document.getElementById('isoAlt');
+    if (!nav || window.innerWidth < 640 || !nav.clientWidth) return; // gizliyken ölçülemez; sekme açılınca yeniden çizilir
+    const dugmeler = [...nav.children], n = dugmeler.length; if (!n) return;
+    const enGenis = Math.max(...dugmeler.map((d) => d.scrollWidth)) + 2, bosluk = 8;
+    const enCok = Math.max(1, Math.floor((nav.clientWidth + bosluk) / (enGenis + bosluk)));
+    const satir = Math.ceil(n / Math.min(n, enCok));
+    nav.style.setProperty('--iso-sutun', Math.ceil(n / satir));
+  }
+  let duzenZaman;
+  window.addEventListener('resize', () => { clearTimeout(duzenZaman); duzenZaman = setTimeout(altNavDuzen, 120); });
 
   // Özet sekmesindeki kısa durum kartları: tıklayınca ilgili sekmeye geçer
   function ozetSerit() {
