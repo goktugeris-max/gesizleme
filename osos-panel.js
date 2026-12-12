@@ -204,16 +204,18 @@
         <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Saatlik tüketim, 7 gün</h3><span class="flex items-center gap-1 text-[11px] text-slate-400"><button data-osos-hafta="1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">‹ önceki</button><span id="ososHafta"></span><button data-osos-hafta="-1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">sonraki ›</button></span></div><div class="h-56"><canvas id="chOsosHafta"></canvas></div></div>
       </section>
       ${tabloAylik(liste)}
+      ${gecmisHtml(tesis, liste, sec)}
+      ${gazHtml(tesis)}
       <details class="glass-card rounded-lg p-4 text-xs text-slate-400"><summary class="cursor-pointer text-slate-200 font-semibold">Yöntem ve sınırlar</summary><div class="mt-2 space-y-1.5">
         <p>EnPG ön modeli günlük kWh üzerinedir. Aday değişkenler soğutma derece-gün (CDD, taban ${TABAN.cdd} °C), ısıtma derece-gün (HDD, taban ${TABAN.hdd} °C) ve iş günüdür (hafta içi, resmî tatil değil). Tüm katsayıların t değeri 2'den büyük, derece-gün katsayısı pozitif modeller arasında ayarlı R² en yüksek olan seçilir. Tüketimde belirgin bir dönem değişimi varsa (ör. buz sezonu) sezon değişkenli model, ayarlı R²'yi en az 0,15 artırırsa seçilir. Hiçbiri geçmezse gösterge günlük ortalamadır.</p>
-        <p>Güven: ayarlı R² ≥ 0,75 ve CV(RMSE) &lt; %20 iyi; biri sağlanıyorsa orta. Model aynı dönemin verisiyle kurulduğu için gerçekleşen ile model arasındaki fark burada sapma değildir. Resmî enerji referans çizgisi (EnRÇ) ve referans dönemi ayrıca belirlenmelidir; ARİL'de saatlik veri Temmuz 2026'dan başlar.</p>
+        <p>Güven: ayarlı R² ≥ 0,75 ve CV(RMSE) &lt; %20 iyi; biri sağlanıyorsa orta. Model aynı dönemin verisiyle kurulduğu için gerçekleşen ile model arasındaki fark burada sapma değildir. Resmî referansa (EnRÇ 2025) göre aylık sapma yukarıdaki aylık geçmiş bölümündedir; ARİL'de saatlik veri Temmuz 2026'dan başlar.</p>
         <p>Saatlik değerler yükleme aracında "Uzun saatlik" işaretli tesisatlarda 400 gün, diğerlerinde 35 gün tutulur; günlük toplamlar kalıcıdır. Toplam görünümünde yalnız tüm tesisatların verisi olan günler toplanır.</p>
         <p>Hava: <a class="underline" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> arşivi (CC BY 4.0), İzmir günlük ortalama sıcaklık. Arşiv birkaç gün geriden gelir; sıcaklığı olmayan günler modele girmez.</p></div></details></div>`;
 
     el.querySelectorAll('[data-osos-secim]').forEach((b) => { b.onclick = () => { st.secim = b.dataset.ososSecim; st.hafta = 0; panel(tesis, el); }; });
     el.querySelectorAll('[data-osos-hafta]').forEach((b) => { b.onclick = () => { st.hafta = Math.max(0, st.hafta + Number(b.dataset.ososHafta)); haftaCiz(T); }; });
     profilCiz(yuk); haftaCiz(T);
-    gunlukCiz(T, null);
+    gunlukCiz(T, null); gecmisCiz(); gazCiz(tesis);
     if (!gunler.length) return;
     try {
       HAVA = await havaGetir(gunler[0], gunler[gunler.length - 1]);
@@ -234,6 +236,89 @@
       <thead class="text-[11px] text-slate-400"><tr><th class="px-3 py-2 text-left">Tesisat</th>${aylar.map((k) => `<th class="px-3 text-right">${etiket(k)}</th>`).join('')}<th class="px-3 text-right">Toplam</th></tr></thead>
       <tbody>${satir.map(({ x, A, top }) => `<tr class="border-t border-slate-800/70"><td class="px-3 py-2 text-slate-100">${esc(x.ad)}</td>${aylar.map((k) => `<td class="px-3 text-right">${tr(A[k])}</td>`).join('')}<td class="px-3 text-right font-semibold">${tr(top)}</td></tr>`).join('')}</tbody></table></div>
       <p class="px-4 py-2 text-[11px] text-slate-500">Yarım kalan ilk ve son aylar ay toplamı değildir.</p></div>`;
+  }
+
+  // ---------- aylık geçmiş (FRM.06.03 ve EnRÇ 2025; osos-gecmis.js) ----------
+  const OG = () => (typeof window !== 'undefined' && window.OsosGecmis) || null;
+  const YIL_RENK = ['#cbd5e1', '#94a3b8', '#64748b'];
+  const yilRenk = (i, n, R) => (i === n - 1 ? R.cizgi : YIL_RENK[Math.max(0, YIL_RENK.length - (n - 1 - i))]);
+  const isaretli = (o) => (o == null || !isFinite(o) ? '—' : `${o > 0 ? '+' : o < 0 ? '−' : ''}%${tr(Math.abs(o) * 100, 0)}`);
+  const ayEt = (k) => `${AY[+k.slice(5) - 1]} ${k.slice(0, 4)}`;
+  let GC = null;   // çizim için hazırlanan aylık geçmiş verisi
+
+  function gecmisHtml(tesis, liste, sec) {
+    GC = null;
+    const G = V && V.aylik_gecmis, O = OG();
+    if (!G || !O) return `<div class="glass-card rounded-lg p-4 text-xs text-slate-400"><span class="text-slate-200 font-semibold">Aylık geçmiş ve 2025 referansı</span> henüz yüklenmedi. <a class="underline" href="araclar/osos-yukle.html">OSOS yükleme aracında</a> FRM.06.03 Enerji Görünümü formunu ve EnRÇ 2025 dosyasını seçip yayına alın.</div>`;
+    const uyeler = (sec.no === 'toplam' ? liste : [sec]).map((x) => ({ no: x.no, ad: x.ad, gunluk: x.T.gunluk }));
+    const nolar = uyeler.map((u) => u.no).filter((no) => G.seriler[no]);
+    const tesisSeri = Object.entries(G.seriler).filter(([, X]) => X.tesis === tesis);
+    if (!nolar.length && !tesisSeri.length) return '';
+    const S = O.sapmalar(G, uyeler.filter((u) => G.seriler[u.no])), yillar = O.yillar(G).filter((y) => y <= G.ref_yil);
+    const adi = (no) => (uyeler.find((u) => u.no === no) || {}).ad || (G.seriler[no] || {}).ad || 'tesisat';
+    const tam = S.satirlar.filter((r) => r.tam && r.ref != null);
+    const topRef = tam.reduce((t, r) => t + r.ref, 0), topGer = tam.reduce((t, r) => t + r.gercek, 0);
+    const turAd = { regresyon: 'regresyon (CDD)', ayni_ay: `${G.ref_yil} aynı ay`, karisik: 'karma' };
+    const yilT = Object.fromEntries(yillar.map((y) => [y, O.yilToplam(G, nolar, y)]));
+    GC = { yillar, yilT, S, refYil: G.ref_yil };
+    const disarida = [...new Set([...S.disarida, ...yillar.flatMap((y) => yilT[y].disarida)])];
+    const kayYil = (X, y) => (X.kaynak[y] === 'form' ? '<span class="text-slate-500" title="FRM.06.03 formundan">*</span>' : '');
+    const yillik = tesisSeri.map(([no, X]) => ({ no, X, aril: !!(V.tesisatlar || {})[no] })).sort((a, b) => (b.aril - a.aril) || a.X.ad.localeCompare(b.X.ad, 'tr'));
+    return `<div class="glass-card rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-white">Aylık geçmiş ve ${G.ref_yil} referansına göre sapma</h3>
+        <span class="text-[11px] text-slate-400">${tam.length ? `${tam.length} tam ARİL ayı: gerçekleşen ${tr(topGer)} kWh, referans ${tr(topRef)} kWh, sapma ${isaretli(topRef ? topGer / topRef - 1 : null)}` : 'Referansla karşılaştırılacak tam ARİL ayı yok'}</span></div>
+      ${nolar.length ? `<div class="h-64"><canvas id="chOsosGecmis"></canvas></div>` : `<p class="text-xs text-slate-400">Seçili tesisatın geçmiş serisi yok.</p>`}
+      ${S.satirlar.length ? `<div class="overflow-x-auto"><table class="w-full text-xs" style="min-width:620px"><thead class="text-[11px] text-slate-400"><tr><th class="px-3 py-2 text-left">Ay</th><th class="px-3 text-right">Referans (kWh)</th><th class="px-3 text-right">Gerçekleşen, ARİL (kWh)</th><th class="px-3 text-right">Sapma (kWh)</th><th class="px-3 text-right">Oran</th><th class="px-3 text-left">Durum</th><th class="px-3 text-left">Referans türü</th></tr></thead>
+        <tbody>${S.satirlar.map((r) => !r.tam ? `<tr class="border-t border-slate-800/70 text-slate-500"><td class="px-3 py-2">${ayEt(r.ay)}</td><td class="px-3" colspan="6">Ay tamamlanmadı, karşılaştırılmadı</td></tr>`
+          : r.ref == null ? `<tr class="border-t border-slate-800/70 text-slate-500"><td class="px-3 py-2">${ayEt(r.ay)}</td><td class="px-3" colspan="6">Referans yok</td></tr>`
+          : `<tr class="border-t border-slate-800/70"><td class="px-3 py-2 text-slate-100">${ayEt(r.ay)}</td><td class="px-3 text-right">${tr(r.ref)}</td><td class="px-3 text-right">${tr(r.gercek)}</td><td class="px-3 text-right">${r.sapma > 0 ? '+' : r.sapma < 0 ? '−' : ''}${tr(Math.abs(r.sapma))}</td><td class="px-3 text-right">${isaretli(r.oran)}</td><td class="px-3">${r.gerekce ? '<span class="text-amber-300">Gerekçe gerekli</span>' : '<span class="text-emerald-300">Uygun</span>'}</td><td class="px-3 text-slate-400">${turAd[r.tur] || '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${disarida.length ? `<p class="text-[11px] text-slate-400">Karşılaştırmaya ya da yıl toplamına girmeyen (o yıl ya da ay verisi eksik): ${disarida.map((no) => esc(adi(no))).join(', ')}.</p>` : ''}
+      ${yillik.length ? `<div class="overflow-x-auto"><table class="w-full text-xs" style="min-width:${260 + yillar.length * 90}px"><thead class="text-[11px] text-slate-400"><tr><th class="px-3 py-2 text-left">Yıllık elektrik (kWh)</th>${yillar.map((y) => `<th class="px-3 text-right">${y}</th>`).join('')}<th class="px-3 text-left">${G.ref_yil} referans türü</th></tr></thead>
+        <tbody>${yillik.map(({ no, X, aril }) => `<tr class="border-t border-slate-800/70${nolar.includes(no) ? '' : ' text-slate-400'}"><td class="px-3 py-2 ${nolar.includes(no) ? 'text-slate-100 font-semibold' : ''}">${esc(X.ad)}${aril ? '' : ' <span class="text-[11px] text-slate-500">(ARİL\'de yok)</span>'}</td>${yillar.map((y) => `<td class="px-3 text-right">${tr(O.toplam(X.yillar[y]))}${kayYil(X, y)}</td>`).join('')}<td class="px-3 text-slate-400">${X.ref.tur === 'regresyon' ? `regresyon, R² ${tr(X.ref.r2, 2)}` : X.ref.tur === 'ayni_ay' ? `${G.ref_yil} aynı ay` : `${G.ref_yil} verisi yok`}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <p class="text-[11px] text-slate-500">${G.kaynak && G.kaynak.enrc ? 'Referans EnRÇ 2025 dosyasının A yöntemidir: tesisatın 2025 regresyonu (kWh = b0 + b1·CDD) R² 0,75 eşiğini geçtiyse ve ayın CDD\'si dosyada varsa regresyon, değilse 2025\'in aynı ayı.' : 'EnRÇ dosyası yüklenmediği için referans 2025\'in aynı ayıdır.'} |Oran| %${tr(S.esik * 100)} üstündeyse gerekçe yazılır (FRM-06-07). 2025 fatura dönemleri takvim ayıyla örtüşmeyebilir, ARİL takvim ayıdır. Yıllık değerlerde * işaretli olanlar FRM.06.03 formundan, diğerleri EnRÇ dosyasından (ISO dosyalarıyla uzlaştırılmış). Yükleme ${tarih((G.olusturma || '').slice(0, 10))}.</p>
+    </div>`;
+  }
+
+  function gecmisCiz() {
+    const c = document.getElementById('chOsosGecmis'); if (!c || !window.Chart || !GC) return;
+    if (grafik.gecmis) grafik.gecmis.destroy();
+    const R = renk(), n = GC.yillar.length;
+    const arilYil = [...new Set(GC.S.satirlar.map((r) => r.ay.slice(0, 4)))];
+    const ds = GC.yillar.map((y, i) => ({ type: 'line', label: String(y), data: GC.yilT[y].dahil.length ? GC.yilT[y].aylar : new Array(12).fill(null), borderColor: yilRenk(i, n, R), backgroundColor: yilRenk(i, n, R), borderWidth: i === n - 1 ? 2 : 1.5, pointRadius: 2, tension: 0.2, hidden: i < n - 3, order: 1 }));
+    for (const yil of arilYil) {
+      const ger = new Array(12).fill(null), ref = new Array(12).fill(null);
+      for (const r of GC.S.satirlar) if (r.ay.startsWith(yil) && r.tam && r.ref != null) { ger[+r.ay.slice(5) - 1] = r.gercek; ref[+r.ay.slice(5) - 1] = r.ref; }
+      ds.push({ type: 'bar', label: `${yil} ARİL`, data: ger, backgroundColor: R.ana, borderRadius: 2, order: 3 });
+      ds.push({ type: 'line', label: `${yil} referans`, data: ref, borderColor: R.model, backgroundColor: R.model, borderDash: [5, 4], borderWidth: 2, pointRadius: 3, spanGaps: false, order: 0 });
+    }
+    grafik.gecmis = new Chart(c, { data: { labels: AY, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
+  }
+
+  function gazHtml(tesis) {
+    const G = V && V.aylik_gecmis, O = OG(), D = G && G.gaz && G.gaz[tesis];
+    if (!O || !D || !Object.keys(D).length) return '';
+    const sayac = Object.values(D).sort((a, b) => (O.toplam(b.yillar[Math.max(...Object.keys(b.yillar).map(Number))]) || 0) - (O.toplam(a.yillar[Math.max(...Object.keys(a.yillar).map(Number))]) || 0));
+    const yillar = [...new Set(sayac.flatMap((X) => Object.keys(X.yillar)))].map(Number).sort();
+    const top = Object.fromEntries(yillar.map((y) => [y, O.gazToplam(sayac, y)]));
+    return `<div class="glass-card rounded-lg p-4 space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-white">Doğalgaz tüketimi (sm³)</h3><span class="text-[11px] text-slate-400">${sayac.length} sayaç, ${yillar[0]}–${yillar[yillar.length - 1]}</span></div>
+      <div class="h-56"><canvas id="chOsosGaz"></canvas></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs" style="min-width:${260 + yillar.length * 90}px"><thead class="text-[11px] text-slate-400"><tr><th class="px-3 py-2 text-left">Sayaç (yıllık sm³)</th>${yillar.map((y) => `<th class="px-3 text-right">${y}</th>`).join('')}</tr></thead>
+        <tbody>${sayac.map((X) => `<tr class="border-t border-slate-800/70"><td class="px-3 py-2 text-slate-100">${esc(X.ad)}</td>${yillar.map((y) => `<td class="px-3 text-right">${tr(O.toplam(X.yillar[y]))}</td>`).join('')}</tr>`).join('')}
+        ${sayac.length > 1 ? `<tr class="border-t border-slate-700 font-semibold"><td class="px-3 py-2 text-slate-100">Toplam</td>${yillar.map((y) => `<td class="px-3 text-right">${tr(O.toplam(top[y]))}</td>`).join('')}</tr>` : ''}</tbody></table></div>
+      <p class="text-[11px] text-slate-500">FRM.06.03 Enerji Görünümü formundaki aylık sm³ değerleri. ARİL yalnız elektrik verir; doğalgazın 2026 değerleri için ayrı kaynak gerekir. Sayaç adı en yeni yılın formundaki gibidir; bazı sayaçlar birden çok binayı besler.</p>
+    </div>`;
+  }
+
+  function gazCiz(tesis) {
+    const c = document.getElementById('chOsosGaz'), G = V && V.aylik_gecmis, O = OG(); if (!c || !window.Chart || !G || !O) return;
+    if (grafik.gaz) grafik.gaz.destroy();
+    const sayac = Object.values(G.gaz[tesis] || {}), yillar = [...new Set(sayac.flatMap((X) => Object.keys(X.yillar)))].map(Number).sort(), R = renk(), n = yillar.length;
+    grafik.gaz = new Chart(c, { type: 'line', data: { labels: AY, datasets: yillar.map((y, i) => ({ label: String(y), data: O.gazToplam(sayac, y), borderColor: yilRenk(i, n, R), backgroundColor: yilRenk(i, n, R), borderWidth: i === n - 1 ? 2 : 1.5, pointRadius: 2, tension: 0.2 })) },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} sm³` } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
   }
 
   function renk() { const koyu = typeof koyuMu === 'function' && koyuMu(); return { ana: typeof TV === 'function' ? TV() : '#211950', ikinci: koyu ? '#6f86a8' : '#9db4d1', model: '#d9962b', cizgi: koyu ? '#e2e8f0' : '#334155' }; }

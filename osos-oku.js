@@ -284,7 +284,7 @@
 
   // ---------- birleştirme (yayındaki veri + yeni dosyalar) ----------
   function birlestir(mevcut, parcalar, opt) {
-    const o = Object.assign({ simdi: new Date().toISOString(), meta: null, saatlikGun: SAATLIK_GUN, uzunGun: UZUN_GUN, uzun: null, etiket: null }, opt);
+    const o = Object.assign({ simdi: new Date().toISOString(), meta: null, saatlikGun: SAATLIK_GUN, uzunGun: UZUN_GUN, uzun: null, etiket: null, gecmis: null }, opt);
     o.uzunGun = Math.max(o.uzunGun, o.saatlikGun);
     const V = mevcut && mevcut.tesisatlar ? JSON.parse(JSON.stringify(mevcut)) : { v: 1, tesisatlar: {}, yuklemeler: [] };
     let yeniGun = 0, yeniTesisat = 0;
@@ -330,6 +330,8 @@
         for (const k of ['saatlik', 'saatlik_v', 'eksik']) if (T[k]) for (const d of Object.keys(T[k])) if (d < sinir) delete T[k][d];
       }
     }
+    // aylık geçmiş ve 2025 referansı (osos-gecmis.js hazirla): verilirse yayındakinin yerine geçer, verilmezse olduğu gibi kalır
+    if (o.gecmis) V.aylik_gecmis = o.gecmis;
     V.v = 1; V.tur = 'osos'; V.kaynak = KAYNAK; V.olusturma = o.simdi; V.son_gun = son || null; V.saatlik_gun = o.saatlikGun; V.saatlik_uzun_gun = o.uzunGun;
     V.yuklemeler = (V.yuklemeler || []).concat([{ tarih: o.simdi, tesisat: Object.keys(Object.assign({}, ...[].concat(parcalar).map((P) => P.tesisatlar))).length, yeni_gun: yeniGun, yeni_tesisat: yeniTesisat }]).slice(-30);
     return V;
