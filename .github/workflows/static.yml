@@ -31,8 +31,10 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
+    # Toplayıcı başarısız olduysa yeni veri yoktur; boşuna yayınlama
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -43,6 +45,17 @@ jobs:
         with:
           # Upload entire repository
           path: '.'
+      # GitHub'ın yapıt listesi yüklemeden hemen sonra bazen boş dönüyor ("No artifacts named github-pages").
+      # İlk deneme başarısız olursa bekleyip aynı çalıştırmada tekrar dene. ("Re-run" kullanmayın: ikinci yapıt
+      # yüklenir ve "Multiple artifacts" hatası verir; gerekirse Actions'tan "Run workflow" ile yeni çalıştırma başlatın.)
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Bekle ve yeniden dene
+        if: ${{ steps.deployment.outcome == 'failure' }}
+        run: sleep 45
+      - name: Deploy to GitHub Pages (2. deneme)
+        id: deployment_retry
+        if: ${{ steps.deployment.outcome == 'failure' }}
         uses: actions/deploy-pages@v5

@@ -15,14 +15,22 @@ CIKTI = "data/ptf.json"
 SAAT_GUN = 14
 BASLANGIC = dt.date(2019, 1, 1)
 TZ = dt.timezone(dt.timedelta(hours=3))
+YARIN_SAATI = 14          # yarının PTF'si TR saatiyle ~13:00-14:00'te açıklanır; öncesinde yarını isteme
 
 
 def bilet():
     kul, par = os.environ.get("EPIAS_USER", ""), os.environ.get("EPIAS_PASS", "")
     if not kul or not par:
         sys.exit("EPIAS_USER / EPIAS_PASS Secrets tanımlı değil (Settings → Secrets and variables → Actions).")
-    r = requests.post(CAS, data={"username": kul, "password": par},
-                      headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/plain"}, timeout=30)
+    for deneme in range(3):                                   # giriş sunucusu ara sıra zaman aşımına düşüyor
+        try:
+            r = requests.post(CAS, data={"username": kul, "password": par},
+                              headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/plain"}, timeout=30)
+            break
+        except requests.RequestException as e:
+            if deneme == 2:
+                sys.exit(f"EPİAŞ giriş sunucusuna ulaşılamadı: {type(e).__name__}")
+            time.sleep(30 * (deneme + 1))
     if r.status_code not in (200, 201) or "TGT" not in r.text:
         sys.exit(f"EPİAŞ girişi reddedildi (HTTP {r.status_code}). Kullanıcı adı/parola ya da hesap izinlerini kontrol edin.")
     t = r.text.strip()
@@ -32,15 +40,26 @@ def bilet():
 def fiyatlar(tgt, bas, bit):
     """bas..bit (dahil) arası saatlik PTF: {'YYYY-MM-DD': {saat: fiyat}}"""
     govde = {"startDate": f"{bas.isoformat()}T00:00:00+03:00", "endDate": f"{bit.isoformat()}T00:00:00+03:00"}
+    durum = "-"
     for deneme in range(4):
-        r = requests.post(API, json=govde, headers={"TGT": tgt, "Content-Type": "application/json", "Accept": "application/json"}, timeout=60)
+        try:
+            r = requests.post(API, json=govde, headers={"TGT": tgt, "Content-Type": "application/json", "Accept": "application/json"}, timeout=90)
+        except requests.RequestException as e:          # zaman aşımı/bağlantı hatası: bekleyip yeniden dene
+            durum = type(e).__name__
+            time.sleep(10 * (deneme + 1))
+            continue
         if r.status_code == 200:
             break
+        durum = f"HTTP {r.status_code}"
         if r.status_code in (401, 403):
             sys.exit(f"EPİAŞ API yetki hatası (HTTP {r.status_code}); hesapta Şeffaflık API erişimi açık mı?")
+        if r.status_code == 400:                         # istek biçimi/tarih aralığı kabul edilmedi: tekrar denemek boşuna
+            break
         time.sleep((20 if r.status_code == 429 else 3) * (deneme + 1))   # 429 = istek sınırı: uzun bekle
     else:
-        raise RuntimeError(f"EPİAŞ API yanıt vermedi (HTTP {r.status_code})")
+        raise RuntimeError(f"EPİAŞ API yanıt vermedi ({durum})")
+    if durum.startswith("HTTP 400"):
+        raise RuntimeError("EPİAŞ API isteği reddetti (HTTP 400)")
     cikti = {}
     for it in (r.json().get("items") or []):
         fiyat = it.get("price", it.get("mcp"))
@@ -58,8 +77,11 @@ def main():
             veri.update(json.load(open(CIKTI, encoding="utf-8")))
         except Exception:
             pass
-    bugun = dt.datetime.now(TZ).date()
-    bit = bugun + dt.timedelta(days=1)                      # yarının fiyatı ~13:00-14:00'te açıklanır
+    simdi = dt.datetime.now(TZ)
+    bugun = simdi.date()
+    # Yarının fiyatı ~13:00-14:00'te açıklanır. Açıklanmadan yarını içeren pencere istenirse API 400/zaman aşımı
+    # veriyor ve penceredeki tüm günler kayboluyordu (GitHub zamanlayıcısı gecikip çalışma gece yarısını geçince).
+    bit = bugun + dt.timedelta(days=1) if simdi.hour >= YARIN_SAATI else bugun
     bas = BASLANGIC
     yeni_esik = BASLANGIC                                   # bu günden sonrası her çalıştırmada yenilenir
     if veri["gunluk"]:
@@ -80,6 +102,11 @@ def main():
         except Exception as e:
             print("uyarı:", e)
             gelen = {}
+            if pencere_bit > bugun and gun <= bugun:            # yarın henüz yoksa pencereyi bugüne kısaltıp yeniden dene
+                try:
+                    gelen = fiyatlar(tgt, gun, bugun)
+                except Exception as e2:
+                    print("uyarı (yarınsız deneme):", e2)
         for g, saatler in gelen.items():
             if len(saatler) >= 20:                           # eksik/kısmi günleri yazma
                 veri["gunluk"][g] = round(sum(saatler.values()) / len(saatler), 2)
@@ -96,7 +123,7 @@ def main():
     with open(CIKTI, "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False, separators=(",", ":"))
     print(f"PTF güncellendi: {sayac} gün işlendi, toplam {len(veri['gunluk'])} gün, son gün {max(veri['gunluk']) if veri['gunluk'] else '-'}")
-    if not sayac:
+    if not sayac and (not veri["gunluk"] or max(veri["gunluk"]) < bugun.isoformat()):
         sys.exit("Hiç gün alınamadı (API biçimi ya da erişim sorunu olabilir).")
 
 
