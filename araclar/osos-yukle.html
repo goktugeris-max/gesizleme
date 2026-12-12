@@ -71,6 +71,12 @@
     <label for="etiketler">Panel etiketleri (isteğe bağlı)</label>
     <textarea id="etiketler" rows="4" placeholder="her satıra: tesisat no;panelde görünecek ad;ISO tesisi (AASSM, Buz ya da Buca)" style="font-family:inherit"></textarea>
     <small>ISO 50001 sekmesindeki <b>Saatlik tüketim</b> görünümü tesisatları bu adla ve tesisle gösterir. Önizleme tablosundan tek tek de yazılabilir. Etiket ve tesis seçimi şifreli dosyada saklanır, depoya yazılmaz. Yeni dosya seçmeden yalnız etiketleri değiştirmek için parolayı yazmanız yeterli; önizleme yayındaki tesisatları gösterir.</small>
+    <h3>Aylık geçmiş ve 2025 referansı <small>(isteğe bağlı)</small></h3>
+    <label for="frm">FRM.06.03 Enerji Görünümü formu (yıllara göre aylık elektrik ve doğalgaz)</label>
+    <input id="frm" type="file" accept=".xlsx,.xls" />
+    <label for="enrc">EnRÇ 2025 elektrik dosyası (2023–2025 aylık kWh, CDD, regresyon)</label>
+    <input id="enrc" type="file" accept=".xlsx,.xls" />
+    <small>Saatlik tüketim görünümünde aylık geçmiş, 2025 referansına göre sapma ve doğalgaz bu dosyalardan gelir. Formdaki kısa sayaç kodları yayındaki tesisatların numara sonlarıyla, AASSM ve Buz satırları ISO tesisi seçimiyle eşlenir; bu yüzden önce tesisatların ARİL verisi ve ISO tesisi yayında olmalı. İki dosyayı birlikte seçin: seçilen dosyalar yayındaki aylık geçmişin yerine geçer. Değerler şifreli dosyada saklanır, depoya yazılmaz.</small>
   </div>
 
   <div class="kart">
@@ -87,12 +93,13 @@
     <button id="indir" class="ikincil" disabled>Dosyayı indir (GitHub için, yedek)</button>
     <div id="sonuc"></div>
   </div>
-  <p><small>Şifreli dosyada tesisat numarası, ARİL'deki ünvan, ilçe, grup, çarpan, sözleşme gücü ve kWh değerleri bulunur; açık adres, sayaç seri numarası, akım/gerilim/cos φ ve reaktif değerler <b>alınmaz</b>. Dosya şifrelenmeden önce sıkıştırılır. Okuma kodu <code>osos-oku.js</code>, sınamaları <code>node scripts/osos_oku_test.js</code>.</small></p>
+  <p><small>Şifreli dosyada tesisat numarası, ARİL'deki ünvan, ilçe, grup, çarpan, sözleşme gücü ve kWh değerleri bulunur; açık adres, sayaç seri numarası, akım/gerilim/cos φ ve reaktif değerler <b>alınmaz</b>. Aylık geçmiş seçildiyse FRM.06.03 ve EnRÇ dosyalarındaki aylık kWh ve sm³ değerleri, sayaç kodları, CDD ve regresyon katsayıları da şifreli dosyaya girer. Dosya şifrelenmeden önce sıkıştırılır. Okuma kodu <code>osos-oku.js</code>, sınamaları <code>node scripts/osos_oku_test.js</code>.</small></p>
 </main>
 <script src="../supabase-ayar.js"></script>
 <script src="../veridb.js"></script>
 <script src="../sifreli-veri.js"></script>
 <script src="../osos-oku.js"></script>
+<script src="../osos-gecmis.js"></script>
 <script>
 (function () {
   const PBKDF2_TUR = 600000, SINIR = 2900000;   // Supabase sifreli_veri.icerik en çok 3.000.000 karakter
@@ -124,6 +131,23 @@
     });
   }
   let DOSYA = [], ABONE = null, YAYIN = null, YAYIN_DURUM = 'okunmadı', SONUC = null;
+  let FORM = null, ENRC = null, GECMIS_HATA = '';   // aylık geçmiş dosyalarının okuması (osos-gecmis.js)
+  async function gecmisOku() {
+    FORM = null; ENRC = null; GECMIS_HATA = '';
+    try { if ($('frm').files[0]) FORM = OsosGecmis.formOku(await matrisler($('frm').files[0])); } catch (e) { GECMIS_HATA += 'Form okunamadı: ' + e.message + ' '; }
+    try { if ($('enrc').files[0]) ENRC = OsosGecmis.enrcOku(await matrisler($('enrc').files[0])); } catch (e) { GECMIS_HATA += 'EnRÇ dosyası okunamadı: ' + e.message; }
+    await hesapla();
+  }
+  function gecmisOnizleme(G) {
+    if (!G) return GECMIS_HATA ? `<p class="hata">${esc(GECMIS_HATA)}</p>` : '';
+    const O = OsosGecmis, yillar = O.yillar(G), gaz = Object.entries(G.gaz).flatMap(([t, D]) => Object.values(D).map((X) => ({ t, X })));
+    const tur = { regresyon: 'regresyon', ayni_ay: '2025 aynı ay', yok: '2025 verisi yok' };
+    return `<h3>Aylık geçmiş <small>(${Object.keys(G.seriler).length} elektrik serisi, ${gaz.length} doğalgaz sayacı${G.kaynak.form ? ', form' : ''}${G.kaynak.enrc ? ', EnRÇ' : ''}; sapma eşiği %${Math.round(G.esik * 100)})</small></h3>
+      <table><tr><th>Seri</th><th>Tesis</th>${yillar.map((y) => `<th>${y} (kWh)</th>`).join('')}<th>Referans</th></tr>
+      ${Object.entries(G.seriler).map(([no, X]) => `<tr><td>${esc(X.ad || no)}</td><td>${TESIS_AD[X.tesis] || esc(X.tesis)}</td>${yillar.map((y) => `<td>${tr0(O.toplam(X.yillar[y]))}${X.kaynak[y] === 'form' ? '*' : ''}</td>`).join('')}<td>${tur[X.ref.tur] || '—'}</td></tr>`).join('')}</table>
+      ${gaz.length ? `<p><small>Doğalgaz: ${gaz.map(({ t, X }) => `${esc(X.ad)} (${TESIS_AD[t] || esc(t)})`).join(', ')}. * formdan gelen yıl.</small></p>` : ''}
+      ${G.uyarilar.length ? `<ul class="uyarilar">${G.uyarilar.slice(0, 20).map((u) => `<li>${esc(u)}</li>`).join('')}</ul>` : ''}${GECMIS_HATA ? `<p class="hata">${esc(GECMIS_HATA)}</p>` : ''}`;
+  }
   const UZUN = {};   // kullanıcının bu oturumda "uzun saatlik" seçimi: { tesisat: true|false }
   const ETIKET = {};   // önizleme tablosundan yazılan etiketler: { tesisat: { ad?, tesis? } } (yapıştırılan listenin üstüne yazar)
   const TESIS_AD = { aassm: 'AASSM', buz: 'Buz Sporları', buca: 'Buca SYK' };
@@ -227,19 +251,22 @@
     }
     const etiket = etiketler();
     SONUC = O.birlestir(YAYIN, parcalar, { meta: ABONE, uzun, etiket });
+    const GECMIS = FORM || ENRC ? OsosGecmis.hazirla(FORM, ENRC, SONUC.tesisatlar, SONUC.olusturma) : null;
+    if (GECMIS) SONUC.aylik_gecmis = GECMIS;
     if (yalnizEtiket) {   // değişiklik yoksa yeniden yayın gereksiz; yükleme kaydına dosyasız güncelleme yazılmaz
       SONUC.yuklemeler = (YAYIN.yuklemeler || []).slice();
-      const iz = (V) => JSON.stringify(Object.entries(V.tesisatlar).map(([no, T]) => [no, T.etiket || '', T.iso_tesis || '', !!T.saatlik_uzun]));
+      const iz = (V) => JSON.stringify([Object.entries(V.tesisatlar).map(([no, T]) => [no, T.etiket || '', T.iso_tesis || '', !!T.saatlik_uzun]), V.aylik_gecmis ? V.aylik_gecmis.olusturma : null]);
       if (iz(SONUC) === iz(YAYIN)) SONUC.degisiklikYok = true;
     }
     const kaldirilan = [...yeni].filter((no) => uzun[no] === false && YAYIN && YAYIN.tesisatlar && YAYIN.tesisatlar[no] && YAYIN.tesisatlar[no].saatlik_uzun);
     if (kaldirilan.length) uyarilar.push(`${kaldirilan.join(', ')}: uzun saatlik işareti kaldırıldı; yayına alınınca ${O.SAATLIK_GUN} günden eski saatlik değerler silinir (günlük toplamlar kalır).`);
     const satir = O.ozet(SONUC).filter((x) => yeni.has(x.no));
     const boy = JSON.stringify(SONUC).length;
-    $('onizleme').innerHTML = `<h3>Önizleme <small>(${satir.length} tesisat ${yalnizEtiket ? 'yayında, dosya seçilmedi: yalnız işaret ve etiketler değişir' : 'bu dosyalarda'}; ${esc(YAYIN_DURUM)})</small></h3>
+    $('onizleme').innerHTML = `<h3>Önizleme <small>(${satir.length} tesisat ${yalnizEtiket ? `yayında, ARİL dosyası seçilmedi: yalnız işaret, etiket${GECMIS ? ' ve aylık geçmiş' : 'ler'} değişir` : 'bu dosyalarda'}; ${esc(YAYIN_DURUM)})</small></h3>
       <table><tr><th>Tesisat</th><th>Ünvan / grup</th><th>Dönem</th><th>Gün</th><th>Son 30 gün çekiş (kWh)</th><th>Veriş (kWh)</th><th>Boş saat</th><th>Panel adı</th><th>ISO tesisi</th><th title="İşaretli tesisatlarda saatlik değerler ${O.UZUN_GUN} gün tutulur">Uzun saatlik <small>(<a href="#" id="uzunHepsi">tümü</a>)</small></th></tr>
       ${satir.slice(0, 200).map((x) => `<tr><td>${esc(x.no)}</td><td>${esc((x.ad || '').slice(0, 28))}${x.grup ? ' · ' + esc(x.grup) : ''}</td><td>${esc(x.ilk || '—')} – ${esc(x.son || '—')}</td><td>${x.gunSayisi}</td><td>${tr0(x.son30)}</td><td>${x.son30Veris == null ? '—' : tr0(x.son30Veris)}</td><td>${x.eksikSaat || ''}</td><td><input type="text" class="etiketKutu" data-no="${esc(x.no)}" value="${esc(x.etiket)}" maxlength="60" style="min-width:140px;padding:5px" /></td><td><select class="tesisKutu" data-no="${esc(x.no)}" style="padding:5px"><option value="">—</option>${O.ISO_TESIS.map((t) => `<option value="${t}" ${x.isoTesis === t ? 'selected' : ''}>${TESIS_AD[t]}</option>`).join('')}</select></td><td><label><input type="checkbox" class="uzunKutu" data-no="${esc(x.no)}"${x.saatlikUzun ? ' checked' : ''} /> ${x.saatlikGun} gün</label></td></tr>`).join('')}</table>
       ${uyarilar.length ? `<ul class="uyarilar">${uyarilar.slice(0, 30).map((u) => `<li>${esc(u)}</li>`).join('')}${uyarilar.length > 30 ? `<li>… ve ${uyarilar.length - 30} uyarı daha</li>` : ''}</ul>` : ''}
+      ${gecmisOnizleme(GECMIS)}
       <p><small>Toplam ${Object.keys(SONUC.tesisatlar).length} tesisat; sıkıştırma öncesi ${(boy / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB.</small></p>`;
     document.querySelectorAll('.uzunKutu').forEach((k) => { k.onchange = () => { UZUN[k.dataset.no] = k.checked; hesapla(); }; });
     document.querySelectorAll('.etiketKutu').forEach((k) => { k.onchange = () => { ETIKET[k.dataset.no] = Object.assign({}, ETIKET[k.dataset.no], { ad: k.value }); hesapla(); }; });
@@ -275,7 +302,7 @@
   function durum() {
     const temel = [];
     if (!SONUC) temel.push('okunabilen dosya yok');
-    else if (SONUC.degisiklikYok) temel.push('dosya seçilmedi ve işaret ya da etiket değişmedi');
+    else if (SONUC.degisiklikYok) temel.push('dosya seçilmedi ve işaret, etiket ya da aylık geçmiş değişmedi');
     if ($('parola').value.length < 12) temel.push('parola yazılmadı (en az 12 karakter)');
     else if (!parolaOk) temel.push(YAYIN_DURUM.startsWith('Parola') || YAYIN_DURUM.startsWith('Yayındaki') ? YAYIN_DURUM.replace(/\.$/, '').toLocaleLowerCase('tr-TR') : 'parola doğrulanmadı');
     const yayin = temel.slice();
@@ -319,6 +346,7 @@
   };
 
   $('dosyalar').onchange = dosyalariOku; $('abone').onchange = dosyalariOku;
+  $('frm').onchange = gecmisOku; $('enrc').onchange = gecmisOku;
   $('etiketler').oninput = () => { clearTimeout(window.__eT); window.__eT = setTimeout(hesapla, 500); };
   const parolaDegisti = () => { durum(); clearTimeout(window.__pT); window.__pT = setTimeout(async () => { await parolaSina(); await hesapla(); }, 700); };
   $('parola').oninput = parolaDegisti; $('parola2').oninput = parolaDegisti;
