@@ -444,7 +444,7 @@
         <button onclick="Enys.ygg()" title="Yönetimin gözden geçirmesi hazırlık özeti (tüm tesisler)" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">YGG özeti</button>
       </div>
       <h2 id="isoBaslik" class="text-lg font-bold text-white"></h2>
-      <nav id="isoAlt" class="flex gap-1 overflow-x-auto border-b border-slate-800 pb-1"></nav>
+      <nav id="isoAlt" class="relative flex flex-wrap gap-1 border-b border-slate-800 pb-1"></nav>
       <div id="isoP-ozet" class="space-y-4"><section id="isoKartlar" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></section><section id="isoOzetGrafik" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoOzetSapma"></section><section id="isoOzetSerit" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section></div>
       <div id="isoP-ref" class="hidden space-y-4"><section id="isoRefOzet"></section><div id="isoBolumChips" class="flex flex-wrap gap-1"></div><section id="isoSeriler" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoEk" class="space-y-4"></section><div id="isoNotlar"></div></div>
       <div id="isoP-baz" class="hidden"><section id="isoBaz"></section></div>
@@ -478,6 +478,9 @@
 
   function altNavCiz() {
     document.getElementById('isoAlt').innerHTML = ALT.map(([k, ad]) => `<button onclick="Iso.alt('${k}')" data-iso-alt="${k}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${k === altSekme ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}">${ad}</button>`).join('');
+    // telefonda başlıklar tek satırda yana kayar: seçili başlık görünür alana getirilir (geniş ekranda iki satıra sarılır, kaydırma yok)
+    const nav = document.getElementById('isoAlt'), b = nav.querySelector(`[data-iso-alt="${altSekme}"]`);
+    if (b && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
   }
 
   // Özet sekmesindeki kısa durum kartları: tıklayınca ilgili sekmeye geçer

@@ -115,12 +115,83 @@
 
   function aylik(gunluk) { const A = {}; for (const [g, x] of Object.entries(gunluk || {})) A[g.slice(0, 7)] = (A[g.slice(0, 7)] || 0) + (x || 0); return A; }
 
-  const hesap = { tatilMi, isGunu, toplamTesisat, yukGostergesi, ols, modelSec, aylik, TABAN, KONUM };
+  const tr = (n, d) => (n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }));
+  function denklem(m) {
+    if (m.model === 'ortalama') return `E = ${tr(m.b[0])}`;
+    const terim = (ad, b) => `${b < 0 ? '−' : '+'} ${tr(Math.abs(b), Math.abs(b) < 100 ? 1 : 0)}·${ad === 'İş' ? 'İş günü' : ad}`;
+    return `E = ${tr(m.b[0])} ${m.degisken.map((a, j) => terim(a, m.b[j + 1])).join(' ')}`;
+  }
+
+  // ---------- Excel çıktısı (saf; tablo satırları üretir, dosyayı tarayıcı yazar) ----------
+  const GUN_AD = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const gunTuru = (g) => (isGunu(g) ? 'iş günü' : tatilMi(g) ? 'resmî tatil' : 'hafta sonu');
+  const DEGISKEN = ['CDD', 'HDD', 'İş', 'Sezon', 'CDD × sezon', 'CDD × sezon dışı'];
+  const MODEL_AD = { regresyon: 'regresyon', sezon: 'sezon değişkenli regresyon', ortalama: 'günlük ortalama', yetersiz: 'kurulmadı (veri az)' };
+  const yuv = (x, d) => (x == null || !isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d);
+  // bir günün model değişkeni değeri (modelSec ile aynı tanım)
+  function degiskenDegeri(ad, g, t, m) {
+    const cdd = t == null ? null : Math.max(t - TABAN.cdd, 0), s = m && m.sezonBas && g >= m.sezonBas ? 1 : 0;
+    if (ad === 'CDD') return cdd;
+    if (ad === 'HDD') return t == null ? null : Math.max(TABAN.hdd - t, 0);
+    if (ad === 'İş') return isGunu(g) ? 1 : 0;
+    if (ad === 'Sezon') return s;
+    if (ad === 'CDD × sezon') return cdd == null ? null : cdd * s;
+    if (ad === 'CDD × sezon dışı') return cdd == null ? null : cdd * (1 - s);
+    return null;
+  }
+  // girdi: { tesis, secim, secenekler: [{ ad, T, m }], hava: { gün: °C }, olusturma: 'YYYY-AA-GG' }; secim seceneklerden birinin adı
+  // çıktı: [{ ad: sayfa adı, satirlar: [[...], ...] }]; tesisat numarası yazılmaz, yalnız panel etiketi
+  function excelTablolari(o) {
+    const hava = o.hava || {}, sec = o.secenekler.find((x) => x.ad === o.secim) || o.secenekler[0];
+    const ozetBaslik = ['Seçenek', 'İlk gün', 'Son gün', 'Modeldeki gün', 'Model türü', 'Güven', 'Denklem (kWh/gün)', 'R²', 'Ayarlı R²', 'CV(RMSE) %', 'Sezon başlangıcı', 'Sabit', 'Sabit t',
+      ...DEGISKEN.flatMap((a) => [a === 'İş' ? 'İş günü' : a, (a === 'İş' ? 'İş günü' : a) + ' t'])];
+    const ozet = [ozetBaslik, ...o.secenekler.map(({ ad, T, m }) => {
+      const gs = Object.keys(T.gunluk || {}).sort();
+      if (!m || m.model === 'yetersiz') return [ad, gs[0] || null, gs[gs.length - 1] || null, m ? m.n : 0, MODEL_AD.yetersiz];
+      const kat = DEGISKEN.flatMap((a) => { const j = m.degisken.indexOf(a); return j < 0 ? [null, null] : [yuv(m.b[j + 1], 3), yuv(m.t[j + 1], 2)]; });
+      return [ad, m.gunler[0], m.gunler[m.gunler.length - 1], m.n, MODEL_AD[m.model], m.guven, denklem(m), yuv(m.r2, 4), m.model === 'ortalama' ? null : yuv(m.r2Ayarli, 4),
+        m.cv == null ? null : yuv(m.cv * 100, 1), m.sezonBas || null, yuv(m.b[0], 3), yuv(m.t[0], 2), ...kat];
+    })];
+    const m = sec.m && sec.m.tahmin ? sec.m : null, tahmin = {};
+    if (m) m.gunler.forEach((g, i) => { tahmin[g] = m.tahmin[i]; });
+    const degiskenler = m ? m.degisken : [];
+    const gunluk = [['Tarih', 'Gün', 'Gün türü', 'Ortalama sıcaklık °C', `CDD (taban ${TABAN.cdd} °C)`, `HDD (taban ${TABAN.hdd} °C)`, 'İş günü (1/0)',
+      ...degiskenler.filter((a) => !['CDD', 'HDD', 'İş'].includes(a)), 'Gerçekleşen kWh', 'Model kWh', 'Fark kWh (gerçek − model)', 'Fark %']];
+    for (const g of Object.keys(sec.T.gunluk || {}).sort()) {
+      const t = hava[g], y = sec.T.gunluk[g], e = tahmin[g];
+      gunluk.push([g, GUN_AD[haftaGunu(g)], gunTuru(g), yuv(t, 1), yuv(degiskenDegeri('CDD', g, t), 2), yuv(degiskenDegeri('HDD', g, t), 2), isGunu(g) ? 1 : 0,
+        ...degiskenler.filter((a) => !['CDD', 'HDD', 'İş'].includes(a)).map((a) => yuv(degiskenDegeri(a, g, t, m), 2)),
+        yuv(y, 1), e == null ? null : yuv(e, 1), e == null ? null : yuv(y - e, 1), e == null || !e ? null : yuv((y - e) / e * 100, 1)]);
+    }
+    const saatlik = [['Tarih', 'Saat', 'Gün', 'Gün türü', 'kWh']];
+    for (const g of Object.keys(sec.T.saatlik || {}).sort()) sec.T.saatlik[g].forEach((x, h) => saatlik.push([g, `${String(h).padStart(2, '0')}:00`, GUN_AD[haftaGunu(g)], gunTuru(g), yuv(x, 3)]));
+    const y = yukGostergesi(sec.T), yukT = [['Gösterge', 'Değer', 'Birim']];
+    if (y) {
+      yukT.push(['Saatlik veri dönemi', `${y.ilk} – ${y.son}`, `${y.gun} gün`], ['Ortalama güç', yuv(y.ortalamaKw, 2), 'kW'], ['Gece tabanı (01:00–05:00)', yuv(y.geceKw, 2), 'kW'],
+        ['Gece tabanının ortalamaya oranı', yuv(y.tabanOrani, 3), 'oran'], ['En yüksek saatlik tüketim', yuv(y.enYuksekKw, 2), 'kW'],
+        ['En yüksek saat', y.enYuksekZaman ? `${y.enYuksekZaman.gun} ${String(y.enYuksekZaman.saat).padStart(2, '0')}:00` : null, ''], ['Yük faktörü', yuv(y.yukFaktoru, 3), 'oran'],
+        ['İş günü ortalama tüketimi', yuv(y.isGunuKwh, 1), 'kWh/gün'], ['Hafta sonu / tatil ortalama tüketimi', yuv(y.tatilKwh, 1), 'kWh/gün'], ['Tatil / iş günü oranı', yuv(y.tatilOrani, 3), 'oran'],
+        ['İş günü tepe saati', y.tepeSaat == null ? null : `${String(y.tepeSaat).padStart(2, '0')}:00`, ''], ['Sıfır okunan saat', y.sifirSaat, 'adet'],
+        [], ['Saat', 'İş günü ortalaması kWh', 'Hafta sonu / tatil ortalaması kWh'],
+        ...Array.from({ length: 24 }, (_, h) => [`${String(h).padStart(2, '0')}:00`, y.profilIs ? yuv(y.profilIs[h], 2) : null, y.profilTatil ? yuv(y.profilTatil[h], 2) : null]));
+    } else yukT.push(['Saatlik veri yok', null, '']);
+    const aciklama = [['OSOS saatlik tüketim ve EnPG ön modeli'], [],
+      ['Tesis', o.tesis], ['Ayrıntılı sayfalardaki seçenek', sec.ad], ['Oluşturma tarihi', o.olusturma || null], [],
+      ['Veri', 'GDZ ARİL saatlik tüketim (OSOS, şebekeden çekiş). Çatı GES\'inin tesiste tüketilen kısmı görünmez. Bilgi amaçlıdır, tahakkuka esas değildir.'],
+      ['Hava', 'Open-Meteo arşivi (CC BY 4.0), İzmir günlük ortalama sıcaklık.'],
+      ['Model', `Günlük kWh için en küçük kareler. Adaylar CDD (taban ${TABAN.cdd} °C), HDD (taban ${TABAN.hdd} °C) ve iş günü; gerekirse sezon değişkeni. Tüm katsayıların |t| > ${ESIK.t} olması gerekir.`],
+      ['Güven', `İyi: ayarlı R² ≥ ${ESIK.iyiR2} ve CV(RMSE) < %${ESIK.iyiCv * 100}; biri sağlanıyorsa orta.`],
+      ['Sınır', 'Ön modeldir: aynı dönemin verisiyle kurulur, gerçek ile model farkı burada sapma değildir. Resmî enerji referans çizgisi (EnRÇ) ve referans dönemi ayrıca belirlenmelidir.'],
+      [], ['Sayfalar', 'Model özeti: tüm seçeneklerin modeli. Günlük veri, Saatlik veri ve Yük göstergeleri: yalnız yukarıdaki seçenek.']];
+    return [{ ad: 'Açıklama', satirlar: aciklama }, { ad: 'Model özeti', satirlar: ozet }, { ad: 'Günlük veri', satirlar: gunluk },
+      { ad: 'Yük göstergeleri', satirlar: yukT }, { ad: 'Saatlik veri', satirlar: saatlik }];
+  }
+
+  const hesap = { tatilMi, isGunu, toplamTesisat, yukGostergesi, ols, modelSec, aylik, excelTablolari, TABAN, KONUM };
   if (typeof document === 'undefined') return hesap;
 
   // ---------- tarayıcı: veri ----------
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const tr = (n, d) => (n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }));
   const yuzde = (n) => (n == null || !isFinite(n) ? '—' : '%' + tr(n * 100, 0));
   const tarih = (g) => (g ? `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]} ${g.slice(0, 4)}` : '—');
   const parola = () => { try { return sessionStorage.getItem('elp'); } catch (e) { return null; } };
@@ -152,21 +223,52 @@
     return S;
   }
 
+  // dış betik (cdnjs) bir kez yüklenir
+  const betikler = {};
+  function betik(src) {
+    if (!betikler[src]) betikler[src] = new Promise((ok, hata) => {
+      const s = document.createElement('script'); s.src = src; s.onload = ok;
+      s.onerror = () => { delete betikler[src]; hata(new Error('betik yüklenemedi: ' + src)); }; document.head.appendChild(s);
+    });
+    return betikler[src];
+  }
+  const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+  // Yakınlaştırma: chartjs-plugin-zoom (kendini Chart'a kaydeder; ayarı olmayan grafikleri etkilemez) ve dokunmatik için hammer.js.
+  // Yüklenemezse grafikler yakınlaştırmasız çalışır.
+  let zoomVar = false;
+  function zoomYukle() {
+    if (zoomVar || (window.Chart && Chart.registry.plugins.get('zoom'))) return Promise.resolve((zoomVar = true));
+    return betik(CDN + 'hammer.js/2.0.8/hammer.min.js').catch(() => null)
+      .then(() => betik(CDN + 'chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js'))
+      .then(() => (zoomVar = !!(window.Chart && Chart.registry.plugins.get('zoom'))), () => false);
+  }
+  // en az kaç x birimi görünür kalsın (gün grafiğinde gün, saatlik grafikte saat)
+  function zoomAyar(enAz) {
+    if (!zoomVar) return {};
+    const R = renk();
+    return { zoom: { limits: { x: { min: 'original', max: 'original', minRange: enAz } },
+      pan: { enabled: !!window.Hammer, mode: 'x', modifierKey: 'shift' },
+      zoom: { mode: 'x', drag: { enabled: true, backgroundColor: 'rgba(148,163,184,.18)', borderColor: R.cizgi, borderWidth: 1 },
+        pinch: { enabled: !!window.Hammer }, wheel: { enabled: true, modifierKey: 'ctrl' } } } };
+  }
+  function zoomDugmeleri() {
+    document.querySelectorAll('[data-osos-sifirla]').forEach((b) => {
+      b.classList.toggle('hidden', !zoomVar);
+      b.onclick = () => { const g = grafik[b.dataset.ososSifirla]; if (g && g.resetZoom) g.resetZoom(); };
+    });
+    const ip = document.getElementById('ososZoomIpucu'); if (ip) ip.classList.toggle('hidden', !zoomVar);
+  }
+
   // ---------- görünüm ----------
   const TESIS_AD = { aassm: 'AASSM', buz: 'Buz Sporları', buca: 'Buca SYK' };
   const guvenRenk = { iyi: '#1f9d6b', orta: '#d9962b', 'zayıf': '#d64545', 'ortalama yeterli': '#1f9d6b', 'model yok': '#94a3b8', yetersiz: '#94a3b8' };
   const kart = (b, d, alt) => `<div class="glass-card p-4"><div class="text-[11px] text-slate-400">${b}</div><div class="text-2xl font-bold mt-1 text-white">${d}</div><div class="text-[11px] text-slate-500 mt-1">${alt}</div></div>`;
   const bos = (m) => `<div class="glass-card rounded-lg p-6 text-sm text-slate-300 space-y-2">${m}</div>`;
 
-  function denklem(m) {
-    if (m.model === 'ortalama') return `E = ${tr(m.b[0])}`;
-    const terim = (ad, b) => `${b < 0 ? '−' : '+'} ${tr(Math.abs(b), Math.abs(b) < 100 ? 1 : 0)}·${ad === 'İş' ? 'İş günü' : ad}`;
-    return `E = ${tr(m.b[0])} ${m.degisken.map((a, j) => terim(a, m.b[j + 1])).join(' ')}`;
-  }
-
   async function panel(tesis, el) {
     Object.values(grafik).forEach((g) => g && g.destroy()); Object.keys(grafik).forEach((k) => delete grafik[k]);
     if (st.tesis !== tesis) st = { tesis, secim: null, hafta: 0 };
+    const zoomSoz = zoomYukle();
     if (durum !== 'hazir') { el.innerHTML = '<div class="text-sm text-slate-400 p-4">OSOS verisi açılıyor…</div>'; await veriYukle(); }
     if (st.tesis !== tesis) return;   // bu arada başka tesis seçildi
     if (durum === 'parola') { el.innerHTML = bos('Bu görünüm ISO parolasıyla açılır. ISO 50001 sekmesine parolayla girin.'); return; }
@@ -186,6 +288,8 @@
     const T = sec.no === 'toplam' ? toplamTesisat(liste.map((x) => x.T)) : sec.T;
     const gunler = Object.keys(T.gunluk || {}).sort();
     const yuk = yukGostergesi(T);
+    await Promise.race([zoomSoz, new Promise((ok) => setTimeout(ok, 4000))]);   // yavaş bağlantıda grafikleri bekletme
+    if (st.tesis !== tesis || st.secim !== sec.no) return;
 
     el.innerHTML = `<div class="space-y-4">
       <p class="text-xs text-slate-400">GDZ ARİL saatlik tüketim verisi (OSOS, şebekeden çekiş). Çatı GES'inin tesiste tüketilen kısmı bu sayaçlarda görünmez. Değerler bilgi amaçlıdır, tahakkuka esas değildir.</p>
@@ -196,12 +300,13 @@
         ${kart('En yüksek saat', yuk ? `${tr(yuk.enYuksekKw, 1)} <span class="text-sm font-medium text-slate-400">kW</span>` : '—', yuk && yuk.enYuksekZaman ? `${tarih(yuk.enYuksekZaman.gun)} ${String(yuk.enYuksekZaman.saat).padStart(2, '0')}:00; yük faktörü ${tr(yuk.yukFaktoru, 2)}` : '')}
         ${kart('Hafta sonu ve tatil', yuk && yuk.tatilOrani != null ? yuzde(yuk.tatilOrani) : '—', yuk ? `İş gününe göre günlük tüketim (${tr(yuk.tatilKwh)} / ${tr(yuk.isGunuKwh)} kWh)` : '')}
       </section>
-      <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Günlük tüketim ve EnPG ön modeli</h3><span id="ososModelOzet" class="text-[11px] text-slate-400">Hava verisi alınıyor…</span></div>
+      <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Günlük tüketim ve EnPG ön modeli</h3><span class="flex flex-wrap items-center gap-2"><span id="ososModelOzet" class="text-[11px] text-slate-400">Hava verisi alınıyor…</span><button data-osos-sifirla="gun" class="px-2 py-0.5 rounded bg-slate-800 text-[11px] text-slate-300 hover:text-white hidden">Yakınlaştırmayı sıfırla</button><button id="ososExcel" class="px-2 py-0.5 rounded bg-slate-800 text-[11px] text-slate-300 hover:text-white">Excel olarak indir</button></span></div>
+        <p id="ososZoomIpucu" class="hidden text-[11px] text-slate-500 mb-1">Yakınlaştırmak için grafikte bir aralığı fareyle sürükleyin; telefonda iki parmakla açın. Ctrl ile tekerlek de yakınlaştırır, Shift ile sürüklemek kaydırır.</p>
         <div class="h-64"><canvas id="chOsosGun"></canvas></div>
         <div id="ososModel" class="mt-2 text-[11px] text-slate-400"></div></div>
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Ortalama günlük yük eğrisi</h3><span class="text-[11px] text-slate-400">${yuk ? `İş günü tepe saati ${String(yuk.tepeSaat).padStart(2, '0')}:00` : ''}</span></div><div class="h-56"><canvas id="chOsosProfil"></canvas></div></div>
-        <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Saatlik tüketim, 7 gün</h3><span class="flex items-center gap-1 text-[11px] text-slate-400"><button data-osos-hafta="1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">‹ önceki</button><span id="ososHafta"></span><button data-osos-hafta="-1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">sonraki ›</button></span></div><div class="h-56"><canvas id="chOsosHafta"></canvas></div></div>
+        <div class="glass-card rounded-lg p-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h3 class="text-sm font-semibold text-white">Saatlik tüketim, 7 gün</h3><span class="flex items-center gap-1 text-[11px] text-slate-400"><button data-osos-hafta="1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">‹ önceki</button><span id="ososHafta"></span><button data-osos-hafta="-1" class="px-2 py-0.5 rounded bg-slate-800 hover:text-white">sonraki ›</button><button data-osos-sifirla="hafta" class="hidden px-2 py-0.5 rounded bg-slate-800 hover:text-white">Sıfırla</button></span></div><div class="h-56"><canvas id="chOsosHafta"></canvas></div></div>
       </section>
       ${tabloAylik(liste)}
       ${gecmisHtml(tesis, liste, sec)}
@@ -214,17 +319,49 @@
 
     el.querySelectorAll('[data-osos-secim]').forEach((b) => { b.onclick = () => { st.secim = b.dataset.ososSecim; st.hafta = 0; panel(tesis, el); }; });
     el.querySelectorAll('[data-osos-hafta]').forEach((b) => { b.onclick = () => { st.hafta = Math.max(0, st.hafta + Number(b.dataset.ososHafta)); haftaCiz(T); }; });
+    const xb = document.getElementById('ososExcel');
+    if (xb) xb.onclick = () => excelIndir(tesis, secenek, sec, T, xb);
     profilCiz(yuk); haftaCiz(T);
-    gunlukCiz(T, null); gecmisCiz(); gazCiz(tesis);
+    gunlukCiz(T, null); gecmisCiz(); gazCiz(tesis); zoomDugmeleri();
     if (!gunler.length) return;
     try {
       HAVA = await havaGetir(gunler[0], gunler[gunler.length - 1]);
       if (st.tesis !== tesis || !document.body.contains(el)) return;
       const m = modelSec(T.gunluk, HAVA);
-      gunlukCiz(T, m); modelYaz(m);
+      gunlukCiz(T, m); modelYaz(m); zoomDugmeleri();
     } catch (e) {
       const o = document.getElementById('ososModelOzet'); if (o) o.textContent = 'Hava verisi alınamadı; model kurulamadı (' + e.message + ').';
     }
+  }
+
+  // Model özeti tüm seçenekler (tesis toplamı ve her tesisat) için kurulur; ayrıntılı sayfalar ekrandaki seçenek içindir.
+  async function excelIndir(tesis, secenek, sec, Tsec, dugme) {
+    const yazi = dugme.textContent; dugme.disabled = true; dugme.textContent = 'Hazırlanıyor…';
+    try {
+      if (!window.XLSX) await betik(CDN + 'xlsx/0.18.5/xlsx.full.min.js');
+      const liste = secenek.filter((x) => x.no !== 'toplam');
+      const sec2 = secenek.map((x) => ({ ad: x.ad, T: x.no === sec.no ? Tsec : x.no === 'toplam' ? toplamTesisat(liste.map((y) => y.T)) : x.T }));
+      const tum = sec2.flatMap((x) => Object.keys(x.T.gunluk || {})).sort();
+      let hava = {};
+      if (tum.length) { try { hava = await havaGetir(tum[0], tum[tum.length - 1]); } catch (e) { hava = HAVA || {}; } }
+      sec2.forEach((x) => { x.m = Object.keys(x.T.gunluk || {}).length ? modelSec(x.T.gunluk, hava) : null; });
+      const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+      const sayfalar = excelTablolari({ tesis: TESIS_AD[tesis] || tesis, secim: sec.ad, secenekler: sec2, hava, olusturma: bugun });
+      const wb = XLSX.utils.book_new();
+      for (const s of sayfalar) {
+        const ws = XLSX.utils.aoa_to_sheet(s.satirlar);
+        const gen = [];
+        s.satirlar.forEach((r) => r.forEach((v, j) => { gen[j] = Math.min(60, Math.max(gen[j] || 8, String(v == null ? '' : v).length + 2)); }));
+        ws['!cols'] = gen.map((w) => ({ wch: w }));
+        XLSX.utils.book_append_sheet(wb, ws, s.ad);
+      }
+      const ad = ['OSOS', 'EnPG', TESIS_AD[tesis] || tesis, sec.ad, bugun].join('_').replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü_-]+/g, '-');
+      XLSX.writeFile(wb, ad + '.xlsx');
+      dugme.textContent = yazi;
+    } catch (e) {
+      dugme.textContent = 'İndirilemedi, yeniden deneyin';
+      console.error(e);
+    } finally { dugme.disabled = false; }
   }
 
   function tabloAylik(liste) {
@@ -338,9 +475,6 @@
     x.beginPath(); x.moveTo(0, o); x.lineTo(o, 0); x.moveTo(-o / 2, o / 2); x.lineTo(o / 2, -o / 2); x.moveTo(o / 2, o * 1.5); x.lineTo(o * 1.5, o / 2); x.stroke();
     return (desenler[r] = x.createPattern(k, 'repeat') || r);
   }
-  const GUN_AD = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-  const gunTuru = (g) => (isGunu(g) ? 'iş günü' : tatilMi(g) ? 'resmî tatil' : 'hafta sonu');
-
   function gunlukCiz(T, m) {
     const c = document.getElementById('chOsosGun'); if (!c || !window.Chart) return;
     if (grafik.gun) grafik.gun.destroy();
@@ -355,7 +489,7 @@
             { text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana, lineWidth: 0, fontColor: R.yazi },
             { text: 'Hafta sonu / tatil', fillStyle: tarali(R.tatil), strokeStyle: R.tatil, lineWidth: 1, fontColor: R.yazi },
             ...(m && m.tahmin ? [{ text: 'Model', fillStyle: R.model, strokeStyle: R.model, lineWidth: 0, fontColor: R.yazi }] : [])] } },
-          tooltip: { callbacks: { title: (t) => { const g = gunler[t[0].dataIndex]; return `${tarih(g)}, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } } },
+          tooltip: { callbacks: { title: (t) => { const g = gunler[t[0].dataIndex]; return `${tarih(g)}, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${t.dataset.label}: ${tr(t.parsed.y)} kWh` } }, ...zoomAyar(3) },
         scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { beginAtZero: true, ticks: { callback: (v) => tr(v) } } } } });
   }
 
@@ -398,6 +532,7 @@
         if (!tatilGun[d]) return;
         const x0 = Math.max(A.left, x.getPixelForValue(d * 24) - (d ? 0.5 * (x.getPixelForValue(1) - x.getPixelForValue(0)) : 0));
         const x1 = Math.min(A.right, x.getPixelForValue(d * 24 + 23) + 0.5 * (x.getPixelForValue(1) - x.getPixelForValue(0)));
+        if (x1 <= x0) return;   // yakınlaştırınca görünür alanın dışında kalan gün
         ctx.fillStyle = R.tatilBant; ctx.fillRect(x0, A.top, x1 - x0, A.bottom - A.top);
         ctx.fillStyle = R.tatil; ctx.fillRect(x0, A.top, x1 - x0, 2);
         const yazi = tatilMi(g) ? 'Tatil' : GUN_AD[haftaGunu(g)];
@@ -411,8 +546,10 @@
         plugins: { legend: { display: true, position: 'bottom', onClick: () => {}, labels: { boxWidth: 12, boxHeight: 12, generateLabels: () => [
             { text: 'İş günü', fillStyle: R.ana, strokeStyle: R.ana, lineWidth: 0, fontColor: R.yazi },
             ...(tatilGun.some(Boolean) ? [{ text: 'Hafta sonu / tatil (gölgeli)', fillStyle: R.tatil, strokeStyle: R.tatil, lineWidth: 0, fontColor: R.yazi }] : [])] } },
-          tooltip: { callbacks: { title: (t) => { const i = t[0].dataIndex, g = secili[Math.floor(i / 24)]; return `${tarih(g)} ${String(i % 24).padStart(2, '0')}:00, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${tr(t.parsed.y, 1)} kWh` } } },
-        scales: { x: { ticks: { autoSkip: false, maxRotation: 0, callback: (v, i) => (i % 24 === 0 ? etiket[i] : '') } }, y: { beginAtZero: true } } } });
+          tooltip: { callbacks: { title: (t) => { const i = t[0].dataIndex, g = secili[Math.floor(i / 24)]; return `${tarih(g)} ${String(i % 24).padStart(2, '0')}:00, ${GUN_AD[haftaGunu(g)]} (${gunTuru(g)})`; }, label: (t) => `${tr(t.parsed.y, 1)} kWh` } }, ...zoomAyar(6) },
+        // yakınlaştıkça etiket sıklaşır: 2 günden azında 3 saatte, yarım günden azında her saat
+        scales: { x: { ticks: { autoSkip: false, maxRotation: 0, callback(v) { const ad = this.max - this.min, adim = ad <= 12 ? 1 : ad <= 48 ? 3 : 24;
+          return v % adim ? '' : v % 24 === 0 && adim === 24 ? etiket[v] : v % 24 === 0 ? etiket[v].split(' ').slice(0, 2).join(' ') : `${String(v % 24).padStart(2, '0')}:00`; } } }, y: { beginAtZero: true } } } });
   }
 
   return Object.assign(hesap, { panel, sifirla() { V = null; durum = 'bos'; yukleme = null; } });

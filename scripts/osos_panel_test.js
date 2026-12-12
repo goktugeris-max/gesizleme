@@ -70,4 +70,29 @@ dene('yük göstergeleri ve tesis toplamı', () => {
   assert.deepStrictEqual(P.aylik({ '2026-07-31': 1, '2026-08-01': 2, '2026-08-02': 3 }), { '2026-07': 1, '2026-08': 5 });
 });
 
+dene('Excel tabloları: model özeti, günlük ve saatlik veri, sezon değişkenleri', () => {
+  const Y = Object.fromEntries(G.map((g) => [g, 800 + 120 * cdd(g) + 400 * (P.isGunu(g) ? 1 : 0) + 60 * rast()]));
+  const sat = Object.fromEntries(G.slice(0, 10).map((g) => [g, Array.from({ length: 24 }, (_, h) => (h >= 8 && h < 18 ? 50 : 10))]));
+  const A = { gunluk: Y, saatlik: sat }, B = { gunluk: Object.fromEntries(G.slice(0, 15).map((g) => [g, 100])), saatlik: {} };
+  const mA = P.modelSec(A.gunluk, S);
+  const sayfa = P.excelTablolari({ tesis: 'AASSM', secim: 'Ana sayaç', olusturma: '2026-12-12', hava: S,
+    secenekler: [{ ad: 'Ana sayaç', T: A, m: mA }, { ad: 'Otopark', T: B, m: P.modelSec(B.gunluk, S) }] });
+  const ad = sayfa.map((x) => x.ad);
+  assert.deepStrictEqual(ad, ['Açıklama', 'Model özeti', 'Günlük veri', 'Yük göstergeleri', 'Saatlik veri']);
+  assert.ok(ad.every((x) => x.length <= 31));
+  const oz = sayfa[1].satirlar, bas = oz[0];
+  assert.strictEqual(oz.length, 3); assert.strictEqual(oz[1][4], 'regresyon'); assert.strictEqual(oz[2][4], 'kurulmadı (veri az)');
+  assert.ok(Math.abs(oz[1][bas.indexOf('CDD')] - mA.b[1]) < 1e-3); assert.ok(Math.abs(oz[1][bas.indexOf('İş günü')] - mA.b[2]) < 1e-3);
+  assert.strictEqual(oz[1][bas.indexOf('HDD')], null);
+  const gun = sayfa[2].satirlar, gb = gun[0];
+  assert.strictEqual(gun.length, G.length + 1);
+  const i = gb.indexOf('Model kWh'), j = gb.indexOf('Gerçekleşen kWh'), k = gb.indexOf('Fark kWh (gerçek − model)');
+  assert.ok(Math.abs(gun[1][i] - mA.tahmin[0]) < 0.06); assert.ok(Math.abs(gun[1][j] - gun[1][i] - gun[1][k]) < 0.2);
+  assert.strictEqual(sayfa[4].satirlar.length, 10 * 24 + 1);
+  const sezon = { ...mA, model: 'sezon', degisken: ['Sezon', 'CDD × sezon', 'CDD × sezon dışı', 'İş'], sezonBas: '2026-09-14' };
+  const g2 = P.excelTablolari({ tesis: 'Buz', secim: 'x', hava: S, secenekler: [{ ad: 'x', T: A, m: sezon }] })[2].satirlar;
+  const ci = g2[0].indexOf('CDD × sezon'), r = g2.find((x) => x[0] === '2026-07-01');
+  assert.ok(g2[0].includes('Sezon') && r[ci] === 0 && g2.find((x) => x[0] === '2026-09-14')[g2[0].indexOf('Sezon')] === 1);
+});
+
 console.log(`\n${n} sınama geçti.`);
