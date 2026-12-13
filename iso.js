@@ -490,7 +490,11 @@
     const nav = document.getElementById('isoAlt');
     if (!nav || window.innerWidth < 640 || !nav.clientWidth) return; // gizliyken ölçülemez; sekme açılınca yeniden çizilir
     const dugmeler = [...nav.children], n = dugmeler.length; if (!n) return;
-    const enGenis = Math.max(...dugmeler.map((d) => d.scrollWidth)) + 2, bosluk = 8;
+    // genişlik hücreden bağımsız ölçülür: yazının kendi genişliği + yatay iç boşluk (scrollWidth hücre genişliğini döndürür,
+    // her tıklamada sütun sayısı azalıp düzen değişiyordu — 13.12.2026)
+    const r = document.createRange();
+    const yaziGenisligi = (d) => { r.selectNodeContents(d); const cs = getComputedStyle(d); return r.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight); };
+    const enGenis = Math.ceil(Math.max(...dugmeler.map(yaziGenisligi))) + 4, bosluk = 8;
     const enCok = Math.max(1, Math.floor((nav.clientWidth + bosluk) / (enGenis + bosluk)));
     const satir = Math.ceil(n / Math.min(n, enCok));
     nav.style.setProperty('--iso-sutun', Math.ceil(n / satir));
