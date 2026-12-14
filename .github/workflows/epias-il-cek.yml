@@ -1,0 +1,45 @@
+name: EPİAŞ İl Tüketimi Çek
+
+on:
+  schedule:
+    # Her Pazartesi Türkiye saatiyle 10:00; EPİAŞ aylık il verisini ay içinde yayımlıyor, yeni ay yoksa değişiklik yazılmaz
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: epias-il-cek
+  cancel-in-progress: false
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        run: pip install requests
+
+      # PTF ile aynı EPİAŞ hesabı; kimlik bilgileri yalnız Secrets'tan, günlüğe yazılmaz
+      - name: EPİAŞ'tan İzmir aylık tüketimini çek
+        env:
+          EPIAS_USER: ${{ secrets.EPIAS_USER }}
+          EPIAS_PASS: ${{ secrets.EPIAS_PASS }}
+        run: python collector/epias_il_cek.py
+        timeout-minutes: 15
+
+      - name: Sonucu kaydet
+        run: |
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/izmir_epias.json
+          git diff --staged --quiet && exit 0
+          git commit -m "İzmir EPİAŞ il verisi güncellendi"
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done
+          exit 1
