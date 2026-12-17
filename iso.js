@@ -445,7 +445,7 @@
       </div>
       <h2 id="isoBaslik" class="text-lg font-bold text-white"></h2>
       <nav id="isoAlt" class="relative flex flex-wrap gap-1 border-b border-slate-800 pb-1"></nav>
-      <div id="isoP-ozet" class="space-y-4"><section id="isoKartlar" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></section><section id="isoOzetGrafik" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoOzetSapma"></section><section id="isoOzetSerit" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section></div>
+      <div id="isoP-ozet" class="space-y-4"><section id="isoKartlar" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></section><section id="isoHarita" class="glass-card rounded-2xl p-5 no-print"></section><section id="isoOzetGrafik" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoOzetSapma"></section><section id="isoOzetSerit" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section></div>
       <div id="isoP-ref" class="hidden space-y-4"><section id="isoRefOzet"></section><div id="isoBolumChips" class="flex flex-wrap gap-1"></div><section id="isoSeriler" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoEk" class="space-y-4"></section><div id="isoNotlar"></div></div>
       <div id="isoP-baz" class="hidden"><section id="isoBaz"></section></div>
       <div id="isoP-osos" class="hidden"><section id="isoOsos"></section></div>
@@ -546,9 +546,18 @@
     el.innerHTML = adlar.length > 1 ? [['hepsi', 'Tüm bölümler'], ...adlar.map((a) => [a, a])].map(([k, ad]) => `<button onclick="Iso.bolum('${k.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${bolumSec === k ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300 hover:text-white'}">${esc(ad)}</button>`).join('') : '';
   }
 
+  // ISO 50001 → Özet: üç tesisin İzmir haritası (isoharita.js); seçili yılın elektrik + doğalgaz tüketimi TEP olarak, tepHesap ile aynı dönüşüm
+  function haritaVeri() {
+    return { yil, tesisler: D.tesisler.map((t) => {
+      const s = D.seriler.filter((x) => x.tesis === t.id && x.yillar[yil]), v = tepHesap(s);
+      return { id: t.id, ad: t.ad, elek: v.elek, gaz: v.gaz, ay: Math.max(0, ...s.map((x) => veriAy(x.yillar[yil]))) };
+    }) };
+  }
+  function haritaCiz() { if (window.IsoHarita) IsoHarita.ciz(document.getElementById('isoHarita'), haritaVeri(), tesis); }
+
   const girisVar = () => !!(window.VeriDB && VeriDB.hazir() && VeriDB.oturum());
   const PANEL = {
-    ozet() { ozetKartlari(); ozetSerit(); },
+    ozet() { ozetKartlari(); haritaCiz(); ozetSerit(); },
     ref() { refOzet(); bolumChips(); document.getElementById('isoSeriler').innerHTML = seriler().map(seriKarti).join('') || '<p class="text-sm text-slate-400 p-6">Bu yıl için seri yok.</p>'; seriGrafikleri(); ekBolum(); notlar(); },
     olcum() {
       if (!window.Olcum) return;
@@ -623,7 +632,6 @@
       ciz();
     },
     tesis(id) { tesis = id; bolumSec = 'hepsi'; ciz(); },
-    sec(id) { if (D && !D.tesisler.some((x) => x.id === id)) return; tesis = id; bolumSec = 'hepsi'; },   // çizmeden seç (Özet haritasından gelişte sekme açılınca çizilir)
     alt(k) { if (!PANEL[k]) return; altSekme = k; if (yuklendi && document.getElementById('isoAlt')) panelGoster(); },
     bolum(b) { bolumSec = b; PANEL.ref(); },
     yil(y) { yil = y; ciz(); },

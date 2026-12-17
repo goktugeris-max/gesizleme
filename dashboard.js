@@ -383,7 +383,6 @@
       const nv = anaBtn.parentElement;
       nv.scrollTo({ left: Math.max(0, anaBtn.offsetLeft - (nv.clientWidth - anaBtn.offsetWidth) / 2), behavior: 'smooth' });
     }
-    if (ad === 'ozet' && window.IsoHarita) IsoHarita.ac();
     if (ad === 'elektrik' && window.Elek) Elek.ac();
     if (ad === 'dogalgaz' && window.Dogalgaz) Dogalgaz.ac();
     if (ad === 'kaynak' && window.Kaynak) Kaynak.ac();
