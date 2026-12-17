@@ -3,6 +3,39 @@
 İZBB İklim Değişikliği ve Temiz Enerji Şube Müdürlüğü (Enerji Ekibi) için belediye çatı GES'lerinin
 durumunu ve performansını tek ekranda gösteren panel. Kullanıcı yazılımcı değil; açıklamalar Türkçe ve adım adım olmalı.
 
+## Çalışma düzeni: Claude ve Claude Code senkronu (17.12.2026, kullanıcı kararı)
+
+Bu depoda iki yerden Claude çalışır: kullanıcının bilgisayarındaki **Claude Code** oturumları ve Claude Duet'teki
+"Enerji Yönetim Merkezi uygulaması" kanalındaki **Claude** (bulutta çalışır, PR açar). İkisi de bu dosyayı okur ve
+aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin yerel kopyasına güvenmez.
+
+1. **İşe başlarken `main`'i güncelle:** `git checkout main && git pull`. Eski bir kopyadan dal açma
+   (bulut oturumundaki sığ kopyada: `git fetch --depth=50 origin main`).
+2. **Her iş ayrı dalda:** işi anlatan kısa dal adı, Türkçe ama ASCII (ör. `osos-mesai-modeli`, `iso-sekme-izgara`,
+   `epias-aylik-cek`). `main`'e doğrudan commit ya da push YOK.
+3. **Her değişiklik `main`'e PR ile girer:** başlık ve açıklama Türkçe, sade dille (önce/sonra). PR'ı kullanıcı
+   birleştirir; Claude kullanıcının onayı olmadan birleştirmez. Bir PR = bir iş; ilgisiz değişiklikler ayrı PR.
+4. **Dalı güncel tut:** `ges-bot` gün içinde `main`'e sık sık veri commit'i atar (aşağıdaki dosyalar). PR çakışırsa
+   dala `git merge origin/main` yapılır; başkasının dalında `rebase`/`push --force` ile geçmiş yeniden yazılmaz.
+5. **Botun yazdığı dosyalar:** `data/durum.json` ve `data/alarm_durum.json` (Veri Çek, gündüz saatlik),
+   `data/ptf.json` (PTF Çek, günlük), `data/izmir_epias.json` (haftalık), `data/hava.json` (aylık),
+   `data/huawei.json` (Huawei, şimdilik elle). Bunlar dalda gerekmedikçe değiştirilmez; değiştirilecekse (ör. #100)
+   birleştirmeden hemen önce `main` dala alınır, çünkü çakışma büyük olasılıkla bu dosyalarda çıkar.
+6. **Kullanıcının elle veri yüklemesi:** araçların (`araclar/*.html`) ürettiği şifreli veri dosyalarını kullanıcı
+   GitHub'a `data/` altına kendisi yükleyebilir ya da Supabase'e yayına alabilir. Bu da `main`'i değiştirir; yerel
+   kopyada işe başlamadan `git pull` yapılmasının bir nedeni de budur. Claude oturumları veri dosyasını `main`'e itmez.
+7. **Commit'ten önce denetim** (PR'larda çalışan otomatik test yok, elle yapılır):
+   `for f in *.js; do node --check "$f"; done`; OSOS dosyalarına dokunulduysa ayrıca
+   `node scripts/osos_oku_test.js`, `node scripts/osos_gecmis_test.js`, `node scripts/osos_panel_test.js`.
+8. **Birleştirme = yayın:** `main`'e giren her şey `static.yml` ile GitHub Pages'e çıkar
+   (`https://goktugeris-max.github.io/gesizleme/`); Android ve Windows kabukları da bu siteyi açar.
+9. **Bu dosyayı güncel tut:** önemli bir karar ya da mimari değişiklik, aynı PR içinde buraya tarihli kısa bir notla
+   eklenir. İki oturum aynı anda CLAUDE.md'yi değiştirirse çakışır; düzenlemeyi küçük ve yerinde tut.
+10. **Gizli bilgi yok:** depo herkese açık; parola, token, gerçek cihaz adresi ve kişisel veri bu dosyaya, koda ya da
+    PR metnine yazılmaz (ayrıntı: aşağıdaki "Dikkat" bölümü).
+11. **Oturumlar arası görünürlük:** Claude Code'da `/remote-control` açıksa kanaldaki Claude o oturumu görüp ona mesaj
+    atabilir. Açık değilse ortak bilgi yalnız GitHub (dallar, PR'lar, bu dosya) üzerinden akar.
+
 ## Mimari (sunucusuz)
 
 - **Görsel dil — "sayaç defteri" (29.10.2026, `tema.css` sonu; yeni arayüzde bu ilkelere uyun):** mühendislik raporu gibi düz paneller; gölge yok, 1 px ince çizgi, tek köşe ölçeği (panel 8 px, iç öğe 6 px; `rounded-2xl/xl/lg` karışımı kullanmayın). Yazı tipi IBM Plex Sans (sayılar sabit genişlikli; IBM Plex Mono yalnız kod/IP alanlarında, veri etiketleri için monospace KULLANILMAZ). Etiketler cümle düzeninde (büyük harf ve açık harf aralığı CSS ile kapalı; `uppercase`/`tracking-*` yazmayın). Karta renkli sol şerit, renkli ikon kutusu, "Hoş geldiniz" tipi şablon bölümleri, "A · B · C" nokta ayraçlı üst bilgi ve metinlere "→" eklemeyin. Gösterge kartları tek çerçeveli ölçüm şeridinde (`.olcum-seridi`, ayırıcı 1 px); Özet başlığı gerçek duruma dair bir cümledir (`#ozetCumle`). Vurgu rengi yalnız kurum laciverti; turuncu/mavi/yeşil/kırmızı yalnız veri ve durum anlamında. Türkçe ek gerektiren sayı cümleleri ("%87'si", "1'i") kurmayın, ekin doğru hali sayıya göre değişir; cümleyi eksiz kurun.
