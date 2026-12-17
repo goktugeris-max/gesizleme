@@ -167,12 +167,6 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   **yalnızca tarayıcının localStorage'ında** (`iso_eylem_takip_v1`) saklanır, paylaşılmaz; JSON yedekle/yükle düğmeleri var. Ortak takip
   isteniyorsa durum/gerçekleştirme bilgisi `PLN.06.01` Excel'ine yazılıp betik yeniden çalıştırılmalı.
   Excel'de bilinen hata: Aşevi Mutfak 2024 toplam formülü Aralık'ı dışarıda bırakıyor (`veri_notlari`).
-- **Özet'te ISO 50001 tesis haritası (17.12.2026, kullanıcı isteği):** `isoharita.js` (`window.IsoHarita`) Özet sekmesinde `#ozetIsoHarita` bölümüne İzmir haritası çizer
-  (Leaflet, Esri gri altlık anahtarsız, ilçe sınırları `data/izmir_ilceler.geojson`). Üç tesis işaretçisi; üzerine gelince (telefonda dokununca) **son 30 günün elektrik tüketimi, TEP olarak** (kullanıcı isteği; kWh × 0,000086, `baz.js` ile aynı)
-  (tesisin verisi olan son günden geriye; tesis toplamı yalnız tüm tesisatların verisi olan günler, `OsosPanel.toplamTesisat`), günlük ortalama, önceki 30 güne göre değişim ve
-  tesisat etiketi kırılımı (numara yazılmaz). Veri `OsosPanel.veriAl()` ile şifreli OSOS'tan; parola girilmemişse işaretçiler görünür, tüketim yerine giriş notu. Açılır kutudaki bağlantı
-  `IsoHarita.git(id)` → `Iso.sec(id)` + `Iso.alt('osos')` ile ISO 50001 → tesis → Saatlik tüketim'i açar. Koordinatlar `KONUM` listesinde, kaynaklı: AASSM ve Buz Sporları Wikipedia;
-  **Buca Sosyal Yaşam Kampüsü yaklaşık** (Zübeyde Hanım Huzurevi adresi, Aydoğdu Mah. 1263 Sk., Evka-1; kesikli halka ile gösterilir). Sınama `node scripts/isoharita_test.js`.
 - `collector/collect.py` — canlı veri toplayıcı. Çıktı: `data/durum.json` (`guncelleme`, `kaynaklar{ad:{ok,adet,hata}}`,
   `santraller[]`). Bir portal hata verirse o portalın eski verisi korunur; hiçbir portal için Secret yoksa hata verip çıkar.
   - **GoodWe SEMS** (hk.semsportal.com, CrossLogin): liste `v2/PowerStationMonitor/QueryPowerStationMonitor`, detay
