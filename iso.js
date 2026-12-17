@@ -623,7 +623,6 @@
       ciz();
     },
     tesis(id) { tesis = id; bolumSec = 'hepsi'; ciz(); },
-    sec(id) { if (D && !D.tesisler.some((x) => x.id === id)) return; tesis = id; bolumSec = 'hepsi'; },   // çizmeden seç (Özet haritasından gelişte sekme açılınca çizilir)
     alt(k) { if (!PANEL[k]) return; altSekme = k; if (yuklendi && document.getElementById('isoAlt')) panelGoster(); },
     bolum(b) { bolumSec = b; PANEL.ref(); },
     yil(y) { yil = y; ciz(); },
