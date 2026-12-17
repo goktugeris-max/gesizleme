@@ -37,4 +37,10 @@ dene('veri 30 günden kısaysa eldeki günler sayılır', () => {
   assert.strictEqual(o.gun, 12); assert.strictEqual(o.toplam, 600); assert.strictEqual(o.bas, gun(0)); assert.strictEqual(o.onceki, null);
 });
 
+dene('TEP katsayısı ve ondalık: 1 kWh = 0,000086 TEP (baz.js ile aynı)', () => {
+  assert.strictEqual(H.TEP_KWH, 0.000086);
+  assert.ok(Math.abs(90500 * H.TEP_KWH - 7.783) < 1e-9);
+  assert.strictEqual(H.tepBasamak(7.78), 2); assert.strictEqual(H.tepBasamak(13.7), 1); assert.strictEqual(H.tepBasamak(120), 0);
+});
+
 console.log(`${n} sınama geçti`);

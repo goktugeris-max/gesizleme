@@ -1,5 +1,5 @@
 /* Özet sayfasında "ISO 50001 tesisleri" haritası: 3 tesis (AASSM, Buz Sporları, Buca SYK) İzmir haritasında; üzerine gelince (telefonda dokununca)
- * son 30 günün elektrik tüketimi.
+ * son 30 günün elektrik tüketimi (TEP; kWh × 0,000086).
  *
  * Konumlar: depoda tesis konumu yoktu; açık kaynaklardan alındı (17.12.2026), aşağıdaki KONUM listesinde kaynağıyla. Buca SYK işaretçisi kampüsün
  * tek noktasıdır (Zübeyde Hanım Huzurevi adresi); kampüs içindeki binalar ve kampüs dışındaki tesisatlar (varsa) ayrı gösterilmez.
@@ -14,6 +14,10 @@
 })(typeof self !== 'undefined' ? self : this, function (OP) {
   'use strict';
   const GUN = 30;
+  // Elektrik kWh → TEP (ton eşdeğer petrol): 860 kcal/kWh; baz.js ve etüt raporlarıyla aynı katsayı.
+  const TEP_KWH = 0.000086;
+  // TEP yazımı: küçük değerlerde ondalık artar (30 günlük tesis tüketimi birkaç TEP ile birkaç on TEP arası).
+  const tepBasamak = (t) => (t >= 100 ? 0 : t >= 10 ? 1 : 2);
   // yaklasik: true → konum tesisin kendisi değil, yakın bir adres ya da tek kaynaktan; haritada kesikli çerçeveyle gösterilir
   const KONUM = [
     { id: 'aassm', ad: 'Ahmed Adnan Saygun Sanat Merkezi', kisa: 'AASSM', ilce: 'Konak', lat: 38.39694, lon: 27.07833, yaklasik: false,
@@ -44,7 +48,7 @@
     return { bas: icinde[0], son, gun: icinde.length, toplam, ortalama: toplam / icinde.length, onceki, tesisat };
   }
 
-  const hesap = { donemOzet, KONUM, GUN };
+  const hesap = { donemOzet, KONUM, GUN, TEP_KWH, tepBasamak };
   if (typeof document === 'undefined') return hesap;
 
   // ---------- tarayıcı ----------
@@ -52,7 +56,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tr = (n, k) => (n == null || !isFinite(n) ? '—' : n.toLocaleString('tr-TR', { minimumFractionDigits: k || 0, maximumFractionDigits: k || 0 }));
   const tarih = (g) => (g ? `${+g.slice(8)} ${AY[+g.slice(5, 7) - 1]}` : '—');
-  const kwhYaz = (k) => (k >= 100000 ? `${tr(k / 1000, 0)} MWh` : k >= 10000 ? `${tr(k / 1000, 1)} MWh` : `${tr(k, 0)} kWh`);
+  const tepYaz = (kwh) => { const t = kwh * TEP_KWH; return `${tr(t, tepBasamak(t))} TEP`; };
   const parola = () => { try { return sessionStorage.getItem('elp'); } catch (e) { return null; } };
   const kurum = () => (typeof TV === 'function' ? TV() : '#211950');
   const koyu = () => (typeof koyuMu === 'function' && koyuMu());
@@ -66,7 +70,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3">
         <div id="isoHaritaKap" class="lg:col-span-2 h-72 sm:h-80 rounded-md overflow-hidden border border-slate-800" role="region" aria-label="ISO 50001 tesisleri haritası"></div>
         <div id="isoHaritaListe" class="text-xs"></div></div>
-      <p class="text-[11px] text-slate-500 mt-2">Tüketim GDZ ARİL saatlik verisinden (OSOS, şebekeden çekiş); bilgi amaçlıdır, tahakkuka esas değildir. Buca SYK konumu yaklaşıktır (kampüsün tek noktası).</p>`;
+      <p class="text-[11px] text-slate-500 mt-2">Tüketim GDZ ARİL saatlik verisinden (OSOS, şebekeden çekiş); TEP = kWh × 0,000086. Bilgi amaçlıdır, tahakkuka esas değildir. Buca SYK konumu yaklaşıktır (kampüsün tek noktası).</p>`;
   }
 
   function haritaKur() {
@@ -106,10 +110,10 @@
     else if (!o) govde = '<div style="margin-top:4px;color:#64748b">Bu tesis için OSOS tesisatı seçilmemiş.</div>';
     else {
       const deg = o.onceki ? o.toplam / o.onceki - 1 : null;
-      govde = `<div style="margin-top:4px;font-size:15px;font-weight:600">${kwhYaz(o.toplam)}</div>
+      govde = `<div style="margin-top:4px;font-size:15px;font-weight:600">${tepYaz(o.toplam)}</div>
         <div style="color:#64748b">Son ${GUN} gün: ${tarih(o.bas)} – ${tarih(o.son)}${o.gun < GUN ? `, ${o.gun} günlük veri` : ''}</div>
-        <div style="color:#64748b">Günlük ortalama ${tr(o.ortalama, 0)} kWh${deg != null ? `; önceki ${GUN} güne göre ${deg >= 0 ? '+' : '−'}%${tr(Math.abs(deg) * 100, 1)}` : ''}</div>
-        ${o.tesisat.length > 1 ? `<div style="margin-top:4px;border-top:1px solid #e2e8f0;padding-top:4px">${o.tesisat.map((t) => `<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(t.ad)}</span><span style="font-variant-numeric:tabular-nums">${tr(t.kwh, 0)} kWh</span></div>`).join('')}</div>` : ''}`;
+        <div style="color:#64748b">Günlük ortalama ${tr(o.ortalama * TEP_KWH, 3)} TEP${deg != null ? `; önceki ${GUN} güne göre ${deg >= 0 ? '+' : '−'}%${tr(Math.abs(deg) * 100, 1)}` : ''}</div>
+        ${o.tesisat.length > 1 ? `<div style="margin-top:4px;border-top:1px solid #e2e8f0;padding-top:4px">${o.tesisat.map((t) => `<div style="display:flex;justify-content:space-between;gap:12px"><span>${esc(t.ad)}</span><span style="font-variant-numeric:tabular-nums">${tepYaz(t.kwh)}</span></div>`).join('')}</div>` : ''}`;
     }
     const en = genislik();
     return `<div style="min-width:${Math.min(180, en)}px;max-width:${en}px;font:12.5px/1.4 'IBM Plex Sans',system-ui"><b>${esc(k.ad)}</b><div style="color:#64748b">${esc(k.ilce)}${k.yaklasik ? ', yaklaşık konum' : ''}</div>${govde}${tik ? `<div style="margin-top:6px"><a href="#iso" onclick="IsoHarita.git('${k.id}');return false" style="text-decoration:underline">ISO 50001 sayfasında aç</a></div>` : ''}</div>`;
@@ -141,16 +145,16 @@
   function liste() {
     const el = document.getElementById('isoHaritaListe'), not = document.getElementById('isoHaritaNot');
     if (!el) return;
-    if (not) not.textContent = durum === 'hazir' ? `Son ${GUN} gün elektrik tüketimi, üzerine gelin ya da dokunun` : durum === 'parola' ? 'Tüketim için yönetici girişi gerekir' : '';
+    if (not) not.textContent = durum === 'hazir' ? `Son ${GUN} gün elektrik tüketimi (TEP), üzerine gelin ya da dokunun` : durum === 'parola' ? 'Tüketim için yönetici girişi gerekir' : '';
     const satir = (k) => {
       const o = ozet[k.id];
-      const deger = durum !== 'hazir' ? '' : o ? `<span class="font-semibold text-white tabular-nums whitespace-nowrap">${kwhYaz(o.toplam)}</span>` : '<span class="text-slate-500">veri yok</span>';
+      const deger = durum !== 'hazir' ? '' : o ? `<span class="font-semibold text-white tabular-nums whitespace-nowrap">${tepYaz(o.toplam)}</span>` : '<span class="text-slate-500">veri yok</span>';
       return `<button type="button" data-iso-harita="${k.id}" class="w-full flex items-center justify-between gap-3 py-2.5 border-b border-slate-800 text-left hover:text-white">
         <span><span class="text-slate-200">${esc(k.ad)}</span><span class="block text-[11px] text-slate-500">${esc(k.ilce)}${o ? `, ${tarih(o.bas)} – ${tarih(o.son)}` : ''}</span></span>${deger}</button>`;
     };
     const toplam = KONUM.reduce((t, k) => t + (ozet[k.id] ? ozet[k.id].toplam : 0), 0);
     el.innerHTML = KONUM.map(satir).join('') + (durum === 'hazir' && toplam
-      ? `<div class="flex justify-between gap-3 pt-2.5 text-slate-400"><span>Üç tesis toplamı</span><span class="tabular-nums whitespace-nowrap">${kwhYaz(toplam)}</span></div>`
+      ? `<div class="flex justify-between gap-3 pt-2.5 text-slate-400"><span>Üç tesis toplamı</span><span class="tabular-nums whitespace-nowrap">${tepYaz(toplam)}</span></div>`
       : durum === 'parola' ? '<p class="pt-2.5 text-[11px] text-slate-500">Elektrik ya da ISO 50001 sekmesinde parolayı girince tüketim burada görünür.</p>' : '');
     el.querySelectorAll('[data-iso-harita]').forEach((b) => b.addEventListener('click', () => {
       const id = b.getAttribute('data-iso-harita'), k = KONUM.find((x) => x.id === id);

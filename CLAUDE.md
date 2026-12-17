@@ -168,7 +168,7 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   isteniyorsa durum/gerçekleştirme bilgisi `PLN.06.01` Excel'ine yazılıp betik yeniden çalıştırılmalı.
   Excel'de bilinen hata: Aşevi Mutfak 2024 toplam formülü Aralık'ı dışarıda bırakıyor (`veri_notlari`).
 - **Özet'te ISO 50001 tesis haritası (17.12.2026, kullanıcı isteği):** `isoharita.js` (`window.IsoHarita`) Özet sekmesinde `#ozetIsoHarita` bölümüne İzmir haritası çizer
-  (Leaflet, Esri gri altlık anahtarsız, ilçe sınırları `data/izmir_ilceler.geojson`). Üç tesis işaretçisi; üzerine gelince (telefonda dokununca) **son 30 günün elektrik tüketimi**
+  (Leaflet, Esri gri altlık anahtarsız, ilçe sınırları `data/izmir_ilceler.geojson`). Üç tesis işaretçisi; üzerine gelince (telefonda dokununca) **son 30 günün elektrik tüketimi, TEP olarak** (kullanıcı isteği; kWh × 0,000086, `baz.js` ile aynı)
   (tesisin verisi olan son günden geriye; tesis toplamı yalnız tüm tesisatların verisi olan günler, `OsosPanel.toplamTesisat`), günlük ortalama, önceki 30 güne göre değişim ve
   tesisat etiketi kırılımı (numara yazılmaz). Veri `OsosPanel.veriAl()` ile şifreli OSOS'tan; parola girilmemişse işaretçiler görünür, tüketim yerine giriş notu. Açılır kutudaki bağlantı
   `IsoHarita.git(id)` → `Iso.sec(id)` + `Iso.alt('osos')` ile ISO 50001 → tesis → Saatlik tüketim'i açar. Koordinatlar `KONUM` listesinde, kaynaklı: AASSM ve Buz Sporları Wikipedia;
