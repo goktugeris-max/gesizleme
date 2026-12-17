@@ -651,5 +651,8 @@
           return v % adim ? '' : v % 24 === 0 && adim === 24 ? etiket[v] : v % 24 === 0 ? etiket[v].split(' ').slice(0, 2).join(' ') : `${String(v % 24).padStart(2, '0')}:00`; } } }, y: { beginAtZero: true } } } });
   }
 
-  return Object.assign(hesap, { panel, sifirla() { V = null; durum = 'bos'; yukleme = null; } });
+  // Özet'teki ISO tesis haritası (isoharita.js) aynı çözülmüş veriyi kullanır; parola yoksa ya da açılamazsa null
+  async function veriAl() { await veriYukle(); return durum === 'hazir' ? V : null; }
+
+  return Object.assign(hesap, { panel, veriAl, durum: () => durum, sifirla() { V = null; durum = 'bos'; yukleme = null; } });
 });
