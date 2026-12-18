@@ -9,7 +9,9 @@
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   const refRenk = () => (typeof koyuMu === 'function' && koyuMu() ? '#e2e8f0' : '#334155');   // referans çizgisi: açık temada koyu
   const RENK = { Elektrik: TV(), 'Doğalgaz': '#3f8fd2' };
-  let D = null, sifreli = null, tesis = 'aassm', yil = '2024', yuklendi = false, rfTur = 'hepsi', altSekme = 'ozet', bolumSec = 'hepsi';
+  // GENEL: tesislerin önündeki "Genel bakış" sayfası (harita + yönetici özeti); 'genel' adı D.eylem/D.risk'te kurum geneli kayıtlar için kullanıldığından ayrı ad
+  const GENEL = 'genel_bakis';
+  let D = null, sifreli = null, tesis = GENEL, yil = '2024', yuklendi = false, rfTur = 'hepsi', altSekme = 'ozet', bolumSec = 'hepsi';
   const grafik = {};
 
   // ---- bölümlerin açık/kapalı durumu (sekme içinde yeniden çizimlerde korunur)
@@ -441,11 +443,12 @@
       <div class="flex flex-wrap items-center gap-3">
         <div id="isoTesisler" class="flex flex-wrap gap-2 mr-auto"></div>
         <label class="text-[11px] text-slate-400">Yıl <select id="isoYil" onchange="Iso.yil(this.value)" class="ml-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100"></select></label>
-        <button onclick="Enys.ygg()" title="Yönetimin gözden geçirmesi hazırlık özeti (tüm tesisler)" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">YGG özeti</button>
+        <button onclick="Iso.ygg()" title="Yönetimin gözden geçirmesi hazırlık özeti (tüm tesisler)" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">YGG özeti</button>
       </div>
       <h2 id="isoBaslik" class="text-lg font-bold text-white"></h2>
       <nav id="isoAlt" class="relative flex flex-wrap gap-1 border-b border-slate-800 pb-1"></nav>
-      <div id="isoP-ozet" class="space-y-4"><section id="isoKartlar" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></section><section id="isoHarita" class="glass-card rounded-2xl p-5 no-print"></section><section id="isoOzetGrafik" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoOzetSapma"></section><section id="isoOzetSerit" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section></div>
+      <div id="isoP-genel" class="hidden space-y-4"><section id="isoGenelOzet" class="space-y-3"></section><section id="isoHarita" class="glass-card rounded-2xl p-5 no-print"></section><section id="isoGenelAlt" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></section></div>
+      <div id="isoP-ozet" class="space-y-4"><section id="isoKartlar" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></section><section id="isoOzetGrafik" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoOzetSapma"></section><section id="isoOzetSerit" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section></div>
       <div id="isoP-ref" class="hidden space-y-4"><section id="isoRefOzet"></section><div id="isoBolumChips" class="flex flex-wrap gap-1"></div><section id="isoSeriler" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoEk" class="space-y-4"></section><div id="isoNotlar"></div></div>
       <div id="isoP-baz" class="hidden"><section id="isoBaz"></section></div>
       <div id="isoP-osos" class="hidden"><section id="isoOsos"></section></div>
@@ -546,18 +549,132 @@
     el.innerHTML = adlar.length > 1 ? [['hepsi', 'Tüm bölümler'], ...adlar.map((a) => [a, a])].map(([k, ad]) => `<button onclick="Iso.bolum('${k.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold ${bolumSec === k ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300 hover:text-white'}">${esc(ad)}</button>`).join('') : '';
   }
 
-  // ISO 50001 → Özet: üç tesisin İzmir haritası (isoharita.js); seçili yılın elektrik + doğalgaz tüketimi TEP olarak, tepHesap ile aynı dönüşüm
+  // ISO 50001 → Genel bakış: üç tesisin İzmir haritası (isoharita.js); seçili yılın elektrik + doğalgaz tüketimi TEP olarak, tepHesap ile aynı dönüşüm
   function haritaVeri() {
     return { yil, tesisler: D.tesisler.map((t) => {
       const s = D.seriler.filter((x) => x.tesis === t.id && x.yillar[yil]), v = tepHesap(s);
       return { id: t.id, ad: t.ad, elek: v.elek, gaz: v.gaz, ay: Math.max(0, ...s.map((x) => veriAy(x.yillar[yil]))) };
     }) };
   }
-  function haritaCiz() { if (window.IsoHarita) IsoHarita.ciz(document.getElementById('isoHarita'), haritaVeri(), tesis); }
+  function haritaCiz() { if (window.IsoHarita) IsoHarita.ciz(document.getElementById('isoHarita'), haritaVeri(), tesis === GENEL ? null : tesis); }
+
+  // ---- Genel bakış (tesislerin önündeki sayfa): yönetici özeti, harita ve tesis karşılaştırması. Yalnız şifreli ISO verisinden, seçili yıl.
+  const KISA = { aassm: 'AASSM', buz: 'Buz Sporları', buca: 'Buca SYK' };
+  const kisaAd = (t) => KISA[t.id] || t.ad;
+  const donemYaz = (ay) => (window.IsoHarita ? IsoHarita.donemEtiketi(yil, ay) : String(yil));
+  // sapma metni: işarete göre "altında / üstünde", sayıdan sonra ek yok
+  const sapmaCumle = (s) => (s == null ? null : `%${Math.abs(s * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${s <= 0 ? 'altında' : 'üstünde'}`);
+
+  function genelHesap() {
+    const tesisler = D.tesisler.map((t) => {
+      const s = D.seriler.filter((x) => x.tesis === t.id && x.yillar[yil]);
+      const tep = tepHesap(s), en = { Elektrik: { kt: 0, kr: 0, takip: 0, birim: 'kWh' }, 'Doğalgaz': { kt: 0, kr: 0, takip: 0, birim: 'Sm³' } };
+      let refli = 0, altinda = 0;
+      const seriler_ = s.map((x) => {
+        const v = x.yillar[yil], c = karsilastir(v), g = en[x.enerji];
+        if (g) { g.kt += c.t; g.kr += c.r; g.takip += topla(v.takip); }
+        if (c.r) { refli++; if (c.t <= c.r) altinda++; }
+        return { s: x, sapma: c.r ? c.t / c.r - 1 : null, ay: veriAy(v) };
+      });
+      const c = sayilar(kayit(t.id)), riskler = (D.risk && D.risk[t.id]) || [];
+      return { t, tep, top: tep.elek + tep.gaz, ay: Math.max(0, ...s.map((x) => veriAy(x.yillar[yil]))), en, refli, altinda, seriler: seriler_, c,
+        yRisk: riskler.filter((x) => x.tur === 'Risk' && (x.seviye || 0) >= 12).length, firsat: riskler.filter((x) => x.tur === 'Fırsat').length };
+    });
+    const kg = { c: sayilar(kayit('genel')), yRisk: ((D.risk && D.risk.genel) || []).filter((x) => x.tur === 'Risk' && (x.seviye || 0) >= 12).length };
+    const top = { elek: 0, gaz: 0, refli: 0, altinda: 0, ay: 0, yRisk: kg.yRisk, en: { Elektrik: { kt: 0, kr: 0, takip: 0 }, 'Doğalgaz': { kt: 0, kr: 0, takip: 0 } }, c: Object.fromEntries(SIRA.map((k) => [k, kg.c[k]])) };
+    tesisler.forEach((x) => {
+      top.elek += x.tep.elek; top.gaz += x.tep.gaz; top.refli += x.refli; top.altinda += x.altinda; top.ay = Math.max(top.ay, x.ay); top.yRisk += x.yRisk;
+      Object.keys(top.en).forEach((e) => { top.en[e].kt += x.en[e].kt; top.en[e].kr += x.en[e].kr; top.en[e].takip += x.en[e].takip; });
+      SIRA.forEach((k) => { top.c[k] += x.c[k]; });
+    });
+    return { tesisler, top, kg };
+  }
+
+  function genelCiz() {
+    const ozetEl = document.getElementById('isoGenelOzet'), altEl = document.getElementById('isoGenelAlt');
+    if (!ozetEl) return;
+    const { tesisler, top, kg } = genelHesap(), toplam = top.elek + top.gaz, donem = donemYaz(top.ay);
+    const sap = (e) => (top.en[e].kr ? top.en[e].kt / top.en[e].kr - 1 : null);
+    const sE = sap('Elektrik'), sG = sap('Doğalgaz'), oran = tamamlanma(top.c);
+    // yönetici özeti cümlesi (gerçek duruma dair; sayılardan sonra ek yok)
+    const cumle = [
+      `${donem} döneminde üç tesis toplam ${tr0(toplam)} TEP enerji kullandı.`,
+      sE != null || sG != null ? `Referans çizgisine göre ${[sE != null ? `elektrik ${sapmaCumle(sE)}` : '', sG != null ? `doğalgaz ${sapmaCumle(sG)}` : ''].filter(Boolean).join(', ')}.` : '',
+      oran != null ? `Eylem planında tamamlanma oranı %${Math.round(oran * 100)}, ${top.c.gecikmis ? `gecikmiş eylem sayısı ${top.c.gecikmis}.` : 'gecikmiş eylem yok.'}` : '',
+    ].filter(Boolean).join(' ');
+    const hucre = (baslik, deger, renk, govde, tik) => `<${tik ? `button type="button" onclick="${tik}"` : 'div'} class="glass-card p-5 flex flex-col text-left">
+      <div class="text-sm text-slate-400 font-medium">${baslik}</div><div class="text-3xl font-semibold mt-2 leading-none tabular-nums ${renk || 'text-white'}">${deger}</div>
+      <div class="mt-3 text-xs text-slate-400 space-y-1.5 flex-1">${govde}</div></${tik ? 'button' : 'div'}>`;
+    const birim = (b) => `<span class="text-base font-semibold text-slate-400 ml-1">${b}</span>`;
+    const nokta = (r) => `<span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style="background:${r}"></span>`;
+    const pay = toplam ? top.elek / toplam : 0;
+    const enerjiHucre = (e, s, renkN) => {
+      const g = top.en[e];
+      return hucre(`${e}, referansa göre`, s == null ? '—' : yuzde(s), sinif(s),
+        g.kr ? `<div class="relative h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${s <= 0 ? 'bg-emerald-500' : s <= 0.05 ? 'bg-amber-400' : 'bg-red-500'}" style="width:${Math.min(100, (1 + s) * 100)}%"></div></div>
+          <div>${nokta(renkN)}Gerçekleşen ${tr0(g.kt)}, referans ${tr0(g.kr)} ${e === 'Elektrik' ? 'kWh' : 'Sm³'}</div><div class="text-[11px] text-slate-500">Yalnız referansı olan aylar ve seriler.</div>`
+          : '<div>Referans çizgisi yok.</div>');
+    };
+    const seritHtml = [
+      hucre(`Toplam enerji, ${donem}`, tr0(toplam) + birim('TEP'), 'text-white',
+        `<div class="flex h-2 rounded-full overflow-hidden bg-slate-800"><div style="width:${pay * 100}%;background:#f5b301"></div><div class="flex-1" style="background:#3f8fd2"></div></div>
+        <div class="flex flex-wrap justify-between gap-x-3"><span>${nokta('#f5b301')}Elektrik ${tr0(top.elek)}</span><span>${nokta('#3f8fd2')}Doğalgaz ${tr0(top.gaz)}</span></div>`),
+      enerjiHucre('Elektrik', sE, '#f5b301'),
+      enerjiHucre('Doğalgaz', sG, '#3f8fd2'),
+      hucre('Referans çizgisinin altındaki seri', top.refli ? `${top.altinda}/${top.refli}` : '—', top.refli && top.altinda === top.refli ? 'text-emerald-400' : 'text-white',
+        `<div class="flex gap-1">${tesisler.flatMap((x) => x.seriler.filter((q) => q.sapma != null).map((q) => `<div class="h-2 flex-1 rounded-full ${q.sapma <= 0 ? 'bg-emerald-500' : 'bg-red-500'}" title="${esc(kisaAd(x.t))}: ${esc(q.s.bolum)} (${esc(q.s.enerji)})"></div>`)).join('')}</div>
+        <div id="isoGenelHedef">Enerji hedefleri yükleniyor…</div>`),
+      hucre('Eylem planı ve riskler', oran == null ? '—' : '%' + Math.round(oran * 100) + birim('tamamlandı'), top.c.gecikmis ? 'text-amber-300' : 'text-white',
+        `${cubuk(top.c, 'w-full')}<div>${top.c.gecikmis ? `<b class="text-red-400">${top.c.gecikmis}</b> gecikmiş eylem` : 'Gecikmiş eylem yok'}, ${top.yRisk ? `<b class="text-red-400">${top.yRisk}</b> yüksek seviyeli risk` : 'yüksek seviyeli risk yok'}</div><div class="text-[11px] text-slate-500">Kurum geneli eylem ve riskler dahil.</div>`),
+    ].join('');
+    ozetEl.innerHTML = `<div class="glass-card rounded-2xl p-5"><div class="text-[11px] text-slate-500">Yönetici özeti</div><p id="isoGenelCumle" class="text-base text-white mt-1 leading-relaxed">${esc(cumle)}</p></div>
+      <div class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">${seritHtml}</div>`;
+
+    // dikkat gerektirenler: referansı %5'ten fazla aşan seri (en az 3 ay), gecikmiş eylem, yüksek risk; tıklayınca ilgili tesis bölümü
+    const dikkat = [];
+    tesisler.forEach((x) => {
+      x.seriler.filter((q) => q.sapma != null && q.sapma > 0.05 && q.ay >= 3).forEach((q) => dikkat.push({ p: 30 + Math.min(60, q.sapma * 200), t: x.t.id, k: 'ref',
+        metin: `${kisaAd(x.t)}, ${q.s.bolum} (${q.s.enerji.toLocaleLowerCase('tr')}): referans çizgisinin ${sapmaCumle(q.sapma)}`, renk: q.sapma > 0.15 ? '#ef4444' : '#f59e0b' }));
+      if (x.c.gecikmis) dikkat.push({ p: 40 + x.c.gecikmis * 5, t: x.t.id, k: 'eylem', metin: `${kisaAd(x.t)}: gecikmiş eylem sayısı ${x.c.gecikmis}`, renk: '#ef4444' });
+      if (x.yRisk) dikkat.push({ p: 35 + x.yRisk * 4, t: x.t.id, k: 'risk', metin: `${kisaAd(x.t)}: yüksek seviyeli risk sayısı ${x.yRisk}`, renk: '#f59e0b' });
+    });
+    if (kg.c.gecikmis) dikkat.push({ p: 40 + kg.c.gecikmis * 5, t: D.tesisler[0].id, k: 'eylem', metin: `Kurum geneli: gecikmiş eylem sayısı ${kg.c.gecikmis}`, renk: '#ef4444' });
+    if (kg.yRisk) dikkat.push({ p: 35 + kg.yRisk * 4, t: D.tesisler[0].id, k: 'risk', metin: `Kurum geneli: yüksek seviyeli risk sayısı ${kg.yRisk}`, renk: '#f59e0b' });
+    dikkat.sort((a, b) => b.p - a.p);
+    const dikkatHtml = `<div class="glass-card rounded-2xl p-5"><div class="flex items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-white">Dikkat gerektirenler</h3><span class="text-[11px] text-slate-500">${dikkat.length ? `${Math.min(6, dikkat.length)}/${dikkat.length}` : ''}</span></div>
+      ${dikkat.length ? `<div class="mt-2">${dikkat.slice(0, 6).map((d) => `<button type="button" onclick="Iso.git('${d.t}','${d.k}')" class="w-full flex items-start gap-2 py-2.5 border-t border-slate-800 first:border-t-0 text-left text-xs text-slate-200 hover:text-white"><span class="inline-block w-2 h-2 rounded-full mt-1 shrink-0" style="background:${d.renk}"></span><span>${esc(d.metin)}</span></button>`).join('')}</div>`
+        : '<p class="text-xs text-slate-400 mt-2">Referans aşımı, gecikmiş eylem ya da yüksek seviyeli risk yok.</p>'}</div>`;
+
+    // tesis karşılaştırma tablosu (satıra tıklayınca tesis sayfası); inşaat halindeki bina ayrı satırda
+    const insaat = window.IsoHarita ? IsoHarita.KONUM.filter((k) => k.insaat) : [];
+    const sapHucre = (x, e) => { const g = x.en[e], s = g.kr ? g.kt / g.kr - 1 : null; return `<td class="px-3 text-right font-semibold ${sinif(s)}">${yuzde(s)}</td>`; };
+    const tabloHtml = `<div class="glass-card overflow-hidden xl:col-span-2"><div class="px-5 py-3 border-b border-slate-800 flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-white">Tesis karşılaştırması, ${esc(yil)}</h3><span class="text-[11px] text-slate-500">Satıra tıklayınca tesis sayfası açılır.</span></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs" style="min-width:680px"><thead class="text-slate-400"><tr class="border-b border-slate-800">
+        <th class="px-5 py-2 text-left font-medium" style="min-width:12rem">Tesis</th><th class="px-3 text-right font-medium">Toplam TEP</th><th class="px-3 text-right font-medium">Elektrik sapma</th><th class="px-3 text-right font-medium">Doğalgaz sapma</th><th class="px-3 text-center font-medium">Referans altı</th><th class="px-3 text-right font-medium">Eylem</th><th class="px-5 text-right font-medium">Yüksek risk</th></tr></thead>
+      <tbody class="divide-y divide-slate-800/70">${tesisler.map((x) => { const o = tamamlanma(x.c); return `<tr onclick="Iso.git('${x.t.id}','ozet')" class="cursor-pointer hover:bg-slate-800/40">
+        <td class="px-5 py-2.5"><span class="text-slate-100 font-medium">${esc(x.t.ad)}</span><span class="block text-[11px] text-slate-500">${donemYaz(x.ay)}</span></td>
+        <td class="px-3 text-right"><span class="font-semibold text-white">${tr0(x.top)}</span><span class="block text-[11px] text-slate-500 whitespace-nowrap">elektrik ${tr0(x.tep.elek)}, doğalgaz ${tr0(x.tep.gaz)}</span></td>
+        ${sapHucre(x, 'Elektrik')}${sapHucre(x, 'Doğalgaz')}<td class="px-3 text-center text-slate-300">${x.refli ? `${x.altinda}/${x.refli}` : '—'}</td>
+        <td class="px-3 text-right"><span class="text-slate-200">${o == null ? '—' : '%' + Math.round(o * 100)}</span><span class="block text-[11px] whitespace-nowrap ${x.c.gecikmis ? 'text-red-400' : 'text-slate-500'}">${x.c.gecikmis ? x.c.gecikmis + ' gecikmiş' : 'gecikme yok'}</span></td>
+        <td class="px-5 text-right ${x.yRisk ? 'text-red-400 font-semibold' : 'text-slate-400'}">${x.yRisk}</td></tr>`; }).join('')}
+      ${insaat.map((k) => `<tr><td class="px-5 py-2.5"><span class="text-slate-300">${esc(k.ad)}</span><span class="block text-[11px] text-slate-500">${esc(k.ilce)}</span></td><td colspan="6" class="px-5 text-left text-slate-400"><span class="inline-block rounded-md border border-dashed border-slate-500 px-2 py-0.5 text-[11px] mr-2">inşaat halinde</span>Tamamlanınca ISO 50001 kapsamına girecek; henüz tüketim verisi yok.</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+    altEl.innerHTML = tabloHtml + dikkatHtml;
+    haritaCiz();
+
+    // EnYS enerji hedefleri (data/enys.json, ayrı yüklenir): üç tesisin toplamı
+    const y0 = yil;
+    Promise.resolve(window.Enys ? Enys.yukle() : null).then(() => {
+      const el = document.getElementById('isoGenelHedef'); if (!el || tesis !== GENEL || yil !== y0) return;
+      const h = window.Enys ? D.tesisler.map((t) => Enys.ozet(D, t.id)).filter(Boolean) : [];
+      const s = h.reduce((a, x) => ({ yil: x.yil || a.yil, hedefte: a.hedefte + x.hedefte, geride: a.geride + x.geride, riskte: a.riskte + x.riskte, toplam: a.toplam + x.toplam }), { yil: '', hedefte: 0, geride: 0, riskte: 0, toplam: 0 });
+      el.innerHTML = s.toplam ? `${esc(s.yil)} enerji hedefleri: <b class="${s.riskte ? 'text-red-400' : 'text-emerald-400'}">${s.hedefte}/${s.toplam}</b> hedefte, ${s.geride} geride, ${s.riskte} riskte` : 'Nicel enerji hedefi kaydı yok.';
+    }).catch(() => { const el = document.getElementById('isoGenelHedef'); if (el) el.textContent = 'Enerji hedefleri yüklenemedi.'; });
+  }
 
   const girisVar = () => !!(window.VeriDB && VeriDB.hazir() && VeriDB.oturum());
   const PANEL = {
-    ozet() { ozetKartlari(); haritaCiz(); ozetSerit(); },
+    ozet() { ozetKartlari(); ozetSerit(); },
     ref() { refOzet(); bolumChips(); document.getElementById('isoSeriler').innerHTML = seriler().map(seriKarti).join('') || '<p class="text-sm text-slate-400 p-6">Bu yıl için seri yok.</p>'; seriGrafikleri(); ekBolum(); notlar(); },
     olcum() {
       if (!window.Olcum) return;
@@ -598,9 +715,11 @@
     denetim() { if (window.Enys) Enys.ciz(D, { tesis, yil }, 'denetim'); },
   };
   function panelGoster() {
-    ALT.forEach(([k]) => document.getElementById('isoP-' + k).classList.toggle('hidden', k !== altSekme));
-    altNavCiz();
-    PANEL[altSekme]();
+    const genel = tesis === GENEL;
+    ALT.forEach(([k]) => document.getElementById('isoP-' + k).classList.toggle('hidden', genel || k !== altSekme));
+    document.getElementById('isoP-genel').classList.toggle('hidden', !genel);
+    document.getElementById('isoAlt').classList.toggle('hidden', genel);
+    if (genel) genelCiz(); else { altNavCiz(); PANEL[altSekme](); }
     if (window.lucide) lucide.createIcons();
     setTimeout(() => Object.values(grafik).forEach((g) => g && g.resize()), 60);
   }
@@ -608,9 +727,9 @@
   function ciz() {
     if (!document.getElementById('isoTesisler')) iskelet();
     const t = D.tesisler.find((x) => x.id === tesis);
-    document.getElementById('isoTesisler').innerHTML = D.tesisler.map((x) => `<button data-iso-tesis="${x.id}" onclick="Iso.tesis('${x.id}')" class="px-3.5 py-2 rounded-lg text-xs font-semibold ${x.id === tesis ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300 hover:text-white border border-transparent'}"><span class="hidden sm:inline">${esc(x.ad)}</span><span class="sm:hidden">${esc(({ aassm: 'AASSM', buz: 'Buz Sporları', buca: 'Buca SYK' })[x.id] || x.ad)}</span></button>`).join('');
+    document.getElementById('isoTesisler').innerHTML = [{ id: GENEL, ad: 'Genel bakış' }, ...D.tesisler].map((x) => `<button data-iso-tesis="${x.id}" onclick="Iso.tesis('${x.id}')" class="px-3.5 py-2 rounded-lg text-xs font-semibold ${x.id === tesis ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300 hover:text-white border border-transparent'}"><span class="hidden sm:inline">${esc(x.ad)}</span><span class="sm:hidden">${esc(({ aassm: 'AASSM', buz: 'Buz Sporları', buca: 'Buca SYK' })[x.id] || x.ad)}</span></button>`).join('');
     document.getElementById('isoYil').innerHTML = [...new Set(D.seriler.flatMap((x) => Object.keys(x.yillar)))].sort().map((y) => `<option ${y === yil ? 'selected' : ''}>${y}</option>`).join('');
-    document.getElementById('isoBaslik').textContent = t ? t.ad : '';
+    document.getElementById('isoBaslik').textContent = tesis === GENEL ? 'ISO 50001 genel bakış: üç tesis' : t ? t.ad : '';
     panelGoster();
   }
 
@@ -632,7 +751,21 @@
       ciz();
     },
     tesis(id) { tesis = id; bolumSec = 'hepsi'; ciz(); },
-    alt(k) { if (!PANEL[k]) return; altSekme = k; if (yuklendi && document.getElementById('isoAlt')) panelGoster(); },
+    // alt sekme tesis içindedir: genel bakıştayken çağrılırsa (eski bağlantılar, dijital ikiz, vitrin) ilk tesise geçilir
+    alt(k) {
+      if (!PANEL[k]) return; altSekme = k;
+      if (tesis === GENEL) { tesis = (D && D.tesisler[0] && D.tesisler[0].id) || 'aassm'; bolumSec = 'hepsi'; if (yuklendi && document.getElementById('isoTesisler')) ciz(); return; }
+      if (yuklendi && document.getElementById('isoAlt')) panelGoster();
+    },
+    // genel bakıştan bir tesisin belirli bölümüne
+    git(t, k) { tesis = t; bolumSec = 'hepsi'; if (PANEL[k]) altSekme = k; ciz(); window.scrollTo({ top: 0 }); },
+    genel() { tesis = GENEL; ciz(); },
+    // YGG özeti: EnYS sekmesi açılmadan da çalışsın (önceden yalnız Hedefler/Denetim sekmesi açıldıktan sonra açılıyordu)
+    async ygg() {
+      if (!window.Enys || !D) return;
+      try { await Enys.yukle(); } catch (e) { alert('EnYS verisi (data/enys.json) yüklenemedi.'); return; }
+      Enys.ygg(D, { tesis: tesis === GENEL ? D.tesisler[0].id : tesis, yil });
+    },
     bolum(b) { bolumSec = b; PANEL.ref(); },
     yil(y) { yil = y; ciz(); },
     rf(k) { rfTur = k; riskBolumu(); },

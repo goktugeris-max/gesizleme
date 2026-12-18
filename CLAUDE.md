@@ -167,14 +167,18 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   **yalnızca tarayıcının localStorage'ında** (`iso_eylem_takip_v1`) saklanır, paylaşılmaz; JSON yedekle/yükle düğmeleri var. Ortak takip
   isteniyorsa durum/gerçekleştirme bilgisi `PLN.06.01` Excel'ine yazılıp betik yeniden çalıştırılmalı.
   Excel'de bilinen hata: Aşevi Mutfak 2024 toplam formülü Aralık'ı dışarıda bırakıyor (`veri_notlari`).
-- **ISO 50001 tesis haritası (17.12.2026, kullanıcı isteği; ilk sürüm Özet'teydi ve son 30 gün OSOS gösteriyordu, aynı gün ISO 50001 → Özet'e taşındı):**
-  `isoharita.js` (`window.IsoHarita`) ISO 50001 sekmesinin Özet alt sayfasında `#isoHarita` bölümüne İzmir haritası çizer (`iso.js` `PANEL.ozet` → `haritaCiz()`;
-  Leaflet, Esri gri altlık anahtarsız, ilçe sınırları `data/izmir_ilceler.geojson`). Üç tesis işaretçisi; üzerine gelince (telefonda dokununca) **ISO sayfasında seçili yılın
-  enerji tüketimi, TEP olarak** = elektrik kWh × 0,000086 + doğalgaz Sm³ × 0,000825 (`iso.js` `tepHesap` ile aynı, takip verisi; motorin dahil değil), elektrik/doğalgaz kırılımı.
-  Yıl bitmemişse dönem "Oca–Kas 2026" gibi yazılır; tesisin daha az ayı varsa listede "n ay" görünür. Yıl değişince harita da yeniden çizilir. Açılır kutudaki "Bu tesisi seç"
-  `IsoHarita.sec(id)` → `Iso.tesis(id)`; seçili tesis amber halkalıdır. Ana Özet sekmesinde harita YOK (kullanıcı ISO ana sayfasını istedi). Koordinatlar `KONUM` listesinde,
-  kaynaklı: AASSM ve Buz Sporları Wikipedia; **Buca Sosyal Yaşam Kampüsü yaklaşık** (Zübeyde Hanım Huzurevi adresi, Aydoğdu Mah. 1263 Sk., Evka-1; kesikli halka ile gösterilir).
-  Sınama `node scripts/isoharita_test.js`.
+- **ISO 50001 genel bakış ve tesis haritası (17.12.2026, kullanıcı isteği; harita önce ana Özet'te, sonra ISO → Özet'teydi, aynı gün ISO "Genel bakış"a taşındı):**
+  ISO sekmesinde üç tesis düğmesinin önünde **"Genel bakış"** var ve sekme onunla açılır (`iso.js` `GENEL = 'genel_bakis'`; 'genel' adı D.eylem/D.risk'te kurum geneli kayıtlar için
+  kullanıldığından ayrı ad). Bu sayfada alt sekme yoktur: `#isoP-genel` = yönetici özeti cümlesi (sayıdan sonra ek yok) + 5 hücreli ölçüm şeridi (toplam TEP, elektrik ve doğalgaz
+  referansa göre, referans altı seri ve EnYS hedef özeti `Enys.ozet`, eylem tamamlanma + gecikmiş + yüksek risk, kurum geneli dahil) + harita + tesis karşılaştırma tablosu (satır →
+  tesis sayfası) + "Dikkat gerektirenler" (referansı %5'ten fazla aşan seri, gecikmiş eylem, yüksek risk; `Iso.git(tesis, altSekme)`). Tesis sayfalarında harita YOK. `Iso.alt(k)`
+  Genel bakıştayken ilk tesise geçer (eski #etut/#olcum bağlantıları, ikiz, vitrin bozulmasın); `Iso.ygg()` YGG özetini EnYS verisini yükleyerek açar (önceden Hedefler sekmesi açılmadan çalışmıyordu).
+  `isoharita.js` (`window.IsoHarita`) haritayı `#isoHarita`'ya çizer (Leaflet, Esri gri altlık anahtarsız, ilçe sınırları `data/izmir_ilceler.geojson`). İşaretçiler simgeli iğnedir
+  (`SIMGE`: AASSM nota, Buz kar tanesi, Buca ev), yanında kısa ad + yıllık TEP etiketi, uçta TEP ile büyüyen halka; harita 560 px'ten darsa etiketler gizlenir (yakın tesislerde üst üste
+  biniyordu). Üzerine gelince (telefonda dokununca) seçili yılın **TEP** = elektrik kWh × 0,000086 + doğalgaz Sm³ × 0,000825 (`tepHesap` ile aynı, motorin dahil değil) ve kırılımı.
+  Yıl bitmemişse dönem "Oca–Kas 2026" gibi yazılır. Koordinatlar `KONUM` listesinde, kaynaklı: AASSM ve Buz Sporları Wikipedia; **Buca SYK yaklaşık** (Zübeyde Hanım Huzurevi adresi);
+  **Eşrefpaşa Hastanesi ek hizmet binası `insaat: true`** (kullanıcı isteği: kapsama gireceğini göstermek): kesikli gri iğne, "inşaat halinde", veri yok, özete/toplama girmez;
+  konum hastanenin noktası (yaklaşık). Bina tamamlanıp veri gelince `insaat` kaldırılır ve ISO verisine seri eklenir. Sınama `node scripts/isoharita_test.js`.
 - `collector/collect.py` — canlı veri toplayıcı. Çıktı: `data/durum.json` (`guncelleme`, `kaynaklar{ad:{ok,adet,hata}}`,
   `santraller[]`). Bir portal hata verirse o portalın eski verisi korunur; hiçbir portal için Secret yoksa hata verip çıkar.
   - **GoodWe SEMS** (hk.semsportal.com, CrossLogin): liste `v2/PowerStationMonitor/QueryPowerStationMonitor`, detay

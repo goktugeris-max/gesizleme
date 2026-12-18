@@ -281,7 +281,7 @@
       const metin = '﻿' + sat.map((r) => r.map((h) => { const x = String(h ?? ''); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(';')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: 'text/csv;charset=utf-8' })); a.download = 'ic_tetkik_kontrol_listesi.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     },
-    ygg() { if (ctxSon) ygg(ctxSon.D, ctxSon.ctx); },
+    ygg(d, c) { if (d) { birlestir(d); ygg(d, c || {}); } else if (ctxSon) ygg(ctxSon.D, ctxSon.ctx); },
     yeniden,
   };
   window.Enys.hedefYili = () => hedefYil;

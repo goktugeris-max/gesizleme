@@ -5,10 +5,19 @@ const H = require('../isoharita.js');
 let n = 0;
 const dene = (ad, f) => { f(); n++; console.log('✓', ad); };
 
-dene('üç tesisin konumu İzmir içinde ve kaynaklı', () => {
-  assert.deepStrictEqual(H.KONUM.map((k) => k.id), ['aassm', 'buz', 'buca']);
-  H.KONUM.forEach((k) => { assert.ok(k.lat > 38.2 && k.lat < 38.6 && k.lon > 26.9 && k.lon < 27.4, k.id); assert.ok(k.kaynak); });
-  assert.deepStrictEqual(H.KONUM.filter((k) => k.yaklasik).map((k) => k.id), ['buca']);
+dene('üç tesis ve inşaattaki ek bina İzmir içinde, kaynaklı ve simgeli', () => {
+  assert.deepStrictEqual(H.KONUM.map((k) => k.id), ['aassm', 'buz', 'buca', 'esrefpasa_ek']);
+  H.KONUM.forEach((k) => {
+    assert.ok(k.lat > 38.2 && k.lat < 38.6 && k.lon > 26.9 && k.lon < 27.4, k.id); assert.ok(k.kaynak);
+    assert.ok(H.SIMGE[k.simge], k.id + ' simgesi'); assert.ok(k.kisa, k.id + ' kısa ad');
+  });
+  assert.deepStrictEqual(H.KONUM.filter((k) => k.yaklasik).map((k) => k.id), ['buca', 'esrefpasa_ek']);
+  assert.deepStrictEqual(H.KONUM.filter((k) => k.insaat).map((k) => k.id), ['esrefpasa_ek']);
+});
+
+dene('inşaattaki bina özete girmez', () => {
+  const o = H.ozetle({ yil: '2025', tesisler: [{ id: 'esrefpasa_ek', elek: 5, gaz: 5, ay: 12 }, { id: 'buz', elek: 10, gaz: 0, ay: 12 }] });
+  assert.ok(!o.tesis.esrefpasa_ek || o.toplam === 20);
 });
 
 dene('boş veri → boş özet', () => {
