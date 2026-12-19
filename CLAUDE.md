@@ -189,6 +189,9 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   parolası, `SifreliVeri` ad `istirak_inceleme`; iştiraklerin iç bulguları ve TL tutarları depo herkese açık olduğu için düz konmaz). Kaynak düzenlenebilir JSON depoda DEĞİL;
   `araclar/istirak-inceleme-sifrele.html` denetleyip (`IstInceleme.dogrula`) şifreler. Dosya yayında değilken sekmede "Dosyadan aç" JSON'u yalnız tarayıcıda açar. Konumlar
   yaklaşık (ilçe merkezi), veri dosyasında `lat/lon/yaklasik`. Sınama `node scripts/istirak_inceleme_test.js` (sentetik veri).
+  **19.12.2026 ek:** İZBETON Ana Merkez (taslak rapor, saha 16.12.2026) eklendi: 3. iştirak. Taslak raporlu tesiste `rapor_tarihi` null + `rapor_durumu: "Taslak"`.
+  1.000 TEP eşiği metni veriden hesaplanır (`ESIK_TEP`, `ozet().top.esikUstu`); sabit "tümü eşiğin altında" yazmayın. Tasarruf satırında gaz için `sm3` alanı.
+  Basın notundaki GES toplamı (yalnız ilk 5 tesis) panelden kaldırıldı, veri dosyasının notlarında duruyor.
 - `collector/collect.py` — canlı veri toplayıcı. Çıktı: `data/durum.json` (`guncelleme`, `kaynaklar{ad:{ok,adet,hata}}`,
   `santraller[]`). Bir portal hata verirse o portalın eski verisi korunur; hiçbir portal için Secret yoksa hata verip çıkar.
   - **GoodWe SEMS** (hk.semsportal.com, CrossLogin): liste `v2/PowerStationMonitor/QueryPowerStationMonitor`, detay
