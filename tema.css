@@ -63,6 +63,10 @@ html:not(.dark) [contenteditable]:hover { background: var(--yuzey-2); }
 html:not(.dark) thead, html:not(.dark) th { background-color: var(--yuzey-2) !important; color: var(--yazi-3) !important; }
 html:not(.dark) tbody tr:hover { background-color: var(--yuzey-2); }
 /* kaydırma çubuğu, harita kutuları */
+/* Leaflet haritaları kendi katmanlarında kalsın (19.12.2026): Leaflet pane'leri z-index 200–1000 kullanır, harita kutusu katman bağlamı
+   kurmadığı için bunlar sayfanın genel katmanına karışıyor ve masaüstünde yapışkan başlığın (z-30) ve pencerelerin (z-50) üstüne çıkıyordu:
+   sayfa kaydırılınca harita başlığın üzerinden geçiyor, yerinde sabit kalmış gibi görünüyordu. isolation ile her harita kendi bağlamında kalır. */
+.leaflet-container { isolation: isolate; z-index: 0; }
 html:not(.dark) .leaflet-container { background: #e9edf2; }
 html:not(.dark) .leaflet-popup-content-wrapper, html:not(.dark) .leaflet-popup-tip { background: var(--yuzey); color: var(--yazi); }
 html:not(.dark) details > summary { color: var(--yazi); }
