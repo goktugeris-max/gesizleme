@@ -214,6 +214,7 @@
     </div>`;
     if (sayfa === 'genel') genelCiz(); else tesisCiz(D.tesisler.find((t) => t.id === sayfa));
     if (window.lucide) lucide.createIcons();
+    if (window.AnaSayfa && AnaSayfa.inceleme) AnaSayfa.inceleme();   // ana sayfadaki iştirak özeti (anasayfa.js)
   }
 
   const hucre = (baslik, deger, renk, govde) => `<div class="glass-card p-5 flex flex-col text-left">
@@ -479,7 +480,11 @@
     f.text().then((m) => { try { const v = JSON.parse(m); if (!v || typeof v !== 'object') throw new Error(); takip = v; takipKaydet(); ciz(); } catch (e) { alert('Yedek dosyası okunamadı.'); } });
   }
 
+  // Ana sayfa (anasayfa.js) için: parola oturumda varsa veri sekme açılmadan sessizce açılır; özet orada hesaplanır.
+  if ((location.hash || '').slice(1) !== 'inceleme') yukle().then(() => { if (window.AnaSayfa && AnaSayfa.inceleme) AnaSayfa.inceleme(); }).catch(() => {});
+
   return Object.assign(hesap, {
+    veri: () => D, takipVeri: () => takip, geciciMi: () => gecici, yuklemeDurumu: () => durumYukle,
     ac, dosya, csv, yedekYukle,
     yedek() { indir('istirak-inceleme-takip-yedek.json', JSON.stringify(takip, null, 1), 'application/json'); },
     takip: takipYaz,
