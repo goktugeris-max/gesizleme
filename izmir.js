@@ -53,8 +53,9 @@
       const [a, b] = await Promise.all([fetch('data/izmir_epias.json'), fetch('data/kaynak_raporu.json')]);
       D = await a.json(); try { K = await b.json(); } catch (e) { K = null; }
       ciz();
+      if (window.AnaSayfa) AnaSayfa.ciz();
     } catch (e) { const k = document.getElementById('ozetIzmir'); if (k) k.innerHTML = ''; }
   }
-  window.Izmir = { ciz };
+  window.Izmir = { ciz, sonDonem: () => (D && D.son_donem) || null };   // sonDonem: ana sayfadaki sistem yapısı paneli
   yukle();
 })();

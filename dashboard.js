@@ -107,7 +107,11 @@
   let dikkatAcik = false;
   function ozetKaydet(ad, d) { ozetModul[ad] = d; ozetModulCiz(); faydaCiz(); }
   function ozetModulCiz() {
-    ['elektrik', 'dogalgaz', 'kaynak', 'iso'].forEach((ad) => { const el = document.getElementById('ozet-' + ad); if (el && ozetModul[ad] && ozetModul[ad].kart) el.innerHTML = ozetModul[ad].kart; });
+    ['elektrik', 'dogalgaz', 'kaynak', 'iso', 'inceleme'].forEach((ad) => { const el = document.getElementById('ozet-' + ad); if (el && ozetModul[ad] && ozetModul[ad].kart) el.innerHTML = ozetModul[ad].kart; });
+    // sayfa genişliğinde modül bölümü (şimdilik iştirak incelemeleri): #ozetBolum-<ad>
+    Object.entries(ozetModul).forEach(([ad, m]) => { const el = document.getElementById('ozetBolum-' + ad); if (el && m.bolum) el.innerHTML = m.bolum; });
+    if (window.AnaSayfa) AnaSayfa.ciz();
+    if (window.lucide) lucide.createIcons();
     const kutu = document.getElementById('ozetDikkat'); if (!kutu) return;
     const hepsi = Object.values(ozetModul).flatMap((m) => m.uyarilar || []).sort((a, b) => b.puan - a.puan);
     const goster = dikkatAcik ? hepsi.slice(0, 12) : hepsi.slice(0, 6);
@@ -401,7 +405,7 @@
 
   function hepsiniCiz() {
     if (!PERF) return;
-    kartlar(); dikkat(); tabloCiz(); arizaCiz(); ozetCiz(); faydaCiz(); if (window.Harita) Harita.yenile(); if (window.Ptf) Ptf.ciz();
+    kartlar(); dikkat(); tabloCiz(); arizaCiz(); ozetCiz(); faydaCiz(); if (window.Harita) Harita.yenile(); if (window.Ptf) Ptf.ciz(); if (window.AnaSayfa) AnaSayfa.ciz();
     if (window.Chart) genelGrafikler();
     if (window.lucide) lucide.createIcons();
   }
@@ -457,7 +461,9 @@
     },
     sirala(k) { sirala = { anahtar: k, yon: sirala.anahtar === k ? -sirala.yon : (k === 'ad' ? 1 : -1) }; tabloCiz(); },
     dikkatGenislet() { dikkatAcik = !dikkatAcik; ozetModulCiz(); },
-    canliGuncelle() { if (PERF) { kartlar(); dikkat(); tabloCiz(); ozetCiz(); if (window.Harita) Harita.yenile(); } },
+    canliGuncelle() { if (PERF) { kartlar(); dikkat(); tabloCiz(); ozetCiz(); if (window.Harita) Harita.yenile(); if (window.AnaSayfa) AnaSayfa.ciz(); } },
+    perf: () => PERF,   // ana sayfa (anasayfa.js) veri tazeliği için
+    modulAcik: (ad) => !!(ozetModul[ad] && ozetModul[ad].kart),
     veri() { return { PERF, M, canliBul }; },
   };
   // ---------- kaydırma (swipe) ile ana sekmeler arasında geçiş ----------
