@@ -107,7 +107,8 @@
       if (durum === 'yok') D = null;
     } catch (e) { durum = 'yok'; D = null; }
     ciz();
+    if (window.AnaSayfa) AnaSayfa.ciz();
   }
-  window.Ptf = { ciz, gesDeger };
+  window.Ptf = { ciz, gesDeger, guncelleme: () => (D && D.guncelleme) || null };   // guncelleme: ana sayfadaki sistem yapısı paneli
   yukle();
 })();

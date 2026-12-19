@@ -180,7 +180,10 @@
         <p class="text-xs text-slate-400">İştirak inceleme verisi şifreli saklanır. Görmek için parolayı girin (Elektrik ve ISO 50001 ile aynı parola).</p>
         <input id="incParola" type="password" autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="Parola" />
         <p class="text-xs text-rose-400 ${hataMetni ? '' : 'hidden'}">${esc(hataMetni)}</p>
-        <button class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold rounded-lg py-2 text-sm">Giriş</button></form>`;
+        <button class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold rounded-lg py-2 text-sm">Giriş</button></form>
+        <div class="max-w-sm mx-auto -mt-6 mb-10 text-center space-y-2">
+          <p class="text-[11px] text-slate-500">Şifrelemeden önce güncel JSON dosyasına bakmak için (dosya bilgisayardan çıkmaz, kaydedilmez):</p>
+          <div>${dosyaDugme}</div></div>`;
       document.getElementById('incGiris').onsubmit = async (ev) => {
         ev.preventDefault();
         const p = document.getElementById('incParola').value;
@@ -221,6 +224,7 @@
     </div>`;
     if (sayfa === 'genel') genelCiz(); else tesisCiz(D.tesisler.find((t) => t.id === sayfa));
     if (window.lucide) lucide.createIcons();
+    if (window.AnaSayfa && AnaSayfa.inceleme) AnaSayfa.inceleme();   // ana sayfadaki iştirak özeti (anasayfa.js)
   }
 
   const hucre = (baslik, deger, renk, govde) => `<div class="glass-card p-5 flex flex-col text-left">
@@ -492,7 +496,11 @@
     f.text().then((m) => { try { const v = JSON.parse(m); if (!v || typeof v !== 'object') throw new Error(); takip = v; takipKaydet(); ciz(); } catch (e) { alert('Yedek dosyası okunamadı.'); } });
   }
 
+  // Ana sayfa (anasayfa.js) için: parola oturumda varsa veri sekme açılmadan sessizce açılır; özet orada hesaplanır.
+  if ((location.hash || '').slice(1) !== 'inceleme') yukle().then(() => { if (window.AnaSayfa && AnaSayfa.inceleme) AnaSayfa.inceleme(); }).catch(() => {});
+
   return Object.assign(hesap, {
+    veri: () => D, takipVeri: () => takip, geciciMi: () => gecici, yuklemeDurumu: () => durumYukle,
     ac, dosya, csv, yedekYukle,
     yedek() { indir('istirak-inceleme-takip-yedek.json', JSON.stringify(takip, null, 1), 'application/json'); },
     takip: takipYaz,
