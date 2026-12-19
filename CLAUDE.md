@@ -193,6 +193,8 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   **19.12.2026 ek:** İZBETON Ana Merkez (taslak rapor, saha 16.12.2026) eklendi: 3. iştirak. Taslak raporlu tesiste `rapor_tarihi` null + `rapor_durumu: "Taslak"`.
   1.000 TEP eşiği metni veriden hesaplanır (`ESIK_TEP`, `ozet().top.esikUstu`); sabit "tümü eşiğin altında" yazmayın. Tasarruf satırında gaz için `sm3` alanı.
   Basın notundaki GES toplamı (yalnız ilk 5 tesis) panelden kaldırıldı, veri dosyasının notlarında duruyor.
+  **Planlanan incelemeler (19.12.2026):** `noktalar` içinde `tur: "planlanan"` (ve `durum: "planlanan"`), şirket `sirket_ad` metniyle (şirket listesinde değil); haritada kesikli turuncu iğne,
+  listede ayrı başlık, yalnız "Tümü" süzgecinde. Parola ekranının altında da "Dosyadan aç" düğmesi var (şifrelemeden önce JSON önizleme; yalnız tarayıcıda). Önlem, TEP, GES ve tasarruf toplamlarına KATILMAZ; `IstInceleme.planlananlar(D)`. İlk liste: İZTARIM Bayındır süt, İZELMAN otoparkları (tek temsilî iğne), İzmir Otogarı.
 - **Ana sayfa vitrini (Özet, 19.12.2026, kullanıcı isteği; `anasayfa.js` → `window.AnaSayfa`):** üst bilgide veri tazeliği (`#ozetDamga`) ve Özet'ten tek
   seferde **yönetici girişi** (`#ozetGirisKap`: parola Elektrik şifreli dosyası tarayıcıda açılarak denetlenir, oturuma `elp` yazılır, sayfa yenilenir; parola
   hiçbir yere gönderilmez). Modül kartları tek çerçevede (`.olcum-seridi`, 8 kart: GES, Elektrik, Doğalgaz, Su ve akaryakıt, ISO, **İştirak incelemeleri**,

@@ -105,6 +105,9 @@
   const kisa = (n, k) => sayi(n, k).replace(/,0+$/, '');   // 500,0 → 500
   const aralik = (a, b, k) => (a == null ? '—' : Math.abs(a - b) < 1e-9 ? kisa(a, k) : `${kisa(a, k)}–${kisa(b, k)}`);
 
+  /** Planlanan incelemeler (noktalar içinde tur: 'planlanan'); toplamlara katılmaz. */
+  const planlananlar = (D) => ((D && D.noktalar) || []).filter((n) => n.tur === 'planlanan');
+
   /** Yönetici özeti cümlesi (sayılardan sonra ek yok). */
   function cumle(D, oz, sirket) {
     const s = sirket && sirket !== 'hepsi' ? D.sirketler.find((x) => x.id === sirket) : null, t = oz.top;
@@ -113,11 +116,12 @@
       t.onlem ? `Raporlarda önerilen önlem sayısı ${t.onlem}; ${t.yuksek} tanesi yüksek öncelikli, ${t.hemen} tanesi maliyetsiz ve hemen uygulanabilir.` : '',
       t.onlem ? (t.tamam ? `Takipte tamamlanan önlem sayısı ${t.tamam}.` : 'Takipte henüz tamamlanmış önlem yok.') : '',
       t.gesSay ? `Önerilen çatı GES potansiyeli ${aralik(t.gesMin, t.gesMax, 1)} kWp.` : '',
+      !s && planlananlar(D).length ? `Planlanan inceleme sayısı ${planlananlar(D).length}.` : '',
     ];
     return parca.filter(Boolean).join(' ');
   }
 
-  const hesap = { ESIK_TEP, ONCELIK, DURUMLAR, oncelikSira, dogrula, durumu, gesTasarruf, tesisOzet, ozet, cumle, sayi, aralik };
+  const hesap = { planlananlar, ESIK_TEP, ONCELIK, DURUMLAR, oncelikSira, dogrula, durumu, gesTasarruf, tesisOzet, ozet, cumle, sayi, aralik };
   if (typeof document === 'undefined') return hesap;
 
   // ---------- tarayıcı ----------
@@ -141,6 +145,9 @@
     geri_donusum: '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>',
     damla: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
     bugday: '<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/>',
+    sut: '<path d="M8 2h8"/><path d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"/><path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/>',
+    otopark: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>',
+    otobus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
     fabrika: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
   };
 
@@ -173,7 +180,10 @@
         <p class="text-xs text-slate-400">İştirak inceleme verisi şifreli saklanır. Görmek için parolayı girin (Elektrik ve ISO 50001 ile aynı parola).</p>
         <input id="incParola" type="password" autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="Parola" />
         <p class="text-xs text-rose-400 ${hataMetni ? '' : 'hidden'}">${esc(hataMetni)}</p>
-        <button class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold rounded-lg py-2 text-sm">Giriş</button></form>`;
+        <button class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold rounded-lg py-2 text-sm">Giriş</button></form>
+        <div class="max-w-sm mx-auto -mt-6 mb-10 text-center space-y-2">
+          <p class="text-[11px] text-slate-500">Şifrelemeden önce güncel JSON dosyasına bakmak için (dosya bilgisayardan çıkmaz, kaydedilmez):</p>
+          <div>${dosyaDugme}</div></div>`;
       document.getElementById('incGiris').onsubmit = async (ev) => {
         ev.preventDefault();
         const p = document.getElementById('incParola').value;
@@ -232,7 +242,8 @@
       hucre('İncelenen tesis', String(t.tesis), 'text-white',
         `${cubuk(oz.sirketler.map((s) => ({ ad: s.s.ad, n: s.tesis, renk: sirketRenk(s.s.id) })))}
         <div class="flex flex-wrap gap-x-3">${oz.sirketler.map((s) => `<span>${nokta(sirketRenk(s.s.id))}${esc(s.s.kisa || s.s.ad)} ${s.tesis}</span>`).join('')}</div>
-        ${sahaT.length ? `<div class="text-[11px] text-slate-500">Saha ziyaretleri ${tarih(sahaT[0])} ile ${tarih(sahaT[sahaT.length - 1])} arasında.</div>` : ''}`),
+        ${sahaT.length ? `<div class="text-[11px] text-slate-500">Saha ziyaretleri ${tarih(sahaT[0])} ile ${tarih(sahaT[sahaT.length - 1])} arasında.</div>` : ''}
+        ${sirket === 'hepsi' && planlananlar(D).length ? `<div>${nokta(koyu() ? '#fbbf24' : '#b45309')}Planlanan inceleme sayısı ${planlananlar(D).length}: ${planlananlar(D).map((n) => esc(n.kisa || n.ad)).join(', ')}</div>` : ''}`),
       hucre('Enerji tüketimi, raporlarda', t.tepSay ? tr(t.tep, 0) + birim('TEP') : '—', 'text-white',
         `${cubuk(oz.tesisler.filter((x) => typeof x.t.tep === 'number').map((x) => ({ ad: x.t.kisa || x.t.ad, n: x.t.tep, renk: sirketRenk(x.t.sirket) })))}
         <div class="text-[11px] text-slate-500">Dönemler tesise göre farklıdır (son 12 ay, 2025 ya da yıllık tahmin). ${!t.tepSay ? '' : t.esikUstu ? `1.000 TEP eşiğinin üzerindeki tesis sayısı ${t.esikUstu}: enerji yöneticisi ve ISO 50001 yükümlülüğü.` : 'Tümü 1.000 TEP eşiğinin altında.'}</div>`),
@@ -295,14 +306,15 @@
   const PW = 34, PH = 44;
   function igne(k, sec) {
     const kyu = koyu(), zemin = kyu ? '#0f1623' : '#ffffff', yazi = kyu ? '#e2e8f0' : '#1e293b', soluk = kyu ? '#94a3b8' : '#64748b';
-    const ikincil = k.tur === 'mahsup', renk = ikincil ? (kyu ? '#94a3b8' : '#64748b') : sirketRenk(k.sirket);
+    const plan = k.tur === 'planlanan', ikincil = k.tur === 'mahsup' || plan;
+    const renk = plan ? (kyu ? '#fbbf24' : '#b45309') : ikincil ? (kyu ? '#94a3b8' : '#64748b') : sirketRenk(k.sirket);
     const govde = 'M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28 17 42.5 17 42.5S32.5 28 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5Z';
     const cerceve = sec ? `stroke="${SECILI}" stroke-width="3"` : ikincil ? `stroke="${renk}" stroke-width="1.8" stroke-dasharray="4 2.5"` : `stroke="${zemin}" stroke-width="2"`;
     const svg = `<svg width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}" style="position:absolute;left:0;top:0;overflow:visible" aria-hidden="true">
       <ellipse cx="17" cy="43" rx="5" ry="1.6" fill="#0f172a" opacity="${kyu ? 0.5 : 0.18}"/>
       <path d="${govde}" fill="${ikincil ? zemin : renk}" ${cerceve}/>${ikincil ? '' : `<circle cx="17" cy="16.6" r="10.6" fill="${zemin}"/>`}
       <svg x="9" y="8.6" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${renk}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SIMGE[k.simge] || SIMGE.fabrika}</svg></svg>`;
-    const alt = ikincil ? 'mahsuplaşma noktası' : typeof k.tep === 'number' ? `${tr(k.tep, k.tep < 100 ? 1 : 0)} TEP` : '';
+    const alt = plan ? 'planlanan' : ikincil ? 'mahsuplaşma noktası' : typeof k.tep === 'number' ? `${tr(k.tep, k.tep < 100 ? 1 : 0)} TEP` : '';
     const etiket = `<div class="inc-igne-etiket" style="position:absolute;left:${PW + 3}px;top:3px;white-space:nowrap;pointer-events:none;background:${zemin};border:1px solid ${kyu ? '#1f2a3a' : '#d6dbe4'};border-radius:6px;padding:3px 7px;font-family:'IBM Plex Sans',system-ui">
       <div style="font-weight:600;font-size:12px;line-height:1.2;color:${sec ? (kyu ? '#fbbf24' : '#92400e') : yazi}">${esc(k.kisa || k.ad)}</div>
       ${alt ? `<div style="font-size:11.5px;line-height:1.25;color:${soluk};font-variant-numeric:tabular-nums">${alt}</div>` : ''}</div>`;
@@ -311,30 +323,34 @@
   function ipucu(k, oz, tik) {
     const en = harita ? Math.max(150, Math.min(270, harita.getSize().x - 104)) : 270;
     const x = oz && oz.tesisler.find((q) => q.t.id === k.id);
-    const govde = k.tur === 'mahsup' ? `<div style="margin-top:4px;color:#64748b">${esc(k.not || '')}</div>`
+    const govde = k.tur === 'mahsup' || k.tur === 'planlanan' ? `${k.tur === 'planlanan' ? '<div style="margin-top:4px;font-weight:600">Planlanan inceleme</div>' : ''}<div style="margin-top:4px;color:#64748b">${esc(k.not || '')}</div>`
       : `<div style="margin-top:4px">${esc(k.one_cikan || '')}</div>${x ? `<div style="margin-top:4px;color:#64748b">${x.o.onlem} önlem, ${x.o.yuksek} yüksek öncelikli; ${x.o.tamam} tamamlandı${typeof k.tep === 'number' ? ` • ${tr(k.tep, k.tep < 100 ? 1 : 0)} TEP (${esc(k.tep_donem || '')})` : ''}</div>` : ''}
         ${tik ? `<div style="margin-top:6px"><a href="#inceleme" onclick="IstInceleme.tesis('${k.id}');return false" style="text-decoration:underline">Tesis sayfasını aç</a></div>` : ''}`;
-    return `<div style="min-width:${Math.min(180, en)}px;max-width:${en}px;font:12.5px/1.4 'IBM Plex Sans',system-ui"><b>${esc(k.ad)}</b><div style="color:#64748b">${esc(sirketAd(k.sirket, true))}, ${esc(k.ilce || '')}${k.yaklasik ? ', yaklaşık konum' : ''}</div>${govde}</div>`;
+    return `<div style="min-width:${Math.min(180, en)}px;max-width:${en}px;font:12.5px/1.4 'IBM Plex Sans',system-ui"><b>${esc(k.ad)}</b><div style="color:#64748b">${esc(k.sirket ? sirketAd(k.sirket, true) : k.sirket_ad || 'İşletmeci teyit edilecek')}, ${esc(k.ilce || '')}${k.yaklasik ? ', yaklaşık konum' : ''}</div>${govde}</div>`;
   }
 
   function haritaCiz(oz) {
     const kapEl = document.getElementById('incHarita');
     if (!kapEl) return;
     const noktalar = oz.tesisler.map((x) => x.t).filter((t) => t.lat != null)
-      .concat((D.noktalar || []).filter((n) => n.lat != null && (sirket === 'hepsi' || n.sirket === sirket)));
+      .concat((D.noktalar || []).filter((n) => n.lat != null && (sirket === 'hepsi' || (n.sirket && n.sirket === sirket))));
     kapEl.innerHTML = `<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h3 class="text-sm font-semibold text-white">İncelenen tesisler haritası</h3>
-        <span class="text-[11px] text-slate-500">İğne rengi iştirak şirketini gösterir; kesikli çizgi önerilen GES mahsuplaşmasıdır.</span></div>
+        <span class="text-[11px] text-slate-500">İğne rengi iştirak şirketini gösterir; kesikli turuncu iğne planlanan inceleme, kesikli çizgi önerilen GES mahsuplaşmasıdır.</span></div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-3">
         <div id="incHaritaKap" class="lg:col-span-2 h-80 lg:h-[26rem] rounded-md overflow-hidden border border-slate-800" role="region" aria-label="İncelenen iştirak tesisleri haritası"></div>
         <div id="incHaritaListe" class="text-xs"></div></div>
       <p class="text-[11px] text-slate-500 mt-2">${noktalar.some((n) => n.yaklasik) ? 'Konumlar yaklaşıktır (ilçe merkezi); doğru koordinat veri dosyasında düzeltilebilir.' : ''}</p>`;
     // liste
     const liste = document.getElementById('incHaritaListe');
+    const nokListe = (tur, baslik, rozet) => {
+      const l = (D.noktalar || []).filter((n) => n.tur === tur && (sirket === 'hepsi' || (n.sirket && n.sirket === sirket)));
+      return l.length ? `<div class="text-[11px] text-slate-500 mt-3">${baslik}</div>` + l.map((n) => `<button type="button" data-inc-nokta="${n.id}" class="w-full flex items-center justify-between gap-3 py-2.5 border-b border-slate-800 text-left hover:text-white"><span class="min-w-0"><span class="text-slate-300">${esc(n.ad)}</span>${n.sirket_ad || tur === 'planlanan' ? `<span class="block text-[11px] text-slate-500">${esc(n.sirket_ad || 'İşletmeci teyit edilecek')}, ${esc(n.ilce || '')}</span>` : ''}</span><span class="shrink-0 whitespace-nowrap rounded-md border border-dashed ${tur === 'planlanan' ? 'border-amber-500/60 text-amber-300' : 'border-slate-500 text-slate-400'} px-2 py-0.5 text-[11px]">${rozet}</span></button>`).join('') : '';
+    };
     liste.innerHTML = oz.sirketler.map((s) => `<div class="text-[11px] text-slate-500 mt-3 first:mt-0">${nokta(sirketRenk(s.s.id))}${esc(s.s.ad)}</div>` + oz.tesisler.filter((x) => x.t.sirket === s.s.id).map(({ t, o }) => `<button type="button" data-inc-nokta="${t.id}" class="w-full flex items-center justify-between gap-3 py-2.5 border-b border-slate-800 text-left hover:text-white">
         <span class="flex items-start gap-2 min-w-0"><svg class="shrink-0 mt-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${sirketRenk(t.sirket)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIMGE[t.simge] || SIMGE.fabrika}</svg>
           <span class="min-w-0"><span class="text-slate-200">${esc(t.ad)}</span><span class="block text-[11px] text-slate-500">${esc(t.ilce)}, saha ${tarih(t.saha_tarihi)}, ${o.onlem} önlem</span></span></span>
         <span class="font-semibold text-white tabular-nums whitespace-nowrap">${typeof t.tep === 'number' ? `${tr(t.tep, t.tep < 100 ? 1 : 0)} TEP` : ''}</span></button>`).join('')).join('')
-      + ((D.noktalar || []).filter((n) => sirket === 'hepsi' || n.sirket === sirket).length ? `<div class="text-[11px] text-slate-500 mt-3">İncelenmedi, mahsuplaşma noktası</div>` + (D.noktalar || []).filter((n) => sirket === 'hepsi' || n.sirket === sirket).map((n) => `<button type="button" data-inc-nokta="${n.id}" class="w-full flex items-center justify-between gap-3 py-2.5 border-b border-slate-800 text-left hover:text-white"><span class="text-slate-300">${esc(n.ad)}</span><span class="shrink-0 whitespace-nowrap rounded-md border border-dashed border-slate-500 px-2 py-0.5 text-[11px] text-slate-400">mahsuplaşma</span></button>`).join('') : '');
+      + nokListe('mahsup', 'İncelenmedi, mahsuplaşma noktası', 'mahsuplaşma') + nokListe('planlanan', 'Planlanan incelemeler', 'planlanan');
 
     const el = document.getElementById('incHaritaKap');
     if (!window.L || !el) return;
@@ -354,10 +370,10 @@
     });
     const isaret = {};
     noktalar.forEach((k) => {
-      const m = L.marker([k.lat, k.lon], { keyboard: true, title: k.ad, alt: k.ad, riseOnHover: true, zIndexOffset: k.tur === 'mahsup' ? -100 : 0,
+      const m = L.marker([k.lat, k.lon], { keyboard: true, title: k.ad, alt: k.ad, riseOnHover: true, zIndexOffset: k.tur ? -100 : 0,
         icon: L.divIcon({ className: 'inc-igne', iconSize: [PW, PH], iconAnchor: [PW / 2, PH - 1], html: igne(k, false) }) })
         .bindTooltip(ipucu(k, oz, false), { direction: 'top', offset: [0, -PH + 2], opacity: 1 })
-        .bindPopup(ipucu(k, oz, k.tur !== 'mahsup'), { offset: [0, -PH + 6], autoPanPaddingTopLeft: [52, 12], autoPanPaddingBottomRight: [12, 12] })
+        .bindPopup(ipucu(k, oz, !k.tur), { offset: [0, -PH + 6], autoPanPaddingTopLeft: [52, 12], autoPanPaddingBottomRight: [12, 12] })
         .addTo(grup);
       m.on('popupopen', () => m.closeTooltip());
       isaret[k.id] = m;
