@@ -154,54 +154,106 @@
     <!-- SEKME: ÖZET (modül kartları) -->
     <div id="tab-ozet" data-tab class="hidden space-y-6">
       <div id="raporBaslik" class="mb-3 pb-2 border-b border-slate-300"><div class="text-lg font-bold">İZBB İklim Değişikliği ve Temiz Enerji Şube Müdürlüğü — Aylık Enerji Yönetim Raporu</div><div id="raporTarih" class="text-xs"></div></div>
-      <section class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-4 border-b border-slate-800">
-        <div class="min-w-0">
+      <section class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pb-5 border-b border-slate-800">
+        <div class="min-w-0 flex-1">
           <h2 class="text-2xl sm:text-3xl font-semibold text-white">Enerji durumu</h2>
           <p id="ozetCumle" class="text-sm sm:text-base text-slate-400 mt-1.5 max-w-3xl">Veriler yükleniyor.</p>
           <div id="ozetUyari" class="mt-3 hidden"></div>
         </div>
-        <button onclick="Dash.raporYazdir()" class="no-print px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Aylık yönetim raporu (PDF)</button>
+        <div class="flex flex-col items-start sm:items-end gap-2.5">
+          <div id="ozetDamga" class="flex flex-wrap sm:justify-end gap-x-4 gap-y-1 text-[11px] text-slate-500"></div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <div id="ozetGirisKap"></div>
+            <button onclick="Dash.raporYazdir()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Aylık yönetim raporu (PDF)</button>
+          </div>
+        </div>
       </section>
-      <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
-        <a href="#genel" class="glass-card rounded-2xl p-5 hover:border-amber-500/40 transition group block">
-          <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="sun" class="w-4 h-4 text-slate-400"></i>Güneş Enerjisi (GES)</h3>
-          <p class="text-xs text-slate-400 mt-1">Santral performansı, canlı durum, arıza takibi</p>
-          <div id="ozetGes" class="grid grid-cols-2 gap-3 mt-4 text-xs text-slate-500">Yükleniyor...</div>
+      <section aria-label="Modüller" class="olcum-seridi grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
+        <a href="#genel" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="sun" class="w-4 h-4 text-slate-400"></i>Güneş enerjisi</h3>
+            <span class="modul-etiket"><i data-lucide="radio" class="w-3 h-3"></i>Saatlik canlı</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Çatı santrallerinin performansı, canlı durum, arıza takibi</p>
+          <div id="ozetGes" class="mt-4 flex-1 grid grid-cols-2 gap-3 text-xs text-slate-500">Yükleniyor...</div>
+          <div class="ozet-ayak" data-tazelik="ges">Kaynak: inverter portalları ve aylık üretim kayıtları</div>
         </a>
-        <a href="#elektrik" class="glass-card rounded-2xl p-5 hover:border-cyan-500/40 transition group block">
-          <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="plug-zap" class="w-4 h-4 text-slate-400"></i>Elektrik Tüketimi</h3>
-          <p class="text-xs text-slate-400 mt-1">Aylık tüketim, GES katkısı, daire başkanlığı ve tarife kırılımı, raporlar</p>
-          <div id="ozet-elektrik" class="mt-4"><p class="text-[11px] text-slate-500 mt-4 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+        <a href="#elektrik" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="plug-zap" class="w-4 h-4 text-slate-400"></i>Elektrik tüketimi</h3>
+            <span class="modul-etiket"><i data-lucide="lock" class="w-3 h-3"></i>Şifreli</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Aylık tüketim, GES katkısı, daire başkanlığı ve tarife kırılımı</p>
+          <div id="ozet-elektrik" class="mt-4 flex-1 text-xs text-slate-500"><p class="text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+          <div class="ozet-ayak">Kaynak: dağıtım şirketinin aylık fatura dosyası</div>
         </a>
-        <a href="#dogalgaz" class="glass-card rounded-2xl p-5 hover:border-orange-500/40 transition group block">
-          <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="flame" class="w-4 h-4 text-slate-400"></i>Doğalgaz</h3>
+        <a href="#dogalgaz" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="flame" class="w-4 h-4 text-slate-400"></i>Doğalgaz</h3>
+            <span class="modul-etiket">Aylık</span>
+          </div>
           <p class="text-xs text-slate-400 mt-1">Abone bazlı m³ tüketimi, yıl sonu tahmini, uyarılar</p>
-          <div id="ozet-dogalgaz" class="mt-4"><p class="text-[11px] text-slate-500 mt-4 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+          <div id="ozet-dogalgaz" class="mt-4 flex-1 text-xs text-slate-500"><p class="text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+          <div class="ozet-ayak">Kaynak: abone bazında aylık tüketim çizelgesi</div>
         </a>
-        <a href="#kaynak" class="glass-card rounded-2xl p-5 hover:border-sky-500/40 transition group block">
-          <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="droplets" class="w-4 h-4 text-slate-400"></i>Su &amp; Akaryakıt</h3>
-          <p class="text-xs text-slate-400 mt-1">Su azaltım hedefi, motorin, elektrikli araç, kurumsal sera gazı</p>
-          <div id="ozet-kaynak" class="mt-4 text-xs text-slate-500">Yükleniyor...</div>
+        <a href="#kaynak" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="droplets" class="w-4 h-4 text-slate-400"></i>Su ve akaryakıt</h3>
+            <span class="modul-etiket">Altı aylık</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Su azaltım hedefi, motorin, elektrikli araç</p>
+          <div id="ozet-kaynak" class="mt-4 flex-1 text-xs text-slate-500">Yükleniyor...</div>
+          <div class="ozet-ayak">Kaynak: kurumsal su ve enerji kaynakları raporu</div>
         </a>
-        <a href="#iso" class="glass-card rounded-2xl p-5 hover:border-emerald-500/40 transition group block">
-          <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-slate-400"></i>ISO 50001</h3>
-          <p class="text-xs text-slate-400 mt-1">Enerji referans çizgileri, sapma, eylem planı, risk ve fırsat</p>
-          <div id="ozet-iso" class="mt-4"><p class="text-[11px] text-slate-500 mt-4 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+        <a href="#iso" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-slate-400"></i>ISO 50001</h3>
+            <span class="modul-etiket"><i data-lucide="lock" class="w-3 h-3"></i>Şifreli</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Referans çizgileri, sapma, eylem planı, risk ve fırsat</p>
+          <div id="ozet-iso" class="mt-4 flex-1 text-xs text-slate-500"><p class="text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+          <div class="ozet-ayak">Kaynak: EnYS kayıtları, 3 tesis</div>
         </a>
-        <a href="#karbon" class="glass-card rounded-2xl p-5 hover:border-lime-500/40 transition group block">
-          <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="leaf" class="w-4 h-4 text-slate-400"></i>Karbon &amp; İklim</h3>
-          <p class="text-xs text-slate-400 mt-1">Sera gazı envanteri, hedef takibi, yerel iklim eylem planı (SECAP) altlığı</p>
-          <div id="ozetKarbon" class="mt-4 text-xs text-slate-500">Yükleniyor...</div>
+        <a href="#inceleme" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="factory" class="w-4 h-4 text-slate-400"></i>İştirak incelemeleri</h3>
+            <span class="modul-etiket"><i data-lucide="lock" class="w-3 h-3"></i>Şifreli</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">İştirak tesislerinde enerji teknik incelemeleri ve önlem takibi</p>
+          <div id="ozet-inceleme" class="mt-4 flex-1 text-xs text-slate-500"><p class="text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
+          <div class="ozet-ayak">Kaynak: Enerji Verimliliği Misyon Ekibi raporları</div>
         </a>
+        <a href="#karbon" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="leaf" class="w-4 h-4 text-slate-400"></i>Karbon ve iklim</h3>
+            <span class="modul-etiket">Yıllık</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Sera gazı envanteri, hedef takibi, yerel iklim eylem planı altlığı</p>
+          <div id="ozetKarbon" class="mt-4 flex-1 text-xs text-slate-500">Yükleniyor...</div>
+          <div class="ozet-ayak">Kapsam 1 ve 2, kısmi kapsam</div>
+        </a>
+        <a href="#sunum" class="glass-card p-5 flex flex-col group">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2"><i data-lucide="presentation" class="w-4 h-4 text-slate-400"></i>Ekran döngüsü</h3>
+            <span class="modul-etiket">Büyük ekran</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Kendiliğinden dönen sayfalar; Türkçe ve İngilizce, PNG ve PPTX çıktısı</p>
+          <div id="ozetEkran" class="mt-4 flex-1 text-xs text-slate-500"><div class="grid grid-cols-2 gap-3"><div><div class="text-[11px] text-slate-500">Sayfa</div><div class="text-lg font-bold text-white tabular-nums">7</div></div><div><div class="text-[11px] text-slate-500">Yön</div><div class="text-sm font-semibold text-slate-200 mt-1">Yatay ve dikey</div></div></div></div>
+          <div class="ozet-ayak">Gösterilen rakamlar her açılışta panelin güncel verisinden hesaplanır</div>
+        </a>
+      </section>
+      <section id="ozetBolum-inceleme">
+        <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="factory" class="w-4 h-4 text-slate-400"></i>İştirak teknik incelemeleri</h3>
+        <div class="mt-2"><p class="text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="lock" class="w-3 h-3"></i> Yönetici girişi gerekir</p></div>
       </section>
       <section class="glass-card rounded-2xl p-5">
-        <h3 class="text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> Dikkat gerektirenler <span class="text-[11px] font-normal text-slate-500">(GES, elektrik, doğalgaz, su, akaryakıt, ISO 50001 — şifreli modüller giriş yapılınca görünür)</span></h3>
+        <h3 class="text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> Dikkat gerektirenler <span class="text-[11px] font-normal text-slate-500">(şifreli modüller giriş yapılınca görünür)</span></h3>
         <div id="ozetDikkat" class="mt-3 -mx-2 text-sm text-slate-500 px-2">Yükleniyor...</div>
       </section>
+      <section id="ozetYapi" class="space-y-4"></section>
       <section id="ozetFayda" class="glass-card rounded-2xl p-5"></section>
       <section id="ozetIzmir" class="glass-card rounded-2xl p-5 ozet-kisalt"></section>
       <section id="ozetPtf" class="glass-card rounded-2xl p-5 ozet-kisalt"></section>
-      <p class="text-[11px] text-slate-500 text-center">GES canlı veri kaynakları: SMA ennexOS • GoodWe SEMS+ • Huawei FusionSolar (geçici web girişi) • GDZ Elektrik ARİL OSOS</p>
     </div>
 
     <!-- SEKME: VERİM ANALİZİ (Open-Meteo) -->
@@ -957,6 +1009,7 @@
   <script src="olcum.js"></script>
   <script src="olcumplan.js"></script>
   <script src="analiz.js"></script>
+  <script src="anasayfa.js"></script>
   <script src="veri.js"></script>
 <script>
   // tema düğmesi etiketi (ikon, lucide çizilmeden önce ayarlanır)
