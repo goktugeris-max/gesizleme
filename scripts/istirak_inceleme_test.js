@@ -49,12 +49,17 @@ assert.strictEqual(o1b.oran, 0);   // Uygulanmayacak paydadan düşer: 0/2
 // genel ve şirket kırılımı
 const oz = m.ozet(D, {}, 'hepsi');
 assert.strictEqual(oz.top.tesis, 3); assert.strictEqual(oz.top.onlem, 5); assert.strictEqual(oz.top.tep, 110.5); assert.strictEqual(oz.top.tepSay, 2);
+assert.strictEqual(oz.top.esikUstu, 0);
 assert.strictEqual(oz.top.gesMin, 350); assert.strictEqual(oz.top.gesMax, 370);
 assert.strictEqual(oz.top.tlMin, 1100); assert.strictEqual(oz.top.tlMax, 1300);
 const b = oz.sirketler.find((s) => s.s.id === 'b');
 assert.strictEqual(b.tesis, 2); assert.strictEqual(b.onlem, 2); assert.strictEqual(b.oncelik.Belirtilmedi, 1);
 const ozA = m.ozet(D, {}, 'a');
 assert.strictEqual(ozA.top.tesis, 1); assert.strictEqual(ozA.sirketler.length, 1);
+
+// 1.000 TEP eşiği
+const D2 = JSON.parse(JSON.stringify(D)); D2.tesisler[1].tep = m.ESIK_TEP + 1;
+assert.strictEqual(m.ozet(D2, {}, 'hepsi').top.esikUstu, 1);
 
 // cümle: sayıdan sonra ek yok
 const c = m.cumle(D, oz, 'hepsi');
@@ -67,5 +72,6 @@ assert.strictEqual(m.sayi(1234567.891, 2), '1.234.567,89');
 assert.strictEqual(m.sayi(-5), '−5');
 assert.strictEqual(m.aralik(500.2, 572.5, 1), '500,2–572,5');
 assert.strictEqual(m.aralik(300, 300, 0), '300');
+assert.strictEqual(m.aralik(500, 750, 1), '500–750');
 
 console.log('istirak_inceleme_test: tamam');

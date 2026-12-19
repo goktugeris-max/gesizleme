@@ -21,6 +21,7 @@
   'use strict';
   const ONCELIK = ['Hemen', 'Yüksek', 'Orta', 'Düşük–Orta', 'Düşük', 'Diğer'];
   const DURUMLAR = ['Önerildi', 'Planlandı', 'Uygulanıyor', 'Tamamlandı', 'Uygulanmayacak'];
+  const ESIK_TEP = 1000;   // 5627 sayılı Kanun: endüstriyel işletmede enerji yöneticisi ve ISO 50001 eşiği
   const oncelikSira = (o) => { const i = ONCELIK.indexOf(o); return i < 0 ? ONCELIK.length : i; };
 
   // ---------- saf hesap ----------
@@ -77,10 +78,10 @@
   function ozet(D, takip, sirket) {
     const tesisler = D.tesisler.filter((t) => !sirket || sirket === 'hepsi' || t.sirket === sirket).map((t) => ({ t, o: tesisOzet(t, takip) }));
     const topla = (l) => {
-      const r = { tesis: l.length, tep: 0, tepSay: 0, onlem: 0, yuksek: 0, hemen: 0, tamam: 0, gecerli: 0, durum: {}, gesMin: 0, gesMax: 0, gesSay: 0, tlMin: 0, tlMax: 0, tlSay: 0, oncelik: {} };
+      const r = { tesis: l.length, tep: 0, tepSay: 0, esikUstu: 0, onlem: 0, yuksek: 0, hemen: 0, tamam: 0, gecerli: 0, durum: {}, gesMin: 0, gesMax: 0, gesSay: 0, tlMin: 0, tlMax: 0, tlSay: 0, oncelik: {} };
       DURUMLAR.forEach((d) => { r.durum[d] = 0; });
       l.forEach(({ t, o }) => {
-        if (typeof t.tep === 'number') { r.tep += t.tep; r.tepSay++; }
+        if (typeof t.tep === 'number') { r.tep += t.tep; r.tepSay++; if (t.tep >= ESIK_TEP) r.esikUstu++; }
         r.onlem += o.onlem; r.yuksek += o.yuksek; r.hemen += o.hemen; r.tamam += o.tamam; r.gecerli += o.onlem - o.durum['Uygulanmayacak'];
         DURUMLAR.forEach((d) => { r.durum[d] += o.durum[d]; });
         (t.onlemler || []).forEach((x) => { const k = x.oncelik || 'Belirtilmedi'; r.oncelik[k] = (r.oncelik[k] || 0) + 1; });
@@ -101,7 +102,8 @@
     const d = k || 0, [tam, kes] = Math.abs(n).toFixed(d).split('.');
     return (n < 0 ? '−' : '') + tam.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (kes ? ',' + kes : '');
   }
-  const aralik = (a, b, k) => (a == null ? '—' : Math.abs(a - b) < 1e-9 ? sayi(a, k) : `${sayi(a, k)}–${sayi(b, k)}`);
+  const kisa = (n, k) => sayi(n, k).replace(/,0+$/, '');   // 500,0 → 500
+  const aralik = (a, b, k) => (a == null ? '—' : Math.abs(a - b) < 1e-9 ? kisa(a, k) : `${kisa(a, k)}–${kisa(b, k)}`);
 
   /** Yönetici özeti cümlesi (sayılardan sonra ek yok). */
   function cumle(D, oz, sirket) {
@@ -115,7 +117,7 @@
     return parca.filter(Boolean).join(' ');
   }
 
-  const hesap = { ONCELIK, DURUMLAR, oncelikSira, dogrula, durumu, gesTasarruf, tesisOzet, ozet, cumle, sayi, aralik };
+  const hesap = { ESIK_TEP, ONCELIK, DURUMLAR, oncelikSira, dogrula, durumu, gesTasarruf, tesisOzet, ozet, cumle, sayi, aralik };
   if (typeof document === 'undefined') return hesap;
 
   // ---------- tarayıcı ----------
@@ -126,6 +128,7 @@
   const tlAralik = (a, b) => (a == null ? '—' : Math.abs(a - b) < 1 ? tl(a) : a >= 1e6 && b >= 1e6 ? `${sayi(a / 1e6, 2)}–${sayi(b / 1e6, 2)} milyon TL` : `${tl(a)} – ${tl(b)}`);
   const ondalik = (n) => sayi(n, 2).replace(/,?0+$/, (m) => (m.startsWith(',') ? '' : m.replace(/0+$/, '')));
   const tarih = (t) => (t ? t.split('-').reverse().join('.') : '—');
+  const raporYaz = (x) => (x.rapor_tarihi ? tarih(x.rapor_tarihi) : x.rapor_durumu ? String(x.rapor_durumu).toLocaleLowerCase('tr') : '—');
   const oturum = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : (v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v)); } catch (e) { return null; } };
   const kurum = () => (typeof TV === 'function' ? TV() : '#211950');
   const koyu = () => (typeof koyuMu === 'function' && koyuMu());
@@ -224,7 +227,6 @@
     const sahaT = oz.tesisler.map((x) => x.t.saha_tarihi).filter(Boolean).sort();
     const oncelikP = ['Hemen', 'Yüksek', 'Orta'].map((k) => ({ ad: k, n: t.oncelik[k] || 0, renk: ONCELIK_RENK[k] }))
       .concat([{ ad: 'Düşük, diğer ve belirtilmemiş', n: t.onlem - ['Hemen', 'Yüksek', 'Orta'].reduce((a, k) => a + (t.oncelik[k] || 0), 0), renk: '#94a3b8' }]);
-    const gT = sirket === 'hepsi' && D.ges_toplam ? D.ges_toplam : null;
     const serit = [
       hucre('İncelenen tesis', String(t.tesis), 'text-white',
         `${cubuk(oz.sirketler.map((s) => ({ ad: s.s.ad, n: s.tesis, renk: sirketRenk(s.s.id) })))}
@@ -232,7 +234,7 @@
         ${sahaT.length ? `<div class="text-[11px] text-slate-500">Saha ziyaretleri ${tarih(sahaT[0])} ile ${tarih(sahaT[sahaT.length - 1])} arasında.</div>` : ''}`),
       hucre('Enerji tüketimi, raporlarda', t.tepSay ? tr(t.tep, 0) + birim('TEP') : '—', 'text-white',
         `${cubuk(oz.tesisler.filter((x) => typeof x.t.tep === 'number').map((x) => ({ ad: x.t.kisa || x.t.ad, n: x.t.tep, renk: sirketRenk(x.t.sirket) })))}
-        <div class="text-[11px] text-slate-500">Dönemler tesise göre farklıdır (son 12 ay, 2025 ya da yıllık tahmin). Tümü 1.000 TEP eşiğinin altında.</div>`),
+        <div class="text-[11px] text-slate-500">Dönemler tesise göre farklıdır (son 12 ay, 2025 ya da yıllık tahmin). ${!t.tepSay ? '' : t.esikUstu ? `1.000 TEP eşiğinin üzerindeki tesis sayısı ${t.esikUstu}: enerji yöneticisi ve ISO 50001 yükümlülüğü.` : 'Tümü 1.000 TEP eşiğinin altında.'}</div>`),
       hucre('Önerilen önlem', String(t.onlem), 'text-white',
         `${cubuk(oncelikP)}<div class="flex flex-wrap gap-x-3">${oncelikP.filter((p) => p.n).map((p) => `<span>${nokta(p.renk)}${esc(p.ad === 'Hemen' ? 'Hemen (maliyetsiz)' : p.ad)} ${p.n}</span>`).join('')}</div>`),
       hucre('Önlem takibi', t.oran == null ? '—' : '%' + Math.round(t.oran * 100) + birim('tamamlandı'), t.tamam ? 'text-emerald-400' : 'text-white',
@@ -241,7 +243,6 @@
         <div class="text-[11px] text-slate-500">Durumlar bu tarayıcıda tutulur; tesis sayfasındaki önlem tablosundan girilir.</div>`),
       hucre('Çatı GES potansiyeli', t.gesSay ? aralik(t.gesMin, t.gesMax, 1) + birim('kWp') : '—', 'text-white',
         `${t.tlSay ? `<div>Yıllık tasarruf ${esc(tlAralik(t.tlMin, t.tlMax))} (${t.tlSay} tesis)</div>` : ''}
-        ${gT ? `<div>Yıllık üretim yaklaşık ${tr(gT.yillik_kwh / 1000)} MWh, önlenen yaklaşık ${tr(gT.co2_ton)} tCO₂</div>` : ''}
         <div class="text-[11px] text-slate-500">Ön analiz; senaryolar birbirinin alternatifidir, tesis başına en düşük ve en yüksek alınır.</div>`),
     ].join('');
 
@@ -261,7 +262,7 @@
         <th class="px-5 py-2 text-left font-medium" style="min-width:13rem">Tesis</th><th class="px-3 text-left font-medium">Saha / rapor</th><th class="px-3 text-right font-medium">TEP</th><th class="px-3 text-left font-medium" style="min-width:18rem">Öne çıkan bulgu</th><th class="px-3 text-right font-medium">Önlem</th><th class="px-5 text-left font-medium" style="min-width:8rem">Takip</th></tr></thead>
       <tbody class="divide-y divide-slate-800/70">${oz.tesisler.map(({ t: x, o }) => `<tr onclick="IstInceleme.tesis('${x.id}')" class="cursor-pointer hover:bg-slate-800/40 align-top">
         <td class="px-5 py-2.5"><span class="text-slate-100 font-medium">${esc(x.ad)}</span><span class="block text-[11px] text-slate-500">${nokta(sirketRenk(x.sirket))}${esc(sirketAd(x.sirket, true))}, ${esc(x.ilce)}</span></td>
-        <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${tarih(x.saha_tarihi)}<span class="block text-[11px] text-slate-500">rapor ${tarih(x.rapor_tarihi)}</span></td>
+        <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${tarih(x.saha_tarihi)}<span class="block text-[11px] text-slate-500">rapor ${esc(raporYaz(x))}</span></td>
         <td class="px-3 py-2.5 text-right"><span class="font-semibold text-white">${typeof x.tep === 'number' ? tr(x.tep, x.tep < 100 ? 1 : 0) : '—'}</span><span class="block text-[11px] text-slate-500 whitespace-nowrap">${esc(x.tep_donem || '')}</span></td>
         <td class="px-3 py-2.5 text-slate-300">${esc(x.one_cikan || '')}</td>
         <td class="px-3 py-2.5 text-right text-slate-200">${o.onlem}<span class="block text-[11px] ${o.yuksek ? 'text-red-400' : 'text-slate-500'} whitespace-nowrap">${o.yuksek} yüksek</span></td>
@@ -393,7 +394,7 @@
       <p class="text-sm text-white mt-2 leading-relaxed">${esc(t.one_cikan || '')}</p>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 text-xs">
         <div><div class="text-[11px] text-slate-500">Saha ziyareti</div><div class="text-slate-200">${tarih(t.saha_tarihi)}</div></div>
-        <div><div class="text-[11px] text-slate-500">Rapor</div><div class="text-slate-200">${tarih(t.rapor_tarihi)}</div></div>
+        <div><div class="text-[11px] text-slate-500">Rapor</div><div class="text-slate-200">${t.rapor_tarihi ? tarih(t.rapor_tarihi) : esc(t.rapor_durumu || '—')}</div></div>
         <div><div class="text-[11px] text-slate-500">Enerji tüketimi</div><div class="text-slate-200">${typeof t.tep === 'number' ? `${tr(t.tep, t.tep < 100 ? 2 : 0)} TEP (${esc(t.tep_donem || '')})` : '—'}</div></div>
         <div><div class="text-[11px] text-slate-500">Önlem takibi</div><div class="text-slate-200">${o.tamam}/${o.onlem} tamamlandı</div></div></div>
       ${t.kunye || t.tep_not ? `<p class="text-[11px] text-slate-500 mt-3">${esc([t.kunye, t.tep_not].filter(Boolean).join(' • '))}</p>` : ''}</div>`;
@@ -404,9 +405,9 @@
     const pot = t.potansiyel || [];
     const potHtml = pot.length ? `<div class="glass-card overflow-hidden"><div class="px-5 py-3 border-b border-slate-800 flex flex-wrap items-baseline justify-between gap-2"><h3 class="text-sm font-semibold text-white">Tasarruf potansiyeli</h3><span class="text-[11px] text-slate-500">Ön analiz; GES satırları birbirinin alternatifidir.</span></div>
       <div class="overflow-x-auto"><table class="w-full text-xs" style="min-width:820px"><thead class="text-slate-400"><tr class="border-b border-slate-800">
-        <th class="px-5 py-2 text-left font-medium" style="min-width:14rem">Kalem</th><th class="px-3 text-right font-medium">kWh/yıl</th><th class="px-3 text-right font-medium">TL</th><th class="px-3 text-right font-medium">Yatırım</th><th class="px-3 text-right font-medium">Geri ödeme</th><th class="px-3 text-right font-medium">tCO₂/yıl</th><th class="px-5 text-left font-medium" style="min-width:14rem">Not</th></tr></thead>
+        <th class="px-5 py-2 text-left font-medium" style="min-width:14rem">Kalem</th><th class="px-3 text-right font-medium">Yıllık enerji</th><th class="px-3 text-right font-medium">TL</th><th class="px-3 text-right font-medium">Yatırım</th><th class="px-3 text-right font-medium">Geri ödeme</th><th class="px-3 text-right font-medium">tCO₂/yıl</th><th class="px-5 text-left font-medium" style="min-width:14rem">Not</th></tr></thead>
       <tbody class="divide-y divide-slate-800/70">${pot.map((p) => `<tr class="align-top"><td class="px-5 py-2.5 text-slate-100">${esc(p.kalem)}</td>
-        <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${p.kwh != null ? tr(p.kwh) : '—'}</td>
+        <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${p.kwh != null ? `${tr(p.kwh)} kWh` : p.sm3 != null ? `${tr(p.sm3)} Sm³` : '—'}</td>
         <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${p.tl != null ? tl(p.tl) : p.tl_min != null ? esc(tlAralik(p.tl_min, p.tl_max)) : '—'}${p.tl_not ? `<span class="block text-[11px] text-slate-500 whitespace-normal">${esc(p.tl_not)}</span>` : p.tur === 'ges' && p.tl_min != null ? '<span class="block text-[11px] text-slate-500">yıllık</span>' : ''}</td>
         <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${p.yatirim != null ? tl(p.yatirim) : p.yatirim_min != null ? esc(tlAralik(p.yatirim_min, p.yatirim_max)) : '—'}</td>
         <td class="px-3 py-2.5 text-right text-slate-200 whitespace-nowrap">${p.geri_min != null ? `${p.geri_min === p.geri_max ? ondalik(p.geri_min) : `${ondalik(p.geri_min)}–${ondalik(p.geri_max)}`} yıl` : '—'}</td>
