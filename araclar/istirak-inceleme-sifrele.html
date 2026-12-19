@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>İştirak inceleme verisini şifrele | Enerji Yönetim Merkezi</title>
+  <link rel="icon" href="../logo-dik.png" type="image/png" />
+  <script src="../istirak-inceleme.js"></script>
+  <style>
+    :root { --kurum: #211950; --cizgi: #dbe1e8; --yazi: #16212e; --yazi3: #5b6b7e; --sayfa: #f3f5f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--sayfa); color: var(--yazi); font: 15px/1.5 Inter, system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
+    img { height: 36px; }
+    .kart { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 18px; margin-top: 16px; }
+    h1 { font-size: 20px; margin: 16px 0 4px; }
+    ol { padding-left: 20px; margin: 8px 0 0; } li { margin: 6px 0; }
+    label { display: block; font-size: 13px; color: var(--yazi3); margin: 14px 0 4px; }
+    input[type=password], input[type=file] { width: 100%; padding: 9px 10px; border: 1px solid var(--cizgi); border-radius: 6px; font-size: 14px; background: #fff; }
+    button { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 6px; background: var(--kurum); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    #sonuc, #kontrol { margin-top: 14px; font-size: 14px; white-space: pre-line; }
+    .hata { color: #b42318; } .ok { color: #067647; } small { color: var(--yazi3); }
+  </style>
+</head>
+<body>
+<main>
+  <a href="../index.html"><img src="../logo-yatay.png" alt="İzmir Büyükşehir Belediyesi" /></a>
+  <h1>İştirak inceleme verisini şifreleyip hazırla</h1>
+  <small>Dosyanız bu sayfadan dışarı <b>gönderilmez</b>; her şey tarayıcınızda yapılır. Parola yalnızca şifrelemede kullanılır, kaydedilmez.</small>
+  <div class="kart">
+    <ol>
+      <li>Düzenlediğiniz inceleme veri dosyasını (<code>istirak_inceleme.json</code>) seçin. Sayfa dosyayı denetler.</li>
+      <li>Panelde Elektrik/ISO için kullandığınız <b>aynı parolayı</b> yazın.</li>
+      <li>"Şifrele ve indir"e basın; <code>istirak_inceleme.enc.json</code> inecek.</li>
+      <li>GitHub'da depoya girin → <b>data</b> klasörü → <b>Add file → Upload files</b> ile bu dosyayı yükleyip <b>Commit</b> deyin (aynı adlıysa üzerine yazılır). Panelde "İştirak incelemeleri" sekmesi birkaç dakika içinde güncellenir.</li>
+    </ol>
+    <label for="dosya">Veri dosyası (.json)</label>
+    <input id="dosya" type="file" accept=".json,application/json" />
+    <div id="kontrol"></div>
+    <label for="parola">Parola (en az 12 karakter)</label>
+    <input id="parola" type="password" autocomplete="new-password" />
+    <label for="parola2">Parolayı tekrar yazın (yazım hatasını önlemek için)</label>
+    <input id="parola2" type="password" autocomplete="new-password" />
+    <button id="git" disabled>Şifrele ve indir</button>
+    <div id="sonuc"></div>
+  </div>
+  <p><small>Şifresiz JSON dosyası depoya yüklenmez: içinde iştirak şirketlerinin iç bulguları ve TL tutarları vardır, depo ise herkese açıktır. Dosyayı panelde şifrelemeden görmek için "İştirak incelemeleri" sekmesindeki "Dosyadan aç" düğmesini kullanın.</small></p>
+</main>
+<script>
+(function () {
+  const PBKDF2_TUR = 600000;
+  const $ = (id) => document.getElementById(id);
+  const b64 = (u8) => { let s = ''; u8.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
+  const ub = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  const mesaj = (el, t, sinif) => { $(el).className = sinif || ''; $(el).textContent = t; };
+  let veri = null;
+
+  async function anahtar(parola, salt, kullanim) {
+    const malzeme = await crypto.subtle.importKey('raw', new TextEncoder().encode(parola), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_TUR, hash: 'SHA-256' }, malzeme, { name: 'AES-GCM', length: 256 }, false, [kullanim]);
+  }
+  async function sifrele(v, parola) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const s = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await anahtar(parola, salt, 'encrypt'), new TextEncoder().encode(JSON.stringify(v))));
+    return { v: 1, iter: PBKDF2_TUR, salt: b64(salt), iv: b64(iv), data: b64(s) };
+  }
+  async function coz(z, parola) {
+    const ham = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub(z.iv) }, await anahtar(parola, ub(z.salt), 'decrypt'), ub(z.data));
+    return JSON.parse(new TextDecoder().decode(ham));
+  }
+  const hazirMi = () => { $('git').disabled = !(veri && $('parola').value.length >= 12 && $('parola').value === $('parola2').value); };
+
+  $('dosya').onchange = async () => {
+    veri = null; mesaj('sonuc', '');
+    const f = $('dosya').files[0]; if (!f) { mesaj('kontrol', ''); hazirMi(); return; }
+    try {
+      const v = JSON.parse(await f.text()), h = IstInceleme.dogrula(v);
+      if (h.length) { mesaj('kontrol', 'Dosyada sorun var:\n' + h.join('\n'), 'hata'); hazirMi(); return; }
+      const oz = IstInceleme.ozet(v, {}, 'hepsi');
+      veri = v;
+      mesaj('kontrol', `Dosya geçerli ✔  ${v.sirketler.length} iştirak • ${v.tesisler.length} tesis • ${oz.top.onlem} önlem (${oz.top.yuksek} yüksek öncelikli)\n${oz.sirketler.map((s) => `${s.s.ad}: ${s.tesis} tesis, ${s.onlem} önlem`).join('\n')}`, 'ok');
+    } catch (e) { mesaj('kontrol', 'Dosya okunamadı: geçerli bir JSON değil (' + e.message + ').', 'hata'); }
+    hazirMi();
+  };
+  $('parola').oninput = hazirMi;
+  $('parola2').oninput = () => { hazirMi(); mesaj('sonuc', $('parola2').value && $('parola').value !== $('parola2').value ? 'Parolalar aynı değil.' : '', 'hata'); };
+  $('git').onclick = async () => {
+    $('git').disabled = true; mesaj('sonuc', 'Şifreleniyor… (birkaç saniye sürebilir)');
+    try {
+      const v = Object.assign({}, veri, { olusturma: new Date().toISOString() });   // SifreliVeri iki kaynaktan yenisini 'olusturma' ile seçer
+      const z = await sifrele(v, $('parola').value);
+      await coz(z, $('parola').value);   // öz-sınama: aynı parolayla geri açılabiliyor mu
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(z)], { type: 'application/json' }));
+      a.download = 'istirak_inceleme.enc.json'; document.body.appendChild(a); a.click(); a.remove();
+      mesaj('sonuc', 'Hazır ✔  istirak_inceleme.enc.json indi. GitHub\'da data klasörüne yükleyin.', 'ok');
+    } catch (e) { mesaj('sonuc', 'Hata: ' + e.message, 'hata'); }
+    hazirMi();
+  };
+})();
+</script>
+</body>
+</html>
