@@ -74,4 +74,13 @@ assert.strictEqual(m.aralik(500.2, 572.5, 1), '500,2–572,5');
 assert.strictEqual(m.aralik(300, 300, 0), '300');
 assert.strictEqual(m.aralik(500, 750, 1), '500–750');
 
+// planlanan incelemeler toplamlara katılmaz, cümlede ayrı sayılır
+const D3 = JSON.parse(JSON.stringify(D)); D3.noktalar.push({ id: 'p1', ad: 'Plan', tur: 'planlanan', lat: 38.4, lon: 27.2 });
+assert.strictEqual(m.planlananlar(D3).length, 1);
+const oz3 = m.ozet(D3, {}, 'hepsi');
+assert.strictEqual(oz3.top.tesis, 3);
+assert.ok(m.cumle(D3, oz3, 'hepsi').endsWith('Planlanan inceleme sayısı 1.'));
+assert.ok(!m.cumle(D3, m.ozet(D3, {}, 'a'), 'a').includes('Planlanan'));
+assert.deepStrictEqual(m.dogrula(D3), []);
+
 console.log('istirak_inceleme_test: tamam');
