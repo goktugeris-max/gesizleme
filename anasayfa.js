@@ -85,7 +85,6 @@
     { ad: 'ISO 50001', href: '#iso', ikon: 'award', kilit: 'iso' },
     { ad: 'İştirak incelemeleri', href: '#inceleme', ikon: 'factory', kilit: 'inceleme' },
     { ad: 'Karbon ve iklim', href: '#karbon', ikon: 'leaf' },
-    { ad: 'Ekran döngüsü', href: '#sunum', ikon: 'presentation' },
   ];
 
   function damgaCiz() {

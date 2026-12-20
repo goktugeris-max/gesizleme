@@ -197,8 +197,9 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   listede ayrı başlık, yalnız "Tümü" süzgecinde. Parola ekranının altında da "Dosyadan aç" düğmesi var (şifrelemeden önce JSON önizleme; yalnız tarayıcıda). Önlem, TEP, GES ve tasarruf toplamlarına KATILMAZ; `IstInceleme.planlananlar(D)`. İlk liste: İZTARIM Bayındır süt, İZELMAN otoparkları (tek temsilî iğne), İzmir Otogarı.
 - **Ana sayfa vitrini (Özet, 19.12.2026, kullanıcı isteği; `anasayfa.js` → `window.AnaSayfa`):** üst bilgide veri tazeliği (`#ozetDamga`) ve Özet'ten tek
   seferde **yönetici girişi** (`#ozetGirisKap`: parola Elektrik şifreli dosyası tarayıcıda açılarak denetlenir, oturuma `elp` yazılır, sayfa yenilenir; parola
-  hiçbir yere gönderilmez). Modül kartları tek çerçevede (`.olcum-seridi`, 8 kart: GES, Elektrik, Doğalgaz, Su ve akaryakıt, ISO, **İştirak incelemeleri**,
-  Karbon, Ekran); her kartta veri türü etiketi (`.modul-etiket`) ve kaynak satırı (`.ozet-ayak`; GES'te dinamik tazelik). Kart içleri yine modüllerden
+  hiçbir yere gönderilmez). Modül kartları tek çerçevede (`.olcum-seridi`, 7 kart: GES, Elektrik, Doğalgaz, Su ve akaryakıt, ISO, **İştirak incelemeleri**,
+  Karbon; Ekran kartı 19.12.2026'da kullanıcı isteğiyle Özet'ten çıkarıldı, üst menüdeki Ekran sekmesi duruyor. Boşluk kalmasın diye xl'de İştirak kartı
+  2 sütun, md'de Karbon kartı 2 sütun kaplar; kart eklenip çıkarılırsa bu genişlikler yeniden ayarlanır); her kartta veri türü etiketi (`.modul-etiket`) ve kaynak satırı (`.ozet-ayak`; GES'te dinamik tazelik). Kart içleri yine modüllerden
   (`Dash.ozetKaydet(ad, {kart, bolum, uyarilar})`; `bolum` → `#ozetBolum-<ad>`, sayfa genişliğinde). **İştirak özeti** `AnaSayfa.inceleme()` içinde
   hesaplanır (veri `IstInceleme.veri()`, saf hesap `IstInceleme.ozet/cumle`; istirak-inceleme.js parola oturumdaysa veriyi sekme açılmadan sessizce açar):
   yönetici özeti + 5 hücreli şerit; **yapılan ve planlanan incelemeler ayrı sayılır**, planlananlar (tesiste ya da `noktalar[]`'da `tur`/`durum`/
@@ -206,7 +207,7 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   gerektirenler"e düşer. **Sistem yapısı** (`#ozetYapi`): sayaç şeridi + üç sütun (veri kaynakları ve anlık durumları, toplama/şifreleme/yayın katmanı,
   modüller ve kilit durumu). Kaynak, iş ve modül listeleri `anasayfa.js` içinde ELLE tutulur (`KAYNAKLAR`, `ISLER`, `ZAMANLANMIS`, `MODULLER`): yeni veri
   kaynağı, cron'lu iş ya da modül eklenince orası da güncellenir. Tazelik için yeni veri çekilmez; `CANLI`, `Dash.perf()`, `Ptf.guncelleme()`,
-  `Izmir.sonDonem()` ve bir kez `data/hava.json`'un `guncelleme` alanı okunur. Ekran kartındaki sayfa sayısı (7) `sunum.js` `sayfaAdi` ile aynı tutulur.
+  `Izmir.sonDonem()` ve bir kez `data/hava.json`'un `guncelleme` alanı okunur.
 - `collector/collect.py` — canlı veri toplayıcı. Çıktı: `data/durum.json` (`guncelleme`, `kaynaklar{ad:{ok,adet,hata}}`,
   `santraller[]`). Bir portal hata verirse o portalın eski verisi korunur; hiçbir portal için Secret yoksa hata verip çıkar.
   - **GoodWe SEMS** (hk.semsportal.com, CrossLogin): liste `v2/PowerStationMonitor/QueryPowerStationMonitor`, detay
