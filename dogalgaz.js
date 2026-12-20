@@ -160,6 +160,7 @@
     if (!window.Dash || !Dash.ozetKaydet || !S) return;
     const d = S.toplamOnDonem > 0 ? S.toplamDonem / S.toplamOnDonem - 1 : null, t = tahminYilSonu();
     Dash.ozetKaydet('dogalgaz', {
+      kutu: { deger: tr0(S.toplamDonem / 1000), birim: 'bin m³', alt: `Oca–${AY[S.ay - 1]} ${S.yil} tüketim. Geçen yıla göre <b class="${renkFark(d)}">${fark(d)}</b>` },
       kart: `<div class="grid grid-cols-2 gap-3 text-xs text-slate-500">
         <div><div class="text-[11px] text-slate-500">Oca–${AY[S.ay - 1]} ${S.yil}</div><div class="text-lg font-bold text-white">${tr0(S.toplamDonem / 1000)} <span class="text-xs text-slate-400">bin m³</span></div></div>
         <div><div class="text-[11px] text-slate-500">Geçen yıla göre</div><div class="text-lg font-bold ${renkFark(d)}">${fark(d)}</div></div>

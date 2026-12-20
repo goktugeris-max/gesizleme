@@ -370,6 +370,7 @@
       if (p > 0 && c - p >= 150000 && c / p - 1 >= 0.15) uyarilar.push({ modul: 'Elektrik', etiket: 'Dönem artışı', metin: `${ad}: Oca–${AY[ay - 1]} ${fark(c / p - 1)} (+${tr0((c - p) / 1000)} MWh).`, renk: 'text-amber-300', href: '#elektrik', puan: 30 + Math.min(45, (c - p) / 40000) });
     });
     Dash.ozetKaydet('elektrik', {
+      kutu: { deger: gwh(ger), birim: 'GWh', alt: `Oca–${AY[ay - 1]} ${yil} gerçek tüketim. Geçen yıla göre <b class="${renk}">${fark(d)}</b>` },
       kart: `<div class="grid grid-cols-2 gap-3 text-xs text-slate-500">
         <div><div class="text-[10px] uppercase tracking-wider text-slate-500">Oca–${AY[ay - 1]} ${yil}</div><div class="text-lg font-bold text-white">${gwh(ger)} <span class="text-xs text-slate-400">GWh</span></div></div>
         <div><div class="text-[10px] uppercase tracking-wider text-slate-500">Geçen yıla göre</div><div class="text-lg font-bold ${renk}">${fark(d)}</div></div>

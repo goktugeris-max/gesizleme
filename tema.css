@@ -137,12 +137,15 @@ code, pre, kbd, input.font-mono, textarea.font-mono { font-family: 'IBM Plex Mon
 html.dark .olcum-seridi { background: #1f2a3a; border-color: #1f2a3a; }
 .olcum-seridi > .glass-card { border: 0 !important; border-radius: 0 !important; }
 
-/* ---- Ana sayfa (Özet) vitrini (19.12.2026, anasayfa.js) ----
-   Modül kartları tek çerçevede (.olcum-seridi), her kartta veri türü etiketi ve kaynak satırı; "Sistem yapısı" paneli üç sütunlu akış. */
-.modul-etiket { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; font-size: 11.5px; line-height: 1; padding: .3rem .45rem; border: 1px solid var(--cizgi); border-radius: 6px; color: #64748b; }
-html.dark .modul-etiket { border-color: #1f2a3a; color: #94a3b8; }
-.ozet-ayak { margin-top: 1rem; padding-top: .6rem; border-top: 1px solid var(--cizgi-2); font-size: 11.5px; color: #64748b; }
-html.dark .ozet-ayak { border-color: #1f2a3a; color: #94a3b8; }
+/* ---- Ana sayfa (Özet) (19.12.2026, sadeleştirme 20.12.2026; anasayfa.js) ----
+   6 eşit modül kutusu tek çerçevede (.olcum-seridi, 3×2): her kutuda başlık, tek büyük rakam, bir açıklama satırı.
+   Fayda, İzmir, PTF ve sistem yapısı kapalı "Ayrıntılar" (<details>) içinde; "Sistem yapısı" üç sütunlu akış. */
+.ozet-kutu { min-height: 9.5rem; }
+.ozet-ayrintilar > summary { list-style: none; }
+.ozet-ayrintilar > summary::-webkit-details-marker { display: none; }
+.ozet-ayrintilar[open] .ozet-ayrintilar-ok { transform: rotate(180deg); }
+html:not(.dark) .ozet-ayrintilar > summary:hover { border-color: var(--kurum); }
+@media print { .ozet-ayrintilar > summary { display: none !important; } }
 .yapi-akis { padding: 0 !important; }
 .yapi-sutun { position: relative; padding: 1.25rem; }
 .yapi-sutun + .yapi-sutun { border-top: 1px solid var(--cizgi); }

@@ -51,6 +51,7 @@
   function ozetKayit(H) {
     if (!window.Dash || !Dash.ozetKaydet) return;
     Dash.ozetKaydet('kaynak', {
+      kutu: { deger: tr0(H.c / 1000), birim: 'bin m³ su', alt: `Oca–${AY[H.n - 1]} ${H.yil} su tüketimi. Geçen yıla göre <b class="${renkFark(H.p ? H.c / H.p - 1 : null, true)}">${fark(H.p ? H.c / H.p - 1 : null)}</b>; motorin <b class="${renkFark(H.motorinFark, true)}">${fark(H.motorinFark)}</b>` },
       kart: `<div class="grid grid-cols-2 gap-3 text-xs text-slate-500">
         <div><div class="text-[11px] text-slate-500">Su Oca–${AY[H.n - 1]}</div><div class="text-lg font-bold text-white">${tr0(H.c / 1000)} <span class="text-xs text-slate-400">bin m³</span></div><div class="text-[11px] ${renkFark(H.p ? H.c / H.p - 1 : null, true)}">${fark(H.p ? H.c / H.p - 1 : null)}</div></div>
         <div><div class="text-[11px] text-slate-500">Motorin (Oca–${AY[H.na - 1]})</div><div class="text-lg font-bold text-white">${(H.m.h1_2026 / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} <span class="text-xs text-slate-400">milyon lt</span></div><div class="text-[11px] ${renkFark(H.motorinFark, true)}">${fark(H.motorinFark)}</div></div></div>`,
