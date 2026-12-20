@@ -87,6 +87,16 @@
     { ad: 'Karbon ve iklim', href: '#karbon', ikon: 'leaf' },
   ];
 
+  // Giriş cümlesi: paneli tanıtır, sayıları veriden alır (sayıdan sonra ek yok)
+  function girisCumleCiz() {
+    const el = document.getElementById('ozetCumle'); if (!el) return;
+    const p = window.Dash && Dash.perf && Dash.perf(), I = window.IstInceleme, D = I && I.veri ? I.veri() : null;
+    const ges = p ? `${p.santraller.length} çatı güneş santrali` : 'çatı güneş santralleri';
+    const ist = D ? `iştirak şirketlerinin incelenen ${D.tesisler.filter((t) => !planMi(t)).length} tesisi` : 'iştirak tesislerindeki enerji incelemeleri';
+    el.textContent = `Belediyenin elektrik, doğalgaz, su ve akaryakıt tüketimi, ${ges}, ISO 50001 kapsamındaki 3 tesis ve ${ist} bu panelde tek yerden izlenir. `
+      + 'Canlı üretim saatlik, piyasa verisi her gün, tüketim kayıtları her ay güncellenir.';
+  }
+
   function damgaCiz() {
     const el = document.getElementById('ozetDamga'); if (!el) return;
     const p = window.Dash && Dash.perf && Dash.perf(), t = window.CANLI && zaman(CANLI.guncelleme), d = p && donem(p.son_donem);
@@ -190,7 +200,7 @@
     if (bekleyen) return;
     bekleyen = setTimeout(() => {
       bekleyen = null;
-      damgaCiz(); yapiCiz();
+      girisCumleCiz(); damgaCiz(); yapiCiz();
       if (window.lucide) lucide.createIcons();
     }, 30);
   }
