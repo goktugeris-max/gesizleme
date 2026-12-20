@@ -195,19 +195,20 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   Basın notundaki GES toplamı (yalnız ilk 5 tesis) panelden kaldırıldı, veri dosyasının notlarında duruyor.
   **Planlanan incelemeler (19.12.2026):** `noktalar` içinde `tur: "planlanan"` (ve `durum: "planlanan"`), şirket `sirket_ad` metniyle (şirket listesinde değil); haritada kesikli turuncu iğne,
   listede ayrı başlık, yalnız "Tümü" süzgecinde. Parola ekranının altında da "Dosyadan aç" düğmesi var (şifrelemeden önce JSON önizleme; yalnız tarayıcıda). Önlem, TEP, GES ve tasarruf toplamlarına KATILMAZ; `IstInceleme.planlananlar(D)`. İlk liste: İZTARIM Bayındır süt, İZELMAN otoparkları (tek temsilî iğne), İzmir Otogarı.
-- **Ana sayfa vitrini (Özet, 19.12.2026, kullanıcı isteği; `anasayfa.js` → `window.AnaSayfa`):** üst bilgide veri tazeliği (`#ozetDamga`) ve Özet'ten tek
-  seferde **yönetici girişi** (`#ozetGirisKap`: parola Elektrik şifreli dosyası tarayıcıda açılarak denetlenir, oturuma `elp` yazılır, sayfa yenilenir; parola
-  hiçbir yere gönderilmez). Modül kartları tek çerçevede (`.olcum-seridi`, 7 kart: GES, Elektrik, Doğalgaz, Su ve akaryakıt, ISO, **İştirak incelemeleri**,
-  Karbon; Ekran kartı 19.12.2026'da kullanıcı isteğiyle Özet'ten çıkarıldı, üst menüdeki Ekran sekmesi duruyor. Boşluk kalmasın diye xl'de İştirak kartı
-  2 sütun, md'de Karbon kartı 2 sütun kaplar; kart eklenip çıkarılırsa bu genişlikler yeniden ayarlanır); her kartta veri türü etiketi (`.modul-etiket`) ve kaynak satırı (`.ozet-ayak`; GES'te dinamik tazelik). Kart içleri yine modüllerden
-  (`Dash.ozetKaydet(ad, {kart, bolum, uyarilar})`; `bolum` → `#ozetBolum-<ad>`, sayfa genişliğinde). **İştirak özeti** `AnaSayfa.inceleme()` içinde
-  hesaplanır (veri `IstInceleme.veri()`, saf hesap `IstInceleme.ozet/cumle`; istirak-inceleme.js parola oturumdaysa veriyi sekme açılmadan sessizce açar):
-  yönetici özeti + 5 hücreli şerit; **yapılan ve planlanan incelemeler ayrı sayılır**, planlananlar (tesiste ya da `noktalar[]`'da `tur`/`durum`/
-  `inceleme_durumu` "planlanan" ya da `planlanan: true`) önlem, TEP ve GES tasarruf toplamlarına girmez; açık yüksek öncelikli önlemler (ilk 3) "Dikkat
-  gerektirenler"e düşer. **Sistem yapısı** (`#ozetYapi`): sayaç şeridi + üç sütun (veri kaynakları ve anlık durumları, toplama/şifreleme/yayın katmanı,
-  modüller ve kilit durumu). Kaynak, iş ve modül listeleri `anasayfa.js` içinde ELLE tutulur (`KAYNAKLAR`, `ISLER`, `ZAMANLANMIS`, `MODULLER`): yeni veri
-  kaynağı, cron'lu iş ya da modül eklenince orası da güncellenir. Tazelik için yeni veri çekilmez; `CANLI`, `Dash.perf()`, `Ptf.guncelleme()`,
-  `Izmir.sonDonem()` ve bir kez `data/hava.json`'un `guncelleme` alanı okunur.
+- **Ana sayfa (Özet; 19.12.2026 vitrin, 20.12.2026 kullanıcı isteğiyle SADELEŞTİRİLDİ; `anasayfa.js` → `window.AnaSayfa`):** sırasıyla (1) başlık, durum
+  cümlesi, veri tazeliği (`#ozetDamga`) ve Özet'ten tek seferde **yönetici girişi** (`#ozetGirisKap`: parola Elektrik şifreli dosyası tarayıcıda açılarak
+  denetlenir, oturuma `elp` yazılır, sayfa yenilenir; parola hiçbir yere gönderilmez); (2) **6 eşit modül kutusu** tek çerçevede (`.olcum-seridi`,
+  xl'de 3×2, sm'de 2×3): GES, Elektrik, Doğalgaz, Su ve akaryakıt, ISO 50001, İştirak incelemeleri. Her kutu AYNI yapıdadır: başlık + tek büyük rakam +
+  birim + bir açıklama satırı; modüller `Dash.ozetKaydet(ad, { kutu: { deger, birim, alt }, uyarilar })` verir (`kutu` yoksa eski `kart` HTML'i çizilir).
+  Etiket, kaynak satırı ya da çok rakamlı kart EKLEMEYİN (kullanıcı "karmaşık ve orantısız" buldu); 7. kutu eklenecekse ızgara yeniden düşünülür. Karbon
+  ve Ekran kutusu yok (Karbon'un kaçınılan CO₂ değeri GES kutusunun satırında); (3) "Dikkat gerektirenler" 4 satır, "Tümünü göster" 12; (4) kapalı gelen
+  **"Ayrıntılar"** (`<details id="ozetAyrintilar">`): fayda defteri, İzmir kent elektriği, PTF ve "Sistem yapısı" (`#ozetYapi`: sayaç şeridi + üç sütun —
+  veri kaynakları ve anlık durumları, toplama/şifreleme/yayın, modüller). Açılınca Chart.js grafikleri yeniden boyutlanır; aylık rapor yazdırılırken
+  Ayrıntılar açılır. **İştirak kutusu** `AnaSayfa.inceleme()` içinde hesaplanır (`IstInceleme.veri/ozet`; istirak-inceleme.js parola oturumdaysa
+  veriyi sekme açılmadan sessizce açar); yapılan ve **planlanan incelemeler ayrı sayılır**, planlananlar (tesiste ya da `noktalar[]`'da `tur`/`durum`/
+  `inceleme_durumu` "planlanan" ya da `planlanan: true`) önlem toplamına girmez; açık yüksek öncelikli önlemlerin ilk 3'ü dikkat listesine düşer.
+  Sistem yapısındaki kaynak, iş ve modül listeleri `anasayfa.js` içinde ELLE tutulur (`KAYNAKLAR`, `ISLER`, `ZAMANLANMIS`, `MODULLER`). Tazelik için yeni
+  veri çekilmez; `CANLI`, `Dash.perf()`, `Ptf.guncelleme()`, `Izmir.sonDonem()` ve bir kez `data/hava.json`'un `guncelleme` alanı okunur.
 - `collector/collect.py` — canlı veri toplayıcı. Çıktı: `data/durum.json` (`guncelleme`, `kaynaklar{ad:{ok,adet,hata}}`,
   `santraller[]`). Bir portal hata verirse o portalın eski verisi korunur; hiçbir portal için Secret yoksa hata verip çıkar.
   - **GoodWe SEMS** (hk.semsportal.com, CrossLogin): liste `v2/PowerStationMonitor/QueryPowerStationMonitor`, detay

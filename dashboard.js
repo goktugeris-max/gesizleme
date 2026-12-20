@@ -106,22 +106,25 @@
   const ozetModul = {};
   let dikkatAcik = false;
   function ozetKaydet(ad, d) { ozetModul[ad] = d; ozetModulCiz(); faydaCiz(); }
+  // Özet'teki modül kutusu: tek büyük rakam + birim + bir açıklama satırı (her modülde aynı yapı, kutular eşit boyda kalsın diye)
+  const kutuHtml = (k) => `<div class="text-3xl font-semibold text-white tabular-nums leading-none">${k.deger}<span class="text-base font-semibold text-slate-400 ml-1.5">${k.birim || ''}</span></div>
+    <p class="text-xs text-slate-400 mt-2.5 leading-relaxed">${k.alt || ''}</p>`;
   function ozetModulCiz() {
-    ['elektrik', 'dogalgaz', 'kaynak', 'iso', 'inceleme'].forEach((ad) => { const el = document.getElementById('ozet-' + ad); if (el && ozetModul[ad] && ozetModul[ad].kart) el.innerHTML = ozetModul[ad].kart; });
+    ['elektrik', 'dogalgaz', 'kaynak', 'iso', 'inceleme'].forEach((ad) => { const el = document.getElementById('ozet-' + ad), m = ozetModul[ad]; if (!el || !m) return; if (m.kutu) el.innerHTML = kutuHtml(m.kutu); else if (m.kart) el.innerHTML = m.kart; });
     // sayfa genişliğinde modül bölümü (şimdilik iştirak incelemeleri): #ozetBolum-<ad>
     Object.entries(ozetModul).forEach(([ad, m]) => { const el = document.getElementById('ozetBolum-' + ad); if (el && m.bolum) el.innerHTML = m.bolum; });
     if (window.AnaSayfa) AnaSayfa.ciz();
     if (window.lucide) lucide.createIcons();
     const kutu = document.getElementById('ozetDikkat'); if (!kutu) return;
     const hepsi = Object.values(ozetModul).flatMap((m) => m.uyarilar || []).sort((a, b) => b.puan - a.puan);
-    const goster = dikkatAcik ? hepsi.slice(0, 12) : hepsi.slice(0, 6);
+    const goster = dikkatAcik ? hepsi.slice(0, 12) : hepsi.slice(0, 4);
     kutu.innerHTML = (hepsi.length ? goster.map((o) => `
       <a href="${o.href}" class="flex flex-col sm:flex-row sm:items-start gap-0.5 sm:gap-3 px-2 py-2 rounded-lg hover:bg-slate-800/70 transition">
         <span class="flex items-baseline gap-2 sm:contents">
           <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:w-16 sm:shrink-0 sm:mt-0.5">${esc(o.modul)}</span>
           <span class="text-[11px] font-semibold ${o.renk} sm:whitespace-nowrap sm:mt-0.5 sm:w-36 sm:shrink-0">${esc(o.etiket)}</span></span>
         <span class="text-xs sm:text-[13px] text-slate-300 min-w-0 break-words">${esc(o.metin)}</span></a>`).join('') : '<p class="px-2 py-4 text-center text-slate-500 text-sm">Şu an dikkat gerektiren bir durum yok.</p>')
-      + (hepsi.length > 6 ? `<button onclick="Dash.dikkatGenislet()" class="mt-2 w-full text-center text-xs font-semibold text-slate-400 hover:text-slate-200 py-2 rounded-lg border border-dashed border-slate-700">${dikkatAcik ? 'Daha az göster' : 'Tümünü göster (' + Math.min(12, hepsi.length) + ')'}</button>` : '');
+      + (hepsi.length > 4 ? `<button onclick="Dash.dikkatGenislet()" class="mt-2 w-full text-center text-xs font-semibold text-slate-400 hover:text-slate-200 py-2 rounded-lg border border-dashed border-slate-700">${dikkatAcik ? 'Daha az göster' : 'Tümünü göster (' + Math.min(12, hepsi.length) + ')'}</button>` : '');
   }
 
 
@@ -158,14 +161,12 @@
     const canli = M.map((m) => canliBul(m.s)).filter(Boolean);
     const anlik = topla(canli.map((c) => c.anlik_kw));
     const sorunlu = canli.filter((c) => c.durum === 'Arızalı' || c.durum === 'Haberleşme Yok');
-    const k = (e, d, r) => `<div><div class="text-[10px] uppercase tracking-wider text-slate-500">${e}</div><div class="text-lg font-bold ${r || 'text-white'}">${d}</div></div>`;
-    document.getElementById('ozetGes').innerHTML =
-      k('Kurulu güç', tr0(kw) + ' <span class="text-xs text-slate-400">kW</span>') +
-      k('Anlık', canli.length ? tr1(anlik) + ' <span class="text-xs text-slate-400">kW</span>' : '—') +
-      k(`${yil} üretimi`, mwh(uretim)) +
-      k('Verim', yuzde(verim), verimSinifi(verim).yazi);
     const ef = window.Karbon ? Karbon.efElek() : 0.479, kac = (topla(M.map((m) => m.uretim)) * ef) / 1000;
-    document.getElementById('ozetKarbon').innerHTML = `<div class="text-[10px] uppercase tracking-wider text-slate-500">${yil} GES ile kaçınılan CO₂</div><div class="text-lg font-bold text-lime-300">${tr0(kac)} <span class="text-xs text-slate-400">t</span></div>`;
+    const gesEl = document.getElementById('ozetGes');
+    if (gesEl) gesEl.innerHTML = kutuHtml({ deger: (uretim / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 0 }), birim: 'MWh',
+      alt: `Oca–${AY_UZUN[ay - 1].slice(0, 3)} ${yil} üretim, ${tr0(kw)} kW kurulu güç. Verim <b class="${verimSinifi(verim).yazi}">${yuzde(verim)}</b>; kaçınılan CO₂ ${tr0(kac)} t${canli.length ? `; anlık ${tr1(anlik)} kW` : ''}` });
+    const karbonEl = document.getElementById('ozetKarbon');   // eski düzen; Özet'te artık yok
+    if (karbonEl) karbonEl.innerHTML = `<div class="text-lg font-bold text-lime-300">${tr0(kac)} <span class="text-xs text-slate-400">t</span></div>`;
     const cumle = document.getElementById('ozetCumle');
     if (cumle) cumle.textContent = `${PERF.santraller.length} çatı santralinin kurulu gücü ${tr0(kw)} kW. ${yil} Ocak–${AY_UZUN[ay - 1]} döneminde üretim, beklenene göre ${yuzde(verim)} düzeyinde.${canli.length ? ` Canlı izlenen ${canli.length} santralden ${canli.length - sorunlu.length} tanesi sorunsuz, ${sorunlu.length} tanesinde sorun var.` : ''}`;
     const u = document.getElementById('ozetUyari');
@@ -457,7 +458,8 @@
       if (koyu) document.documentElement.classList.remove('dark');
       const geri = () => { if (koyu) document.documentElement.classList.add('dark'); window.removeEventListener('afterprint', geri); };
       window.addEventListener('afterprint', geri);
-      setTimeout(() => { Object.values(grafik).forEach((g) => g && g.resize()); window.print(); }, 300);
+      const ayr = document.getElementById('ozetAyrintilar'); if (ayr) ayr.open = true;   // rapora ayrıntılar da girsin
+      setTimeout(() => { Object.values(grafik).forEach((g) => g && g.resize()); if (window.Chart && Chart.instances) Object.values(Chart.instances).forEach((g) => g.resize()); window.print(); }, 300);
     },
     sirala(k) { sirala = { anahtar: k, yon: sirala.anahtar === k ? -sirala.yon : (k === 'ad' ? 1 : -1) }; tabloCiz(); },
     dikkatGenislet() { dikkatAcik = !dikkatAcik; ozetModulCiz(); },

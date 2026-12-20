@@ -121,6 +121,7 @@
     const fark = { elek: 0, gaz: 0, seri: 0 };
     liste.forEach((x) => { const o = TEP_ORAN[x.s.birim]; if (!o || !x.c.n) return; const d = x.c.r - x.c.t; if (x.s.birim === 'kWh') fark.elek += d; else fark.gaz += d; fark.seri++; });
     Dash.ozetKaydet('iso', {
+      kutu: { deger: tr0(tepT.elek + tepT.gaz), birim: 'TEP', alt: `${yil} elektrik ve doğalgaz, 3 tesis. Referansı aşan seri sayısı <b class="${asan.length ? 'text-amber-300' : 'text-emerald-400'}">${asan.length}</b>` },
       fayda: { yil, ...fark },
       kart: `<div class="grid grid-cols-2 gap-3 text-xs text-slate-500">
         <div><div class="text-[10px] uppercase tracking-wider text-slate-500">${yil} izlenen seri</div><div class="text-lg font-bold text-white">${liste.length}</div></div>

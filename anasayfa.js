@@ -161,65 +161,26 @@
       <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">${[['iyi', 'Güncel ya da açık'], ['hata', 'Son toplamada hata'], ['notr', 'Bekleniyor, sabit ya da kilitli']].map(([k, t]) => `<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full" style="background:${RENK[k]}"></span>${t}</span>`).join('')}</div>`;
   }
 
-  function gesAyakCiz() {
-    const el = document.querySelector('[data-tazelik="ges"]'); if (!el) return;
-    const p = window.Dash && Dash.perf && Dash.perf(), t = window.CANLI && zaman(CANLI.guncelleme), d = p && p.son_donem;
-    if (!d) return;
-    el.textContent = `Aylık üretim: Ocak–${AY[d.ay - 1]} ${d.yil}${t ? `. Canlı veri: ${t}` : ''}`;
-  }
-
-  // ---------- İştirak incelemeleri özeti (kart + sayfa genişliğinde bölüm + dikkat listesi) ----------
-  // Veri ve saf hesaplar istirak-inceleme.js'ten (IstInceleme.veri/ozet/cumle). Yapılan ve PLANLANAN incelemeler ayrı sayılır;
-  // planlananlar önlem, TEP ve tasarruf toplamlarına girmez. Planlanan sayılan: tesiste durum / inceleme_durumu "planlanan"
-  // (büyük-küçük harf fark etmez) ya da planlanan: true; ek noktalarda (noktalar[]) tur ya da durum "planlanan".
-  const ONCELIK_RENK = { 'Hemen': '#3f8fd2', 'Yüksek': '#ef4444', 'Orta': '#f59e0b' };
-  const DURUM_RENK = { 'Önerildi': '#94a3b8', 'Planlandı': '#3f8fd2', 'Uygulanıyor': '#f5b301', 'Tamamlandı': '#10b981', 'Uygulanmayacak': '#64748b' };
+  // ---------- İştirak incelemeleri özeti (Özet kutusu + dikkat listesi) ----------
+  // Veri ve saf hesaplar istirak-inceleme.js'ten (IstInceleme.veri/ozet). Yapılan ve PLANLANAN incelemeler ayrı sayılır;
+  // planlananlar önlem toplamlarına girmez. Planlanan sayılan: tesiste durum / inceleme_durumu "planlanan" (büyük-küçük harf
+  // fark etmez) ya da planlanan: true; ek noktalarda (noktalar[]) tur ya da durum "planlanan".
   const planMi = (x) => !!x && (x.planlanan === true || [x.durum, x.inceleme_durumu, x.tur].some((v) => /^planlan/i.test(String(v || '').trim())));
-  const cubuk = (parcalar) => { const t = parcalar.reduce((a, p) => a + p.n, 0) || 1; return `<div class="flex h-2 rounded-full overflow-hidden bg-slate-800">${parcalar.filter((p) => p.n).map((p) => `<div title="${esc(p.ad)}: ${p.n}" style="width:${(p.n / t) * 100}%;background:${p.renk}"></div>`).join('')}</div>`; };
-  const renkli = (r) => `<span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style="background:${r}"></span>`;
   function inceleme() {
     const I = window.IstInceleme;
     if (!window.Dash || !Dash.ozetKaydet || !I || !I.veri) return;
     const D = I.veri();
-    const baslik = `<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h3 class="text-lg font-semibold text-white flex items-center gap-2"><i data-lucide="factory" class="w-4 h-4 text-slate-400"></i>İştirak teknik incelemeleri</h3>
-      <a href="#inceleme" class="text-xs font-semibold text-slate-400 hover:text-white hover:underline">Tesis sayfaları, harita ve önlem takibi</a></div>`;
     if (!D) {
-      if (I.yuklemeDurumu && I.yuklemeDurumu() === 'yok') {
-        const m = '<p class="text-xs text-slate-500 mt-3">İnceleme verisi henüz yayında değil.</p>';
-        Dash.ozetKaydet('inceleme', { kart: m, bolum: baslik + m, uyarilar: [] });
-      }
-      return;   // parola yoksa sayfadaki "Yönetici girişi gerekir" yazısı kalır
+      if (I.yuklemeDurumu && I.yuklemeDurumu() === 'yok') Dash.ozetKaydet('inceleme', { kart: '<p class="text-xs text-slate-500 mt-1">İnceleme verisi henüz yayında değil.</p>', uyarilar: [] });
+      return;   // parola yoksa kutudaki "Yönetici girişi gerekir" yazısı kalır
     }
     const yapilan = D.tesisler.filter((t) => !planMi(t));
     const plan = D.tesisler.filter(planMi).concat((D.noktalar || []).filter(planMi));
-    const Dy = Object.assign({}, D, { tesisler: yapilan });
-    const oz = I.ozet(Dy, I.takipVeri(), 'hepsi'), t = oz.top, sirketSay = oz.sirketler.filter((x) => x.tesis).length;
+    const oz = I.ozet(Object.assign({}, D, { tesisler: yapilan }), I.takipVeri(), 'hepsi'), t = oz.top, sirketSay = oz.sirketler.filter((x) => x.tesis).length;
     const acik = oz.tesisler.flatMap(({ t: x, o }) => o.acikYuksek.map((on) => ({ x, on })));
-    const sayi = I.sayi, aralik = I.aralik;
-    const tlY = (a, b) => { const f = (n) => (n >= 1e6 ? `${sayi(n / 1e6, 2)} milyon TL` : `${sayi(n)} TL`); return Math.abs(a - b) < 1 ? f(a) : `${f(a)} ile ${f(b)}`; };
-    const planAd = plan.map((x) => x.kisa || x.ad).filter(Boolean);
-    const k = (e, d, r) => `<div><div class="text-[11px] text-slate-500">${e}</div><div class="text-lg font-bold tabular-nums ${r || 'text-white'}">${d}</div></div>`;
-    const kart = `<div class="grid grid-cols-2 gap-3 text-xs text-slate-500">
-      ${k('İncelenen tesis', String(t.tesis))}${k('Planlanan inceleme', String(plan.length), plan.length ? 'text-sky-400' : 'text-slate-300')}
-      ${k('Önerilen önlem', String(t.onlem))}${k('Açık yüksek öncelikli', String(acik.length), acik.length ? 'text-amber-300' : 'text-emerald-400')}</div>`;
-    const hucre = (bas, deger, govde, renk) => `<div class="glass-card p-5 flex flex-col"><div class="text-sm text-slate-400 font-medium">${bas}</div><div class="text-3xl font-semibold mt-2 leading-none tabular-nums ${renk || 'text-white'}">${deger}</div><div class="mt-3 text-xs text-slate-400 space-y-1.5 flex-1">${govde}</div></div>`;
-    const birim = (b) => `<span class="text-base font-semibold text-slate-400 ml-1">${b}</span>`;
-    const onc = ['Hemen', 'Yüksek', 'Orta'].map((x) => ({ ad: x, n: t.oncelik[x] || 0, renk: ONCELIK_RENK[x] }));
-    onc.push({ ad: 'Diğer', n: t.onlem - onc.reduce((a, p) => a + p.n, 0), renk: '#94a3b8' });
-    const durumlar = Object.keys(DURUM_RENK);
-    const serit = [
-      hucre('Yapılan inceleme', String(t.tesis), `<div>${sirketSay} iştirak şirketi: ${oz.sirketler.filter((x) => x.tesis).map((x) => esc(x.s.kisa || x.s.ad)).join(', ')}</div>`),
-      hucre('Planlanan inceleme', String(plan.length), plan.length ? `<div>${planAd.map(esc).join(', ')}</div><div class="text-[11px] text-slate-500">Toplamlara katılmaz.</div>` : '<div class="text-[11px] text-slate-500">Planlanmış yeni inceleme yok.</div>', plan.length ? 'text-sky-400' : 'text-white'),
-      hucre('Önerilen önlem', String(t.onlem), `${cubuk(onc)}<div class="flex flex-wrap gap-x-3">${onc.filter((p) => p.n).map((p) => `<span>${renkli(p.renk)}${p.ad === 'Hemen' ? 'Hemen (maliyetsiz)' : p.ad} ${p.n}</span>`).join('')}</div>`),
-      hucre('Önlem takibi', t.oran == null ? '—' : '%' + Math.round(t.oran * 100) + birim('tamamlandı'), `${cubuk(durumlar.map((d) => ({ ad: d, n: t.durum[d] || 0, renk: DURUM_RENK[d] })))}<div class="flex flex-wrap gap-x-3">${durumlar.filter((d) => t.durum[d]).map((d) => `<span>${renkli(DURUM_RENK[d])}${d} ${t.durum[d]}</span>`).join('')}</div>`, t.tamam ? 'text-emerald-400' : 'text-white'),
-      hucre('Çatı GES potansiyeli', t.gesSay ? aralik(t.gesMin, t.gesMax, 1) + birim('kWp') : '—', `${t.tlSay ? `<div>Yıllık tasarruf ${esc(tlY(t.tlMin, t.tlMax))}</div>` : ''}<div class="text-[11px] text-slate-500">Yalnız yapılan incelemeler; senaryolar alternatiftir, toplanmaz.</div>`),
-    ].join('');
-    const cumle = I.cumle(Dy, oz, 'hepsi') + (plan.length ? ` Planlanan inceleme sayısı ${plan.length}.` : '');
+    const acikRenk = acik.length ? 'text-amber-300' : 'text-emerald-400';
     Dash.ozetKaydet('inceleme', {
-      kart,
-      bolum: `${baslik}<p class="text-sm sm:text-base text-slate-300 mt-1.5 max-w-4xl leading-relaxed">${esc(cumle)}${I.geciciMi && I.geciciMi() ? ' <b class="text-amber-300">(Dosyadan açıldı, kaydedilmedi.)</b>' : ''}</p>
-        <div class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 mt-4">${serit}</div>`,
+      kutu: { deger: String(t.tesis), birim: 'tesis incelendi', alt: `${sirketSay} iştirak şirketi, ${t.onlem} önlem önerildi. Açık yüksek öncelikli önlem <b class="${acikRenk}">${acik.length}</b>${plan.length ? `; planlanan inceleme ${plan.length}` : ''}${I.geciciMi && I.geciciMi() ? ' (dosyadan açıldı)' : ''}` },
       uyarilar: acik.slice(0, 3).map(({ x, on }) => ({ modul: 'İştirak incelemeleri', etiket: 'Yüksek öncelikli önlem', metin: `${x.kisa || x.ad}: ${on.metin}`, renk: 'text-amber-300', href: '#inceleme', puan: 22 })),
     });
   }
@@ -229,7 +190,7 @@
     if (bekleyen) return;
     bekleyen = setTimeout(() => {
       bekleyen = null;
-      damgaCiz(); gesAyakCiz(); yapiCiz();
+      damgaCiz(); yapiCiz();
       if (window.lucide) lucide.createIcons();
     }, 30);
   }
@@ -239,6 +200,9 @@
     girisAc() { girisAcik = true; girisHata = ''; girisCiz(); },
     girisKapat() { girisAcik = false; girisHata = ''; girisCiz(); },
   };
+  // "Ayrıntılar" kapalıyken çizilen grafikler (İzmir, PTF) sıfır boyutta kalır; açılınca yeniden boyutlanır
+  const ayr = document.getElementById('ozetAyrintilar');
+  if (ayr) ayr.addEventListener('toggle', () => { if (ayr.open && window.Chart && Chart.instances) Object.values(Chart.instances).forEach((g) => { try { g.resize(); } catch (e) { /* gizli grafik */ } }); });
   girisCiz();
   ciz();
   inceleme();
