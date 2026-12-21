@@ -22,7 +22,7 @@ IL = "izmir"
 GRUP = ["aydinlatma", "mesken", "sanayi", "tarim", "ticaret", "diger"]
 # yanıttaki alan adı (küçük harf, aksansız) bu parçalardan birini içeriyorsa o gruba aittir
 ANAHTAR = {
-    "aydinlatma": ("lighting", "aydinlatma", "illumination"),
+    "aydinlatma": ("lighting", "lightning", "aydinlatma", "illumination"),  # EPİAŞ alanı "lightning" yazıyor
     "mesken": ("residen", "mesken", "household"),
     "sanayi": ("industr", "sanayi"),
     "tarim": ("agricultur", "irrigation", "tarim"),
