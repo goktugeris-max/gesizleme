@@ -22,7 +22,7 @@
     // Gömülü görünüm (vitrin.html içindeki pencere): ?gomulu=1 → koyu tema (kaydedilmez), uyarı/arıza listeleri gizli, etkileşim yok
     (function () { try { if (new URLSearchParams(location.search).has('gomulu')) document.documentElement.classList.add('dark', 'gomulu'); } catch (e) {} })();
     window.koyuMu = () => document.documentElement.classList.contains('dark');
-    window.TV = () => (window.koyuMu() ? '#9d95ee' : '#211950');
+    window.TV = () => (window.koyuMu() ? '#8fdcff' : '#17427a');
     window.temaDegistir = () => { try { localStorage.setItem('tema', window.koyuMu() ? 'acik' : 'koyu'); } catch (e) {} location.reload(); };
   </script>
   <link rel="stylesheet" href="tema.css" />
@@ -30,7 +30,7 @@
   <link rel="icon" href="logo-dik.png" type="image/png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <meta name="theme-color" content="#211950" />
+  <meta name="theme-color" content="#17427a" />
   <style>
 
     /* Kaydırmayla sekme değişimi için tarayıcının 'geri' hareketini kapat */
@@ -80,7 +80,7 @@
       body { background: #fff !important; padding: 0 !important; }
       main { max-width: none !important; padding: 0 12px !important; }
       #tab-ozet a { color: inherit; }
-      #tab-ozet h2, #tab-ozet h3, #tab-ozet h4 { color: #211950 !important; }
+      #tab-ozet h2, #tab-ozet h3, #tab-ozet h4 { color: #17427a !important; }
       #tab-ozet > section:first-of-type { background: none !important; border: 1px solid #cbd5e1 !important; }
       #tab-ozet section, #tab-ozet .glass-card { break-inside: avoid; }
       @page { size: A4; margin: 12mm; }
@@ -92,6 +92,7 @@
     html.gomulu #liveBar, html.gomulu #temaBtn, html.gomulu header button, html.gomulu header a[href="#veri"] { display: none !important; }
     html.gomulu header { position: static !important; }
   </style>
+  <link rel="stylesheet" href="iklim/iklim-panel.css" />
 </head>
 <body class="min-h-screen font-sans antialiased pb-14">
 

@@ -1,0 +1,33 @@
+/* 2. AŞAMA: panelin renklerini iklim yolculuğuna bağlar. tema.css'ten ve index.html'deki <style> bloğundan SONRA yüklenir.
+   Yalnız renk değiştirir: yerleşim, IBM Plex Sans, 1 px çizgi, gölgesiz panel ve 8/6 px köşe kuralları aynen kalır.
+   Geri almak için index.html'deki bağlantıyı silmek yeterlidir. Durum renklerine (--ok, --uyari, --hata) dokunmaz. */
+:root {
+  --kurum: var(--iy-vurgu); --kurum-koyu: #0f2f5a; --kurum-acik: var(--iy-vurgu-zemin);
+  --sayfa: #edf3f8; --yuzey: #ffffff; --yuzey-2: #f6fafd;
+  --cizgi: var(--iy-cizgi); --cizgi-2: #e3ebf3;
+  --yazi: var(--iy-yazi); --yazi-2: var(--iy-yazi-2); --yazi-3: var(--iy-yazi-3);
+}
+html:not(.dark) [class*="border-amber-500/"], html:not(.dark) .border-amber-400 { border-color: #a9cdea !important; }
+
+/* koyu tema: seçiciler boşlukla başlar ki hover:bg-... sınıfları yakalanmasın */
+html.dark { --cizgi: var(--iy-cizgi); --cizgi-2: #1f3650; --yuzey: var(--iy-yuzey); --yuzey-2: var(--iy-yuzey-2); }
+html.dark body { background-color: var(--iy-zemin); color: var(--iy-yazi); }
+html.dark header { background: var(--iy-zemin) !important; border-color: var(--iy-cizgi) !important; }
+html.dark #subNav { background: var(--iy-yuzey) !important; border-color: var(--iy-cizgi) !important; }
+html.dark .glass-card { background: var(--iy-yuzey); border-color: var(--iy-cizgi); }
+html.dark a.glass-card:hover, html.dark button.glass-card:hover { background: var(--iy-yuzey-2); border-color: var(--iy-vurgu); }
+html.dark .olcum-seridi { background: var(--iy-cizgi); border-color: var(--iy-cizgi); }
+html.dark .bg-slate-950, html.dark .bg-slate-900, html.dark [class^="bg-slate-900/"], html.dark [class*=" bg-slate-900/"] { background-color: #0d2039; }
+html.dark .bg-slate-800, html.dark [class^="bg-slate-800/"], html.dark [class*=" bg-slate-800/"] { background-color: var(--iy-yuzey-2); }
+html.dark .bg-slate-700 { background-color: #2c4a6b; }
+html.dark .border-slate-600, html.dark .border-slate-700, html.dark .border-slate-800, html.dark [class^="border-slate-800/"], html.dark [class*=" border-slate-800/"], html.dark .yapi-satir { border-color: var(--iy-cizgi); }
+html.dark [class^="divide-slate-800"] > :not([hidden]) ~ :not([hidden]), html.dark [class*=" divide-slate-800"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--iy-cizgi); }
+html.dark .text-slate-400, html.dark .text-slate-500, html.dark .text-slate-600 { color: var(--iy-yazi-3); }
+/* vurgu: yalnız düğme ve sekmelerde. Aynı sınıflar tabloda durum anlamı taşır (ör. verim %85-95 sarı); onlara dokunulmaz. */
+html.dark button.text-amber-300, html.dark button.text-cyan-300, html.dark .text-cyan-300, html.dark .text-cyan-400, html.dark .text-sky-300, html.dark .text-sky-400 { color: var(--iy-vurgu); }
+html.dark button[class*=" bg-amber-500/"], html.dark button[class*=" bg-cyan-500/"] { background-color: var(--iy-vurgu-zemin); border-color: #2f5f8f; }
+html.dark button.bg-amber-500, html.dark button.bg-cyan-500, html.dark button.bg-cyan-600, html.dark button.bg-emerald-600 { background-color: var(--iy-vurgu); color: var(--iy-vurgu-uzeri) !important; }
+html.dark button.bg-amber-500 *, html.dark button.bg-cyan-600 *, html.dark button.bg-emerald-600 * { color: inherit !important; }
+html.dark .hover\:bg-amber-400:hover, html.dark .hover\:bg-cyan-500:hover, html.dark .hover\:bg-emerald-500:hover { background-color: #a5daff; }
+html.dark .yapi-no { background: var(--iy-vurgu); color: var(--iy-vurgu-uzeri); }
+html.dark a:focus-visible, html.dark button:focus-visible, html.dark summary:focus-visible, html.dark [tabindex]:focus-visible { outline-color: var(--iy-vurgu); }
