@@ -10,7 +10,7 @@
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   const AY_UZUN = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   // yıllar eskiden yeniye gri-maviden koyu maviye (iklim paleti); içinde bulunulan yıl en belirgin
-  const YIL_RENK = () => (koyuMu() ? { 2023: '#52647f', 2024: '#8296b3', 2025: '#4aa8e6', 2026: TV() } : { 2023: '#b4c0cf', 2024: '#7f93ab', 2025: '#3f8fd2', 2026: TV() });
+  const YIL_RENK = () => (koyuMu() ? { 2023: '#52647f', 2024: '#8296b3', 2025: '#3f8fd2', 2026: TV() } : { 2023: '#b4c0cf', 2024: '#7f93ab', 2025: '#3f8fd2', 2026: TV() });
 
   let E = null, yuklendi = false, cizildi = false, secim = 'gercek';
   const grafik = {};
@@ -75,7 +75,7 @@
     const anahtar = secim;
     const setler = yilSayi().map((y) => ({
       label: String(y), data: E.aylik[String(y)][anahtar], borderColor: YIL_RENK()[y] || '#94a3b8', backgroundColor: YIL_RENK()[y] || '#94a3b8',
-      borderWidth: y === E.son_donem.yil ? 3 : 2, tension: 0.3, pointRadius: y === E.son_donem.yil ? 3 : 0, spanGaps: false,
+      borderWidth: y === E.son_donem.yil ? 3.5 : (y === E.son_donem.yil - 1 ? 2.5 : 1.5), borderDash: y < E.son_donem.yil - 1 ? [5, 4] : [], tension: 0.3, pointRadius: 0, spanGaps: false,
     }));
     cizGrafik('chElAylik', {
       type: 'line', data: { labels: AY, datasets: setler },
@@ -101,8 +101,8 @@
     });
     cizGrafik('chElGes', {
       data: { labels: etiket, datasets: [
-        { type: 'bar', label: 'GES net üretim (kWh)', data: ges, backgroundColor: TV(), borderRadius: 3, yAxisID: 'y', order: 2 },
-        { type: 'line', label: 'Tüketimdeki pay (%)', data: pay, borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 2, tension: 0.3, pointRadius: 0, yAxisID: 'y1', order: 1 },
+        { type: 'bar', label: 'GES net üretim (kWh)', data: ges, backgroundColor: TV() + (koyuMu() ? '99' : 'bb'), borderRadius: 3, yAxisID: 'y', order: 2 },
+        { type: 'line', label: 'Tüketimdeki pay (%)', data: pay, borderColor: koyuMu() ? '#34d399' : '#10b981', backgroundColor: koyuMu() ? '#34d399' : '#10b981', borderWidth: 2, tension: 0.3, pointRadius: 0, yAxisID: 'y1', order: 1 },
       ] },
       options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
         plugins: { legend: { position: 'bottom' } },
