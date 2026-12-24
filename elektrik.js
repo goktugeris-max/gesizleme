@@ -9,7 +9,8 @@
 (function () {
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   const AY_UZUN = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-  const YIL_RENK = { 2023: '#64748b', 2024: '#7a5cc7', 2025: '#3f8fd2', 2026: TV() };
+  // yıllar eskiden yeniye gri-maviden koyu maviye (iklim paleti); içinde bulunulan yıl en belirgin
+  const YIL_RENK = () => (koyuMu() ? { 2023: '#52647f', 2024: '#8296b3', 2025: '#4aa8e6', 2026: TV() } : { 2023: '#b4c0cf', 2024: '#7f93ab', 2025: '#3f8fd2', 2026: TV() });
 
   let E = null, yuklendi = false, cizildi = false, secim = 'gercek';
   const grafik = {};
@@ -73,7 +74,7 @@
   function aylikGrafik() {
     const anahtar = secim;
     const setler = yilSayi().map((y) => ({
-      label: String(y), data: E.aylik[String(y)][anahtar], borderColor: YIL_RENK[y] || '#94a3b8', backgroundColor: YIL_RENK[y] || '#94a3b8',
+      label: String(y), data: E.aylik[String(y)][anahtar], borderColor: YIL_RENK()[y] || '#94a3b8', backgroundColor: YIL_RENK()[y] || '#94a3b8',
       borderWidth: y === E.son_donem.yil ? 3 : 2, tension: 0.3, pointRadius: y === E.son_donem.yil ? 3 : 0, spanGaps: false,
     }));
     cizGrafik('chElAylik', {
@@ -140,7 +141,7 @@
   function dagilim(id, veri, baslik) {
     const { yil, ay } = E.son_donem;
     const satir = Object.entries(veri).map(([ad, y]) => [ad, topla(y[String(yil)], ay)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    const renk = [TV(), '#3f8fd2', '#7a5cc7', '#10b981', '#d9822b', '#94a3b8'];
+    const renk = koyuMu() ? [TV(), '#4aa8e6', '#3cc4bd', '#56cfa6', '#e0a15c', '#a3b2c9'] : [TV(), '#3f8fd2', '#0d7f7c', '#24846a', '#d9822b', '#94a3b8'];
     cizGrafik(id, {
       type: 'doughnut', data: { labels: satir.map(([a]) => a), datasets: [{ data: satir.map(([, v]) => v), backgroundColor: satir.map((_, i) => renk[i % renk.length]), borderWidth: 0 }] },
       options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom' },

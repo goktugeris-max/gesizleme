@@ -8,7 +8,7 @@
 (function () {
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   const AY_UZUN = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-  const YIL_RENK = () => ({ 2022: '#94a3b8', 2023: '#64748b', 2024: '#7a5cc7', 2025: '#3f8fd2', 2026: TV() });
+  const YIL_RENK = () => (koyuMu() ? { 2022: '#3d4d66', 2023: '#52647f', 2024: '#8296b3', 2025: '#4aa8e6', 2026: TV() } : { 2022: '#d3dce7', 2023: '#b4c0cf', 2024: '#7f93ab', 2025: '#3f8fd2', 2026: TV() });
   // Kg CO₂e / m³: kurumsal raporun doğalgaz emisyonundan geri hesaplandı (1.970 t / 987.899 m³ ≈ 1,994). Resmî tabloyla doğrulayın.
   const PARAM_ANAHTAR = 'dogalgaz_v1_param', AD_ANAHTAR = 'dogalgaz_v1_adlar';
   const VARSAYILAN = { kg_m3: 1.994 };
