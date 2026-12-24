@@ -202,7 +202,7 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   birim + bir açıklama satırı; modüller `Dash.ozetKaydet(ad, { kutu: { deger, birim, alt }, uyarilar })` verir (`kutu` yoksa eski `kart` HTML'i çizilir).
   Etiket, kaynak satırı ya da çok rakamlı kart EKLEMEYİN (kullanıcı "karmaşık ve orantısız" buldu); 7. kutu eklenecekse ızgara yeniden düşünülür. Karbon
   ve Ekran kutusu yok (Karbon'un kaçınılan CO₂ değeri GES kutusunun satırında); (3) "Dikkat gerektirenler" 4 satır, "Tümünü göster" 12; (4) kapalı gelen
-  **"Ayrıntılar"** (`<details id="ozetAyrintilar">`): fayda defteri, İzmir kent elektriği, PTF ve "Sistem yapısı" (`#ozetYapi`: sayaç şeridi + üç sütun —
+  **"Ayrıntılar"** (`<details id="ozetAyrintilar">`): fayda defteri, İzmir kent elektriği, PTF, "İzmir'in iklim yolculuğu" görseli (`izmirin_iklim.png`, kullanıcının kendi tasarımı, 24.12.2026; `#ozetIklim`, tıklayınca tam boyut) ve "Sistem yapısı" (`#ozetYapi`: sayaç şeridi + üç sütun —
   veri kaynakları ve anlık durumları, toplama/şifreleme/yayın, modüller). Açılınca Chart.js grafikleri yeniden boyutlanır; aylık rapor yazdırılırken
   Ayrıntılar açılır. **İştirak kutusu** `AnaSayfa.inceleme()` içinde hesaplanır (`IstInceleme.veri/ozet`; istirak-inceleme.js parola oturumdaysa
   veriyi sekme açılmadan sessizce açar); yapılan ve **planlanan incelemeler ayrı sayılır**, planlananlar (tesiste ya da `noktalar[]`'da `tur`/`durum`/
