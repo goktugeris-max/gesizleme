@@ -1,0 +1,132 @@
+/* İzmir'in İklim Yolculuğu: değişkenler ve bileşenler. Değerlerin kaynağı tokens.json; ikisini birlikte değiştirin.
+   Tüm adlar iy- önekli: Tailwind ve tema.css sınıflarıyla çakışmaz. Koyu tema html.dark ile gelir. */
+:root {
+  --iy-zemin: #ffffff;
+  --iy-yuzey: #ffffff;
+  --iy-yuzey-2: #f2f7fb;
+  --iy-cizgi: #d3dfea;
+  --iy-yazi: #16283f;
+  --iy-yazi-2: #44556a;
+  --iy-yazi-3: #5a6a7c;
+  --iy-vurgu: #17427a;
+  --iy-vurgu-uzeri: #ffffff;
+  --iy-vurgu-zemin: #e3f0fa;
+  --iy-gecmis: #c93f0c;
+  --iy-bugun: #1b3a8c;
+  --iy-camgobegi: #00bef8;
+  --iy-lacivert: #17427a;
+  --iy-kemer: #f15a24;
+  --iy-yaprak: #add24b;
+  --iy-flamingo: #e6bbd5;
+  --iy-flamingo-koyu: #cb7fb6;
+  --iy-enerji: #465163;
+  --iy-enerji-cizgi: #465163;
+  --iy-ulasim: #00609c;
+  --iy-ulasim-cizgi: #00609c;
+  --iy-sicaklik: #416fbc;
+  --iy-sicaklik-cizgi: #416fbc;
+  --iy-su: #1479a6;
+  --iy-su-cizgi: #1479a6;
+  --iy-katilim: #0d7f7c;
+  --iy-katilim-cizgi: #0d7f7c;
+  --iy-saglik: #24846a;
+  --iy-saglik-cizgi: #24846a;
+  --iy-veri-bu-yil: #17427a;
+  --iy-veri-gecen-yil: #3f8fd2;
+  --iy-veri-onceki: #64748b;
+  --iy-bosluk-1: 4px;
+  --iy-bosluk-2: 8px;
+  --iy-bosluk-3: 12px;
+  --iy-bosluk-4: 20px;
+  --iy-bosluk-6: 32px;
+  --iy-kose-ic: 6px;
+  --iy-kose-panel: 8px;
+  --iy-kose-daire: 50%;
+  --iy-daire: 152px;
+  --iy-halka: 200px;
+  --iy-daire-telefon: 96px;
+  --font-baslik: Montserrat, 'IBM Plex Sans', system-ui, sans-serif;
+  --font-metin: 'IBM Plex Sans', system-ui, sans-serif;
+}
+html.dark, [data-theme="koyu"] {
+  --iy-zemin: #0b1c35;
+  --iy-yuzey: #10243f;
+  --iy-yuzey-2: #16305a;
+  --iy-cizgi: #28425f;
+  --iy-yazi: #eef4fb;
+  --iy-yazi-2: #d0dbe8;
+  --iy-yazi-3: #a5b4c8;
+  --iy-vurgu: #7cc8ff;
+  --iy-vurgu-uzeri: #0b1c35;
+  --iy-vurgu-zemin: #17385f;
+  --iy-gecmis: #ff8450;
+  --iy-bugun: #7cc8ff;
+  --iy-lacivert: #2f6dbd;
+  --iy-enerji: #52607a;
+  --iy-enerji-cizgi: #a3b2c9;
+  --iy-ulasim: #0068a8;
+  --iy-ulasim-cizgi: #4aa8e6;
+  --iy-sicaklik-cizgi: #86acf0;
+  --iy-su-cizgi: #45bde8;
+  --iy-katilim-cizgi: #3cc4bd;
+  --iy-saglik-cizgi: #56cfa6;
+  --iy-veri-bu-yil: #8fdcff;
+}
+
+/* Yolculuk: altı durak, daireler satır hizasında (subgrid) */
+.iy-yol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 12px; }
+.iy-durak { --iy-renk: var(--iy-enerji); --iy-renk-cizgi: var(--iy-enerji-cizgi); display: grid; grid-row: span 3; grid-template-rows: subgrid; text-align: center; font-family: var(--font-metin); font-size: 14px; line-height: 1.45; color: var(--iy-yazi-2); }
+.iy-ulasim { --iy-renk: var(--iy-ulasim); --iy-renk-cizgi: var(--iy-ulasim-cizgi); }
+.iy-sicaklik { --iy-renk: var(--iy-sicaklik); --iy-renk-cizgi: var(--iy-sicaklik-cizgi); }
+.iy-su { --iy-renk: var(--iy-su); --iy-renk-cizgi: var(--iy-su-cizgi); }
+.iy-katilim { --iy-renk: var(--iy-katilim); --iy-renk-cizgi: var(--iy-katilim-cizgi); }
+.iy-saglik { --iy-renk: var(--iy-saglik); --iy-renk-cizgi: var(--iy-saglik-cizgi); }
+.iy-durak p { margin: 4px 0 0; text-wrap: balance; }
+.iy-durak h4 { margin: 2px 0 0; font-family: var(--font-baslik); font-size: 17px; line-height: 1.2; font-weight: 800; text-wrap: balance; }
+.iy-gecmis { align-self: end; padding-bottom: 6px; }
+.iy-bugun { padding-top: 6px; }
+.iy-gecmis h4 { color: var(--iy-gecmis); }
+.iy-bugun h4 { color: var(--iy-bugun); }
+.iy-etiket { display: block; font-size: 12.5px; line-height: 1.4; font-weight: 500; color: var(--iy-yazi-3); }
+
+/* Durak dairesi: tek başına da kullanılır (.iy-halka + tema sınıfı) */
+.iy-halka { position: relative; width: 200px; max-width: 100%; aspect-ratio: 200 / 240; margin: 0 auto; display: grid; place-items: center; }
+.iy-yay { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--iy-renk-cizgi); stroke-width: 2; }
+.iy-yay circle, .iy-yay .iy-kare { fill: var(--iy-renk-cizgi); stroke: none; }
+.iy-daire { width: 76%; aspect-ratio: 1; border-radius: 50%; background: var(--iy-renk); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; font-size: 12.5px; line-height: 1.2; font-weight: 500; }
+.iy-daire b { font-family: var(--font-baslik); font-size: 16px; line-height: 1.2; font-weight: 800; color: #fff; }
+.iy-daire span { max-width: 78%; text-wrap: balance; }
+.iy-simge { height: 44px; width: auto; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Dalga ayırıcı: 80 px'lik parça yatayda yinelenir */
+.iy-dalga { height: 28px; margin-top: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 28'%3E%3Cpath fill='%2300bef8' d='M0 14c13.2 16 26.8 16 40 0c13.2-16 26.8-16 40 0z'/%3E%3C/svg%3E") left center / 80px 28px repeat-x; }
+
+/* Bant: kapak, Karbon ve İklim başlığı, büyük ekran */
+.iy-bant { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 32px; background: var(--iy-zemin); border: 1px solid var(--iy-cizgi); border-radius: var(--iy-kose-panel); padding: 28px 32px 0; overflow: hidden; }
+.iy-bant-metin { align-self: center; padding-bottom: 28px; font-family: var(--font-metin); font-size: 16px; line-height: 1.5; color: var(--iy-yazi-2); }
+.iy-bant-metin h2 { margin: 0 0 8px; font-family: var(--font-baslik); font-size: clamp(26px, 3.4vw, 44px); line-height: 1.05; font-weight: 900; letter-spacing: -.02em; color: var(--iy-yazi); text-wrap: balance; }
+.iy-bant-metin p { margin: 0; max-width: 56ch; }
+.iy-figur { display: block; width: clamp(180px, 24vw, 320px); height: auto; margin-bottom: 16px; }
+.iy-figur-koyu { display: none; }
+html.dark .iy-figur-koyu, [data-theme="koyu"] .iy-figur-koyu { display: block; }
+html.dark .iy-figur-acik, [data-theme="koyu"] .iy-figur-acik { display: none; }
+
+/* Telefon ve tablet */
+@media (max-width: 1279px) {
+  .iy-yol { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; row-gap: 0; }
+  .iy-durak { margin-bottom: 28px; }
+}
+@media (max-width: 767px) {
+  .iy-yol { display: block; }
+  .iy-durak { grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; row-gap: 8px; text-align: left; margin-bottom: 24px; }
+  .iy-halka { grid-column: 1; grid-row: 1 / 3; align-self: center; width: 116px; }
+  .iy-gecmis, .iy-bugun { grid-column: 2; padding: 0; }
+  .iy-durak p, .iy-durak h4 { text-wrap: pretty; }
+  .iy-daire { width: 96px; }
+  .iy-daire span { display: none; }
+  .iy-daire b { font-size: 13.5px; }
+  .iy-simge { height: 30px; }
+  .iy-bant { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 20px 20px 0; }
+  .iy-bant-metin { padding-bottom: 16px; }
+}
+@media print { .iy-durak { break-inside: avoid; } .iy-daire { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }

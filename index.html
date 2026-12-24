@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -26,6 +26,7 @@
     window.temaDegistir = () => { try { localStorage.setItem('tema', window.koyuMu() ? 'acik' : 'koyu'); } catch (e) {} location.reload(); };
   </script>
   <link rel="stylesheet" href="tema.css" />
+  <link rel="stylesheet" href="iklim/iklim.css" />
   <link rel="icon" href="logo-dik.png" type="image/png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -208,11 +209,46 @@
           <section id="ozetIzmir" class="glass-card rounded-2xl p-5 ozet-kisalt"></section>
           <section id="ozetPtf" class="glass-card rounded-2xl p-5 ozet-kisalt"></section>
           <section id="ozetIklim" class="glass-card rounded-2xl p-5">
-            <h3 class="text-sm font-semibold text-white">İzmir'in iklim yolculuğu</h3>
-            <a href="izmirin_iklim.webp" target="_blank" rel="noopener" class="block mt-3" title="Tam boyutta aç">
-              <img src="izmirin_iklim.webp" alt="İzmir'in iklim yolculuğu: Havagazı Fabrikası'ndan güneş çatılarına, asansör ve atlı tramvaydan elektrikli ulaşıma, İmbat'tan doğa temelli çözümlere uzanan altı durak" loading="lazy" width="2000" height="1125" class="w-full h-auto rounded-md" style="background:#fff">
-            </a>
-            <p class="text-xs text-slate-400 mt-2">Tam boyutta açmak için görsele dokunun.</p>
+            <div class="iy-bant">
+              <div class="iy-bant-metin"><h2>İzmir'in iklim yolculuğu</h2><p>Enerji, ulaşım, sıcaklık, su, katılım ve tek sağlık: kentin geçmişteki çözümleri ve bugünkü karşılıkları.</p></div>
+              <div aria-hidden="true"><img class="iy-figur iy-figur-acik" src="iklim/figur.svg" alt="" width="1290" height="1156" loading="lazy"><img class="iy-figur iy-figur-koyu" src="iklim/figur-koyu.svg" alt="" width="1290" height="1156" loading="lazy"></div>
+            </div>
+            <div class="mt-6">
+            <ol class="iy-yol">
+            <li class="iy-durak iy-enerji">
+              <div class="iy-gecmis"><span class="iy-etiket">Geçmiş, 1867</span><h4>Havagazı Fabrikası</h4><p>Kömürden gaz üretildi, kentin ilk sokak aydınlatması gerçekleştirildi. Yapı bugün kültür merkezi olarak kullanılıyor.</p></div>
+              <div class="iy-halka"><svg class="iy-yay" aria-hidden="true" viewBox="-100 -120 200 240"><path d="M0-119V-100M-81-58A100 100 0 0 1 81-58M-81 58A100 100 0 0 0 81 58M0 100V119"/><circle cx="-81" cy="-58" r="5"/><circle cx="-81" cy="58" r="5"/><path class="iy-kare" d="M76-63h10v10h-10zM76 53h10v10h-10z"/></svg><div class="iy-daire"><svg class="iy-simge" aria-hidden="true" width="62" height="54" viewBox="0 0 62 54"><circle cx="31" cy="22" r="10"/><path d="M31 2v6M17 7l4 5M45 7l-4 5M7 22h6M49 22h6M8 38h46M36 38c9 6 0 12-10 14"/></svg><b>Enerji</b><span>Kentin enerjisi dönüşüyor.</span></div></div>
+              <div class="iy-bugun"><span class="iy-etiket">Bugün</span><h4>Güneş çatılarda</h4><p>Kamu binalarında güneş enerjisi kullanımı ve enerji verimliliği yaygınlaşıyor.</p></div>
+            </li>
+            <li class="iy-durak iy-ulasim">
+              <div class="iy-gecmis"><span class="iy-etiket">Geçmiş, 1890-1907</span><h4>Asansör ve atlı tramvay</h4><p>Su gücüyle çalışan hidrolik asansör ve Kordon’daki atlı tramvay, kentin ulaşımına hizmet verdi.</p></div>
+              <div class="iy-halka"><svg class="iy-yay" aria-hidden="true" viewBox="-100 -120 200 240"><path d="M0-119V-100M-81-58A100 100 0 0 1 81-58M-81 58A100 100 0 0 0 81 58M0 100V119"/><circle cx="-81" cy="-58" r="5"/><circle cx="-81" cy="58" r="5"/><path class="iy-kare" d="M76-63h10v10h-10zM76 53h10v10h-10z"/></svg><div class="iy-daire"><svg class="iy-simge" aria-hidden="true" width="88" height="50" viewBox="0 0 88 50"><path d="M2 4h26c10 0 13 14 13 30H22c-7 0-7-4-7-9v-9H2M24 34l14 10"/><circle cx="53" cy="39" r="9"/><circle cx="77" cy="39" r="9"/><circle cx="63" cy="8" r="3.6"/><path d="M53 39l8-20 5 10 8-5M61 19l-6 9 8 4v9M70 26l7 13"/></svg><b>Ulaşım</b><span>Geçmişten bugüne temiz ulaşım.</span></div></div>
+              <div class="iy-bugun"><span class="iy-etiket">Bugün</span><h4>Elektrikli ulaşım</h4><p>Daha az karbon, daha çok hareket. Metro, tramvay ve İZBAN ile raylı ulaşım güçleniyor.</p><p>Elektrikli hizmet araçlarıyla %63 daha az emisyon hedefleniyor.</p></div>
+            </li>
+            <li class="iy-durak iy-sicaklik">
+              <div class="iy-gecmis"><span class="iy-etiket">Geçmiş, yüzyıllardır</span><h4>İmbat</h4><p>Rüzgâra açık sokaklar, avlular, cumbalar ve taş yapılar doğal serinlik sağladı.</p></div>
+              <div class="iy-halka"><svg class="iy-yay" aria-hidden="true" viewBox="-100 -120 200 240"><path d="M0-119V-100M-81-58A100 100 0 0 1 81-58M-81 58A100 100 0 0 0 81 58M0 100V119"/><circle cx="-81" cy="-58" r="5"/><circle cx="-81" cy="58" r="5"/><path class="iy-kare" d="M76-63h10v10h-10zM76 53h10v10h-10z"/></svg><div class="iy-daire"><svg class="iy-simge" aria-hidden="true" width="72" height="46" viewBox="0 0 72 46"><path d="M3 23c18-9 30 7 46 3 14-4 11-18 1-18-6 0-9 6-5 10M3 34c18-8 32 7 62-1M16 13c0-8 5-11 12-11 0 8-4 12-12 11zM55 44c0-6 4-9 11-9 0 7-4 10-11 9z"/></svg><b>Sıcaklık</b><span>Rüzgârla ve doğayla uyumlu yaşam.</span></div></div>
+              <div class="iy-bugun"><span class="iy-etiket">Bugün</span><h4>Doğal serinlik</h4><p>İzmir İklim ve Sıcak Hava Dalgası Risk Raporu ile riskler belirleniyor, doğayla uyumlu çözümler geliştiriliyor.</p></div>
+            </li>
+            <li class="iy-durak iy-su">
+              <div class="iy-gecmis"><span class="iy-etiket">Geçmiş, Antik Çağ</span><h4>Su yolları ve sarnıçlar</h4><p>Kızılçullu su kemerleri ve Kadifekale sarnıçları, kentin su ihtiyacını karşıladı.</p></div>
+              <div class="iy-halka"><svg class="iy-yay" aria-hidden="true" viewBox="-100 -120 200 240"><path d="M0-119V-100M-81-58A100 100 0 0 1 81-58M-81 58A100 100 0 0 0 81 58M0 100V119"/><circle cx="-81" cy="-58" r="5"/><circle cx="-81" cy="58" r="5"/><path class="iy-kare" d="M76-63h10v10h-10zM76 53h10v10h-10z"/></svg><div class="iy-daire"><svg class="iy-simge" aria-hidden="true" width="56" height="60" viewBox="0 0 56 60"><path d="M28 3C21 16 12 25 12 36a16 16 0 0 0 32 0C44 25 35 16 28 3zM19 36c0 6 3 9 7 10M3 53c14-8 24 9 50 2"/></svg><b>Su</b><span>Her damla kıymetli.</span></div></div>
+              <div class="iy-bugun"><span class="iy-etiket">Bugün</span><h4>Her damla yeniden</h4><p>Gri su ve yağmur suyu çözümleri uygulanıyor. 2025 yılında belediye bünyesinde %39 su tasarrufu sağlandı.</p></div>
+            </li>
+            <li class="iy-durak iy-katilim">
+              <div class="iy-gecmis"><span class="iy-etiket">Geçmiş, Antik Smyrna</span><h4>Smyrna Agorası</h4><p>Kamu hizmetlerinin, ticaretin ve kent yaşamının buluştuğu meydan.</p></div>
+              <div class="iy-halka"><svg class="iy-yay" aria-hidden="true" viewBox="-100 -120 200 240"><path d="M0-119V-100M-81-58A100 100 0 0 1 81-58M-81 58A100 100 0 0 0 81 58M0 100V119"/><circle cx="-81" cy="-58" r="5"/><circle cx="-81" cy="58" r="5"/><path class="iy-kare" d="M76-63h10v10h-10zM76 53h10v10h-10z"/></svg><div class="iy-daire"><svg class="iy-simge" aria-hidden="true" width="66" height="60" viewBox="0 0 66 60"><path d="M18 2h30a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8H37l-4 7-4-7H18a8 8 0 0 1-8-8v-6a8 8 0 0 1 8-8z"/><circle cx="14" cy="38" r="4"/><circle cx="33" cy="38" r="4"/><circle cx="52" cy="38" r="4"/><path d="M4 58c0-15 20-15 20 0 0-15 18-15 18 0 0-15 20-15 20 0"/></svg><b>Katılım</b><span>Kararları birlikte alıyoruz.</span></div></div>
+              <div class="iy-bugun"><span class="iy-etiket">Bugün</span><h4>Yurttaş Meclisi</h4><p>Yurttaşların önerileriyle 10 eylem, Sürdürülebilir Enerji ve İklim Eylem Planı’na (SECAP) dâhil edildi.</p></div>
+            </li>
+            <li class="iy-durak iy-saglik">
+              <div class="iy-gecmis"><span class="iy-etiket">Geçmiş, MÖ 4. yüzyıl</span><h4>Bergama Asklepionu</h4><p>Su, güneş, bitkiler, beslenme ve müzikle şifa arandı.</p><p>Galenos burada yetişti.</p></div>
+              <div class="iy-halka"><svg class="iy-yay" aria-hidden="true" viewBox="-100 -120 200 240"><path d="M0-119V-100M-81-58A100 100 0 0 1 81-58M-81 58A100 100 0 0 0 81 58M0 100V119"/><circle cx="-81" cy="-58" r="5"/><circle cx="-81" cy="58" r="5"/><path class="iy-kare" d="M76-63h10v10h-10zM76 53h10v10h-10z"/></svg><div class="iy-daire"><svg class="iy-simge" aria-hidden="true" width="60" height="56" viewBox="0 0 60 56"><path d="M8 20C11 10 18 4 28 3M8 42c6 9 18 14 31 10M52 22c4 8 3 17-2 23M36 9c5-6 11-5 16 0-5 6-11 6-16 0zM43 32c0-7 3-11 8-13 1 7-2 12-8 13z"/><circle cx="16" cy="21" r="4"/><path d="M9 43V33c0-8 14-8 14 0v13M16 34v12M27 46v-6c0-8 15-11 18-2l2 4h-5v5M33 47v-4"/></svg><b>Tek Sağlık</b><span>İnsan, hayvan ve çevre sağlığı bir bütündür.</span></div></div>
+              <div class="iy-bugun"><span class="iy-etiket">Bugün</span><h4>Mahallede Sağlık</h4><p>İZSEM, Eşrefpaşa Hastanesi, PAKO ve Seyrek Hayvan Hastanesi ile bütüncül sağlık hizmetleri destekleniyor.</p><p>Biyoçeşitliliği koruyan, insan, hayvan ve çevre sağlığını birlikte ele alan bir yaklaşım benimsiyoruz.</p></div>
+            </li>
+            </ol>
+            <div class="iy-dalga" aria-hidden="true"></div>
+            </div>
+            <p class="text-xs text-slate-400 mt-3"><a href="izmirin_iklim.webp" target="_blank" rel="noopener" class="underline">Görselin tam boyutunu aç</a></p>
           </section>
           <section id="ozetYapi" class="space-y-4"></section>
         </div>
