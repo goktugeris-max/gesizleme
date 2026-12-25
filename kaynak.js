@@ -192,6 +192,7 @@
       K = await r.json();
       ozetKayit(hesapla());
     } catch (e) {
+      const ok = document.getElementById('ozet-kaynak'); if (ok && ok.querySelector('.iskelet, .iskelet-satir')) ok.innerHTML = '<p class="text-xs text-slate-500 mt-1">Veri yüklenemedi.</p>';
       const el = document.getElementById('kyIcerik'); if (el) el.innerHTML = '<p class="text-sm text-slate-400 p-6">Kaynak raporu verisi yüklenemedi.</p>';
     }
   }

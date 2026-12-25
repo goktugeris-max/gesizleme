@@ -40,7 +40,7 @@
       if (!window.VeriDB || !VeriDB.hazir()) { el.innerHTML = bos('Supabase ayarı yok (supabase-ayar.js).'); return; }
       if (!VeriDB.oturum()) { el.innerHTML = bos('Bu kayıtlar yalnız giriş yapmış kullanıcılara açıktır. Önce Veri Girişi hesabınızla giriş yapın.', true); return; }
       if (k.hata) { el.innerHTML = bos(esc(k.hata)); return; }
-      if (!k.yuklendi) { el.innerHTML = '<div class="text-sm text-slate-400 p-4">Yükleniyor…</div>'; return; }
+      if (!k.yuklendi) { el.innerHTML = '<div class="iskelet-kap p-4" role="status" aria-live="polite"><span class="iskelet-satir orta"></span><span class="iskelet-satir"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div>'; return; }
       const liste = gorunen(), yaz = yazabilir();
       const pasifSay = k.satirlar.filter((r) => r.aktif === false).length;
       el.innerHTML = `

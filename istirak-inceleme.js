@@ -460,7 +460,7 @@
   }
 
   // ---------- dışa açık ----------
-  async function ac() { const el = kap(); if (!el) return; if (!D) { el.innerHTML = '<p class="text-sm text-slate-400 p-6">Yükleniyor…</p>'; await yukle(); } ciz(); }
+  async function ac() { const el = kap(); if (!el) return; if (!D) { el.innerHTML = '<div class="iskelet-kap p-4" role="status" aria-live="polite"><span class="iskelet-satir orta"></span><span class="iskelet-satir"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div>'; await yukle(); } ciz(); }
   function dosya(inp) {
     const f = inp.files && inp.files[0]; if (!f) return;
     f.text().then((m) => {
