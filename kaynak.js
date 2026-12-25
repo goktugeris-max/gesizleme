@@ -1,4 +1,4 @@
-/* Su & Akaryakıt sekmesi (Elektrikli araç dahil): kurumsal su ve enerji kaynakları yönetimi raporundaki kurum geneli veriler.
+/* Su & Akaryakıt sekmesi (Elektrikli araçlar alt sekmesi ev.js'te): kurumsal su ve enerji kaynakları yönetimi raporundaki kurum geneli veriler.
  *
  * Veri: data/kaynak_raporu.json (rapordan elle girilen KURUM TOPLAMLARI; abone/araç ayrıntısı yok → şifresiz).
  * Hesaplar: dönem karşılaştırması, yıl sonu tahmini (geçen yıl toplamı × dönem oranı), su azaltım hedefi takibi,
@@ -103,8 +103,7 @@
             <ul class="p-4 space-y-1.5 text-[11px] text-slate-500 list-disc pl-8">${ak.notlar.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
         </div></div>
 
-      <div id="kyP-ev" class="space-y-4">
-        <div class="glass-card rounded-xl p-5 text-sm text-slate-300">${K.elektrikli_arac.veri ? '' : `<div class="flex items-start gap-3"><i data-lucide="info" class="w-4 h-4 mt-0.5 text-sky-400 shrink-0"></i><p>${esc(K.elektrikli_arac.not)} Şarj noktası/araç bazlı aylık kWh çizelgesi paylaşıldığında araç sayısı, şarj tüketimi, km başına enerji ve CO₂ karşılaştırması (dizelle) bu bölüme eklenecek.</p></div>`}</div></div>
+      <div id="kyP-ev" class="space-y-4"><div id="evIcerik" class="space-y-4"></div></div>
 
       <div id="kyP-profil" class="space-y-4">
         <div class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">${sp ? [
@@ -176,13 +175,14 @@
   }
 
   // Alt sekmeler (ISO, Elektrik ve Doğalgaz'daki gibi): tek seferde bir bölüm görünür
-  const ALT = [['su', 'Su', ['su']], ['abone', 'Su aboneleri', ['abone']], ['yakit', 'Akaryakıt ve araçlar', ['yakit', 'ev']], ['profil', 'Enerji profili ve emisyon', ['profil', 'emisyon']]];
+  const ALT = [['su', 'Su', ['su']], ['abone', 'Su aboneleri', ['abone']], ['yakit', 'Akaryakıt ve araçlar', ['yakit']], ['ev', 'Elektrikli araçlar', ['ev']], ['profil', 'Enerji profili ve emisyon', ['profil', 'emisyon']]];
   let altSekme = 'su';
   function altGoster() {
     const nav = document.getElementById('kyAlt'); if (!nav) return;
     nav.innerHTML = ALT.map(([k, ad]) => `<button onclick="Kaynak.alt('${k}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${k === altSekme ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}">${ad}</button>`).join('');
     ALT.forEach(([k, , paneller]) => paneller.forEach((p) => { const el = document.getElementById('kyP-' + p); if (el) el.classList.toggle('hidden', k !== altSekme); }));
     setTimeout(() => Object.values(grafik).forEach((g) => g && g.resize()), 50);   // gizliyken çizilen grafikler görününce boyutlansın
+    if (altSekme === 'ev' && window.EvArac) EvArac.ac(document.getElementById('evIcerik'));   // elektrikli araçlar: ev.js, şifreli veri, sekme açılınca yüklenir
   }
 
   async function yukle() {

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Elektrikli araç km verisini ekle | Enerji Yönetim Merkezi</title>
+  <link rel="icon" href="../logo-dik.png" type="image/png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="../ev.js"></script>
+  <style>
+    :root { --kurum: #17427a; --cizgi: #dbe1e8; --yazi: #16212e; --yazi3: #5b6b7e; --sayfa: #f3f5f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--sayfa); color: var(--yazi); font: 15px/1.5 Inter, system-ui, sans-serif; }
+    main { max-width: 680px; margin: 0 auto; padding: 24px 16px 64px; }
+    img { height: 36px; }
+    .kart { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 18px; margin-top: 16px; }
+    h1 { font-size: 20px; margin: 16px 0 4px; }
+    ol { padding-left: 20px; margin: 8px 0 0; } li { margin: 6px 0; }
+    label { display: block; font-size: 13px; color: var(--yazi3); margin: 14px 0 4px; }
+    input[type=password], input[type=file] { width: 100%; padding: 9px 10px; border: 1px solid var(--cizgi); border-radius: 6px; font-size: 14px; background: #fff; }
+    button { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 6px; background: var(--kurum); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    #yayin, #kontrol, #sonuc { margin-top: 14px; font-size: 14px; white-space: pre-line; }
+    .hata { color: #b42318; } .ok { color: #067647; } .uyari { color: #b54708; } small { color: var(--yazi3); }
+    .gizli { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <a href="../index.html"><img src="../logo-yatay.png" alt="İzmir Büyükşehir Belediyesi" /></a>
+  <h1>Elektrikli araç km verisini ekle</h1>
+  <small>Dosyalarınız bu sayfadan dışarı <b>gönderilmez</b>; her şey tarayıcınızda yapılır. Parola yalnızca şifreleme için kullanılır, kaydedilmez.</small>
+  <div class="kart">
+    <ol>
+      <li>Makine İkmal'in aylık <b>"Elektrikli Taşıtlar … Km Raporu"</b> Excel dosyasını seçin (birden çok ay seçebilirsiniz). Sayfa dönemi başlıktan okur.</li>
+      <li>Panelde Elektrik/ISO için kullandığınız <b>aynı parolayı</b> yazın. Yayında önceki aylar varsa sayfa onları bu parolayla açar ve yeni ayı yanlarına ekler; aynı ay zaten varsa üzerine yazar.</li>
+      <li>"Şifrele ve indir"e basın; <code>ev_km.enc.json</code> inecek.</li>
+      <li>GitHub'da depoya girin → <b>data</b> klasörü → <b>Add file → Upload files</b> ile bu dosyayı sürükleyip <b>Commit changes</b> deyin. Dosya adı tam olarak <code>ev_km.enc.json</code> olmalı (tarayıcı "ev_km.enc (1).json" gibi ad verdiyse önce yeniden adlandırın). Dosyayı açıp içeriği kalemle yapıştırmayın.</li>
+    </ol>
+    <div id="yayin">Yayındaki veri denetleniyor…</div>
+    <label for="dosya">Aylık km raporu (.xlsx)</label>
+    <input id="dosya" type="file" accept=".xlsx,.xls,.csv" multiple />
+    <div id="kontrol"></div>
+    <label for="parola">Parola (en az 12 karakter)</label>
+    <input id="parola" type="password" autocomplete="current-password" />
+    <div id="tekrarKap" class="gizli">
+      <label for="parola2">Parolayı tekrar yazın (ilk dosya oluşturuluyor; yazım hatasını önlemek için)</label>
+      <input id="parola2" type="password" autocomplete="new-password" />
+    </div>
+    <button id="git" disabled>Şifrele ve indir</button>
+    <div id="sonuc"></div>
+  </div>
+  <p><small>Şifresiz veri depoya yüklenmez: içinde plaka ve müdürlük bazlı kullanım vardır, depo ise herkese açıktır. Excel'i panelde şifrelemeden görmek için Su &amp; Akaryakıt → Elektrikli araçlar sekmesindeki "Excel'den aç" düğmesini kullanın.</small></p>
+</main>
+<script>
+(function () {
+  const PBKDF2_TUR = 600000;
+  const $ = (id) => document.getElementById(id);
+  const b64 = (u8) => { let s = ''; u8.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
+  const ub = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  const mesaj = (el, t, sinif) => { $(el).className = sinif || ''; $(el).textContent = t; };
+  const tr = (v) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  let yayinZarf = null, yayinVeri = null, yeniAylar = [], bekle = null;
+
+  async function anahtar(parola, salt, kullanim) {
+    const malzeme = await crypto.subtle.importKey('raw', new TextEncoder().encode(parola), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_TUR, hash: 'SHA-256' }, malzeme, { name: 'AES-GCM', length: 256 }, false, [kullanim]);
+  }
+  async function sifrele(v, parola) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const s = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await anahtar(parola, salt, 'encrypt'), new TextEncoder().encode(JSON.stringify(v))));
+    return { v: 1, iter: PBKDF2_TUR, salt: b64(salt), iv: b64(iv), data: b64(s) };
+  }
+  async function coz(z, parola) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(parola), 'PBKDF2', false, ['deriveKey']);
+    const a = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub(z.salt), iterations: z.iter, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const ham = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub(z.iv) }, a, ub(z.data));
+    return JSON.parse(new TextDecoder().decode(ham));
+  }
+
+  // Yayındaki dosya (GitHub Pages'te ../data/ev_km.enc.json). Yoksa ilk dosya oluşturulur.
+  (async () => {
+    try {
+      const r = await fetch('../data/ev_km.enc.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) yayinZarf = await r.json();
+    } catch (e) { yayinZarf = null; }
+    $('tekrarKap').classList.toggle('gizli', !!yayinZarf);
+    mesaj('yayin', yayinZarf ? 'Yayında şifreli bir EV km dosyası var. Parolayı yazınca içindeki aylar gösterilir; yeni ay onlara eklenir.' : 'Yayında henüz EV km dosyası yok: ilk dosya oluşturulacak. Elektrik/ISO parolasını kullanın.', yayinZarf ? '' : 'uyari');
+    hazirMi();
+  })();
+
+  async function yayiniAc() {
+    yayinVeri = null;
+    if (!yayinZarf) return hazirMi();
+    const p = $('parola').value;
+    if (p.length < 12) { mesaj('yayin', 'Yayında şifreli bir EV km dosyası var. Parolayı yazınca içindeki aylar gösterilir.'); return hazirMi(); }
+    try {
+      const v = await coz(yayinZarf, p), h = EvArac.dogrula(v);
+      if (h.length) { mesaj('yayin', 'Yayındaki dosya açıldı ama sorunlu:\n' + h.join('\n'), 'hata'); return hazirMi(); }
+      yayinVeri = v;
+      mesaj('yayin', `Yayındaki dosya açıldı ✔  ${EvArac.aylar(v).map(EvArac.ayEtiket).join(', ')}`, 'ok');
+    } catch (e) { mesaj('yayin', 'Parola yayındaki dosyayı açmadı. Panelde kullandığınız parolayı yazın; yanlış parolayla devam edilemez (önceki aylar kaybolmasın diye).', 'hata'); }
+    hazirMi();
+  }
+
+  function hazirMi() {
+    const p = $('parola').value, yeniDosya = !yayinZarf;
+    const parolaTamam = p.length >= 12 && (yeniDosya ? p === $('parola2').value : !!yayinVeri);
+    $('git').disabled = !(yeniAylar.length && parolaTamam);
+    if (yeniAylar.length && yayinVeri) {
+      const var_ = yeniAylar.filter((a) => yayinVeri.aylar[a.anahtar]).map((a) => EvArac.ayEtiket(a.anahtar));
+      if ($('sonuc').className === 'ok') { /* başarı mesajı kalsın */ } else if (var_.length) mesaj('sonuc', `Not: ${var_.join(', ')} yayında zaten var; yenisiyle değiştirilecek.`, 'uyari'); else if ($('sonuc').className === 'uyari') mesaj('sonuc', '');
+    }
+  }
+
+  $('dosya').onchange = async () => {
+    yeniAylar = []; mesaj('sonuc', '');
+    const dosyalar = [...$('dosya').files];
+    if (!dosyalar.length) { mesaj('kontrol', ''); return hazirMi(); }
+    const satir = [], hatali = [];
+    for (const f of dosyalar) {
+      try {
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+        const ay = EvArac.aydanOku(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }), f.name);
+        if (ay.hatalar.length) { hatali.push(`${f.name}:\n  ${ay.hatalar.slice(0, 6).join('\n  ')}`); continue; }
+        if (yeniAylar.some((a) => a.anahtar === ay.anahtar)) { hatali.push(`${f.name}: ${EvArac.ayEtiket(ay.anahtar)} iki kez seçildi.`); continue; }
+        yeniAylar.push(ay);
+        const o = EvArac.ayOzet(ay);
+        satir.push(`${EvArac.ayEtiket(ay.anahtar)}: ${o.arac} araç, toplam ${tr(o.km)} km, araç başı ${tr(Math.round(o.ort))} km${ay.uyarilar.length ? '\n  ' + ay.uyarilar.slice(0, 4).join('\n  ') : ''}`);
+      } catch (e) { hatali.push(`${f.name}: okunamadı (${e.message}).`); }
+    }
+    if (hatali.length) { yeniAylar = []; mesaj('kontrol', 'Dosyada sorun var, hiçbiri eklenmedi:\n' + hatali.join('\n'), 'hata'); }
+    else mesaj('kontrol', 'Dosya geçerli ✔\n' + satir.join('\n'), 'ok');
+    hazirMi();
+  };
+  $('parola').oninput = () => { clearTimeout(bekle); yayinVeri = null; hazirMi(); bekle = setTimeout(yayiniAc, 600); };
+  $('parola2').oninput = () => { hazirMi(); mesaj('sonuc', $('parola2').value && $('parola').value !== $('parola2').value ? 'Parolalar aynı değil.' : '', 'hata'); };
+
+  $('git').onclick = async () => {
+    $('git').disabled = true; mesaj('sonuc', 'Şifreleniyor… (birkaç saniye sürebilir)');
+    try {
+      let v = yayinVeri;
+      yeniAylar.forEach((a) => { v = EvArac.birlestir(v, a); });
+      const h = EvArac.dogrula(v); if (h.length) throw new Error(h.join('; '));
+      v = Object.assign({}, v, { olusturma: new Date().toISOString() });   // SifreliVeri iki kaynaktan yenisini 'olusturma' ile seçer
+      const z = await sifrele(v, $('parola').value);
+      await coz(z, $('parola').value);   // öz-sınama: aynı parolayla geri açılabiliyor mu
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(z)], { type: 'application/json' }));
+      a.download = 'ev_km.enc.json'; document.body.appendChild(a); a.click(); a.remove();
+      mesaj('sonuc', `Hazır ✔  ev_km.enc.json indi (${EvArac.aylar(v).map(EvArac.ayEtiket).join(', ')}). GitHub'da data klasörüne Upload files ile yükleyin.`, 'ok');
+    } catch (e) { mesaj('sonuc', 'Hata: ' + e.message, 'hata'); }
+    hazirMi();
+  };
+})();
+</script>
+</body>
+</html>
