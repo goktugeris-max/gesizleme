@@ -1,6 +1,9 @@
 /* Kurumsal açık tema. Varsayılan AÇIK; <html class="dark"> ise eski koyu görünüm.
    Renkleri değiştirmek için yalnızca aşağıdaki :root değişkenlerini düzenleyin (kurum rengi: --kurum). */
 :root {
+  --hareket-hizli: 140ms;  /* düğme, bağlantı, kart hover */
+  --hareket: 200ms;        /* sekme içeriği, açılır bölüm (300 ms'yi geçmez) */
+  --hareket-egri: cubic-bezier(.2, 0, 0, 1);
   --kurum: #211950;        /* ana kurumsal renk (İZBB logosunun lacivert tonu) */
   --kurum-koyu: #140f35;
   --kurum-acik: #ebeaf5;
@@ -99,11 +102,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [role="button"]:fo
   outline: 2px solid var(--kurum); outline-offset: 2px; border-radius: 8px; }
 html.dark a:focus-visible, html.dark button:focus-visible, html.dark summary:focus-visible, html.dark [tabindex]:focus-visible { outline-color: #9d95ee; }
 /* 4) Tıklanabilir kartlar: üzerine gelince belirginleşir */
-a.glass-card, button.glass-card { transition: border-color .15s, box-shadow .15s; }
+a.glass-card, button.glass-card { transition: border-color var(--hareket-hizli) var(--hareket-egri), background-color var(--hareket-hizli) var(--hareket-egri); }
 html:not(.dark) a.glass-card:hover, html:not(.dark) button.glass-card:hover { border-color: var(--kurum); box-shadow: 0 2px 10px rgba(33,25,80,.10); }
 /* 5) Elektrik parola ekranı: içerik (#elIcerik) giriş yapılana kadar gizli tutulur (elektrik.js) */
 /* 6) Hareketi azalt */
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { :root { --hareket-hizli: 0ms; --hareket: 0ms; } *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
 /* 7) Telefonda Özet: kent elektrik ve PTF bölümleri başlığa dokununca açılır (varsayılan kapalı) */
 @media (max-width: 639px) {
@@ -127,7 +130,6 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 /* paneller düz: gölge yok, ince çizgi */
 .glass-card { box-shadow: none !important; }
 html.dark .glass-card { backdrop-filter: none; background: #0f1623; border-color: #1f2a3a; }
-a.glass-card, button.glass-card { transition: none; }
 html:not(.dark) a.glass-card:hover, html:not(.dark) button.glass-card:hover { border-color: var(--kurum); box-shadow: none; background: var(--yuzey-2); }
 /* sayılar: Plex Sans, sabit genişlikli rakamlar; monospace yalnız kod/IP alanlarında */
 .font-mono { font-family: 'IBM Plex Sans', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; }
@@ -165,3 +167,26 @@ html.dark .yapi-no { background: #9d95ee; color: #0b1020; }
 html.dark .yapi-satir { border-color: #1a2333; }
 a.yapi-baglanti:hover .text-slate-100 { text-decoration: underline; text-underline-offset: 2px; }
 @media print { #ozetYapi, #ozetGirisKap { display: none !important; } }
+
+/* ---- Hareket ve dokunma alanı (25.12.2026, UX ilkeleri) ----
+   Tek süre/eğri: :root'taki --hareket-hizli (140 ms) ve --hareket (200 ms). Azaltılmış harekette ikisi de 0 (yukarıdaki kural). */
+button, a, summary, .transition, .transition-all, .transition-colors, .transition-transform, .transition-opacity {
+  transition-duration: var(--hareket-hizli) !important; transition-timing-function: var(--hareket-egri) !important; }
+button, a, summary { transition-property: color, background-color, border-color, opacity, transform; }
+.glass-card, .ozet-ayrintilar > summary { transition: border-color var(--hareket-hizli) var(--hareket-egri), background-color var(--hareket-hizli) var(--hareket-egri); }
+.ozet-ayrintilar-ok { transition: transform var(--hareket) var(--hareket-egri) !important; }
+/* sekme içeriği ve açılır bölümler yumuşak belirir (yalnız opaklık; yerleşimi kaydırmaz) */
+@keyframes hareket-belir { from { opacity: 0; } to { opacity: 1; } }
+[data-tab]:not(.hidden), .ozet-ayrintilar[open] > :not(summary) { animation: hareket-belir var(--hareket) var(--hareket-egri); }
+@media (prefers-reduced-motion: reduce) { [data-tab]:not(.hidden), .ozet-ayrintilar[open] > :not(summary) { animation: none !important; } }
+
+/* Dokunmatik: en az 44 px etkin alan. Masaüstü (pointer: fine) değişmez. */
+@media (pointer: coarse) {
+  #anaNav > button, #altNav > button, #elAlt > button, #dgAlt > button, #kyAlt > button, #isoAlt > button,
+  #nav-veri, #temaBtn, #liveButtons > button, summary, button { min-height: 44px; }
+  #nav-veri, #temaBtn { min-width: 44px; justify-content: center; }
+  #anaNav > button, #altNav > button, #elAlt > button, #dgAlt > button, #kyAlt > button, #isoAlt > button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  /* tablo satırı içindeki küçük düğmeler: görünüm aynı kalır, etkin alan görünmez katmanla büyür */
+  td button, th button, li button { min-height: 0; position: relative; }
+  td button::after, th button::after, li button::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
+}

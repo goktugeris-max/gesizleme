@@ -26,6 +26,7 @@
     window.temaDegistir = () => { try { localStorage.setItem('tema', window.koyuMu() ? 'acik' : 'koyu'); } catch (e) {} location.reload(); };
   </script>
   <link rel="stylesheet" href="tema.css" />
+  <link rel="stylesheet" href="ux-yukleme.css" />
   <link rel="stylesheet" href="iklim/iklim.css" />
   <link rel="icon" href="logo-dik.png" type="image/png" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -172,7 +173,7 @@
       <section aria-label="Modüller" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
         <a href="#genel" class="glass-card p-5 flex flex-col ozet-kutu">
           <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2"><i data-lucide="sun" class="w-4 h-4 text-slate-400"></i>Güneş enerjisi</h3>
-          <div id="ozetGes" class="mt-3.5 flex-1"><p class="text-xs text-slate-500 mt-1">Yükleniyor…</p></div>
+          <div id="ozetGes" class="mt-3.5 flex-1"><div class="iskelet-kap" role="status" aria-live="polite"><span class="iskelet-satir buyuk"></span><span class="iskelet-satir orta"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div></div>
         </a>
         <a href="#elektrik" class="glass-card p-5 flex flex-col ozet-kutu">
           <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2"><i data-lucide="plug-zap" class="w-4 h-4 text-slate-400"></i>Elektrik tüketimi</h3>
@@ -184,7 +185,7 @@
         </a>
         <a href="#kaynak" class="glass-card p-5 flex flex-col ozet-kutu">
           <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2"><i data-lucide="droplets" class="w-4 h-4 text-slate-400"></i>Su ve akaryakıt</h3>
-          <div id="ozet-kaynak" class="mt-3.5 flex-1"><p class="text-xs text-slate-500 mt-1">Yükleniyor…</p></div>
+          <div id="ozet-kaynak" class="mt-3.5 flex-1"><div class="iskelet-kap" role="status" aria-live="polite"><span class="iskelet-satir buyuk"></span><span class="iskelet-satir orta"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div></div>
         </a>
         <a href="#iso" class="glass-card p-5 flex flex-col ozet-kutu">
           <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-slate-400"></i>ISO 50001 tesisleri</h3>
@@ -197,7 +198,7 @@
       </section>
       <section class="glass-card rounded-2xl p-5">
         <h3 class="text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i> Dikkat gerektirenler</h3>
-        <div id="ozetDikkat" class="mt-3 -mx-2 text-sm text-slate-500 px-2">Yükleniyor...</div>
+        <div id="ozetDikkat" class="mt-3 -mx-2 text-sm text-slate-500 px-2"><div class="iskelet-kap p-4" role="status" aria-live="polite"><span class="iskelet-satir orta"></span><span class="iskelet-satir"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div></div>
       </section>
       <details id="ozetAyrintilar" class="ozet-ayrintilar">
         <summary class="glass-card rounded-2xl px-5 py-4 cursor-pointer select-none flex items-center justify-between gap-3">

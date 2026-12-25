@@ -1,0 +1,26 @@
+/* Yükleme iskeleti (Doherty eşiği): düz renk, gölge yok, 6 px köşe.
+   150 ms gecikmeyle görünür: hızlı gelen veride yanıp sönmez. */
+.iskelet-kap { display: block; }
+.iskelet, .iskelet-satir {
+  display: block;
+  background: var(--cizgi-2, #e8ecf1);
+  border-radius: 6px;
+  box-shadow: none;
+  visibility: hidden;
+  animation: iskelet-gor 1ms linear 150ms forwards, iskelet-nabiz 1.2s ease-in-out 150ms infinite;
+}
+html.dark .iskelet, html.dark .iskelet-satir { background: rgba(148, 163, 184, .22); }
+.iskelet-satir { height: .75rem; margin-top: .5rem; }
+.iskelet-satir.buyuk { height: 1.75rem; width: 55%; margin-top: 0; }
+.iskelet-satir.orta { width: 80%; }
+.iskelet-satir.kisa { width: 40%; }
+.iskelet-yazi {
+  display: block; margin-top: .5rem; font-size: 11.5px; line-height: 1.2;
+  color: var(--yazi-3, #5b6b7e); visibility: hidden;
+  animation: iskelet-gor 1ms linear 150ms forwards;
+}
+@keyframes iskelet-gor { to { visibility: visible; } }
+@keyframes iskelet-nabiz { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .iskelet, .iskelet-satir { animation: iskelet-gor 1ms linear 150ms forwards; opacity: .8; }
+}

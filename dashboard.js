@@ -429,6 +429,7 @@
       await veriYukle();
     } catch (e) {
       document.getElementById('genelKartlar').innerHTML = '<p class="col-span-full text-sm text-slate-400">Performans verisi yüklenemedi.</p>';
+      ['ozetGes', 'ozetDikkat'].forEach((id) => { const el = document.getElementById(id); if (el && el.querySelector('.iskelet, .iskelet-satir')) el.innerHTML = '<p class="text-xs text-slate-500 mt-1">Veri yüklenemedi.</p>'; });
     }
   }
 

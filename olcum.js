@@ -165,7 +165,7 @@
     if (!window.VeriDB || !VeriDB.hazir()) { el.innerHTML = bosEkran('Supabase ayarı yok (supabase-ayar.js). Ölçüm verisi veritabanından okunur.', false); return icon(); }
     if (!ornek && !VeriDB.oturum()) { el.innerHTML = bosEkran('Ölçüm verileri yalnız giriş yapmış kullanıcılara açıktır. Önce Veri Girişi hesabınızla giriş yapın.', true); return icon(); }
     if (hata) { el.innerHTML = bosEkran(esc(hata), false); return icon(); }
-    if (!D) { el.innerHTML = '<div class="text-sm text-slate-400 p-4">Yükleniyor…</div>'; return; }
+    if (!D) { el.innerHTML = '<div class="iskelet-kap p-4" role="status" aria-live="polite"><span class="iskelet-satir orta"></span><span class="iskelet-satir"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div>'; return; }
     const noktalar = D.nokta.filter(tesisiMi);
     if (!noktalar.length) { el.innerHTML = bosEkran('Bu tesis için henüz ölçüm noktası yok. Analizörler takılıp okuyucu (collector/olcum/olcum_oku.py) çalışmaya başlayınca noktalar burada görünür. Kurulum: collector/olcum/README.md', false); return icon(); }
 

@@ -82,7 +82,7 @@
     if (!window.VeriDB || !VeriDB.hazir()) { kap.innerHTML = bos('Supabase ayarı yok (supabase-ayar.js). Doküman sistemi veritabanı gerektirir.'); return ikon(); }
     if (!VeriDB.oturum()) { kap.innerHTML = bos('Doküman yönetim sistemi yalnız giriş yapmış kullanıcılara açıktır. Önce Veri Girişi hesabınızla giriş yapın.', true); return ikon(); }
     if (hata) { kap.innerHTML = bos(esc(hata)); return ikon(); }
-    if (yukleniyor && !B.length) { kap.innerHTML = '<div class="text-sm text-slate-400 p-4">Yükleniyor…</div>'; return; }
+    if (yukleniyor && !B.length) { kap.innerHTML = '<div class="iskelet-kap p-4" role="status" aria-live="polite"><span class="iskelet-satir orta"></span><span class="iskelet-satir"></span><span class="iskelet-satir kisa"></span><span class="iskelet-yazi">Yükleniyor…</span></div>'; return; }
     const yur = B.filter((b) => gosterDurum(b).k === 'yururlukte'), liste = suzulmus();
     const imza = B.filter(imzaBekliyor).length, gec = B.filter(gozdenGecirmeGec).length;
     const surecte = B.filter((b) => taslakRev(b.kod) && taslakRev(b.kod).surec !== 'taslak').length;
