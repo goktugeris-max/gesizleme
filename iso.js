@@ -439,6 +439,10 @@
   // ---- alt sekmeler (tesis içinde tek seferde bir bölüm görünür; uzun sayfa yerine)
   const ALT = [['ozet', 'Özet'], ['ref', 'Referans çizgisi'], ['baz', 'Baz yük'], ['osos', 'Saatlik tüketim'], ['regres', 'Regresyon'], ['enb', 'EnB, SEU ve M&V'], ['olcum', 'Ölçüm'], ['hedef', 'Hedefler ve EnPG'], ['eylem', 'Eylem planı'], ['etut', 'Enerji etüdü'], ['ikiz', 'Dijital ikiz'], ['risk', 'Risk ve fırsat'], ['denetim', 'Denetim'], ['baglam', 'Bağlam ve taraflar'], ['bakim', 'Bakım ve yetkinlik'], ['belge', 'Belgeler']];
 
+  // iki katman (Hick/Miller, 25.12.2026): üstte 4 grup, altında seçili grubun sekmeleri; ALT sırası değişmez, yalnız gösterim gruplanır
+  const GRUPLAR = [['izleme', 'İzleme', ['ozet', 'osos', 'ref', 'olcum']], ['analiz', 'Analiz', ['baz', 'regres', 'enb', 'etut', 'ikiz']], ['hedefeylem', 'Hedef ve eylem', ['hedef', 'eylem', 'risk']], ['yonetim', 'Yönetim sistemi', ['denetim', 'baglam', 'bakim', 'belge']]];
+  const grupDe = (k) => (GRUPLAR.find((g) => g[2].includes(k)) || GRUPLAR[0]);
+
   function iskelet() {
     document.getElementById('isoIcerik').innerHTML = `<style>#isoIcerik summary::-webkit-details-marker{display:none}#isoAlt::-webkit-scrollbar{height:4px}</style><div class="space-y-4">
       <div class="flex flex-wrap items-center gap-3">
@@ -447,6 +451,7 @@
         <button onclick="Iso.ygg()" title="Yönetimin gözden geçirmesi hazırlık özeti (tüm tesisler)" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30">YGG özeti</button>
       </div>
       <h2 id="isoBaslik" class="text-lg font-bold text-white"></h2>
+      <nav id="isoGrup" aria-label="ISO 50001 bölüm grupları" class="flex flex-wrap gap-2"></nav>
       <nav id="isoAlt" class="relative flex flex-wrap gap-1 border-b border-slate-800 pb-1"></nav>
       <div id="isoP-genel" class="hidden space-y-4"><section id="isoGenelOzet" class="space-y-3"></section><section id="isoHarita" class="glass-card rounded-2xl p-5 no-print"></section><section id="isoGenelAlt" class="grid grid-cols-1 xl:grid-cols-3 gap-4"></section></div>
       <div id="isoP-ozet" class="space-y-4"><section id="isoKartlar" class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"></section><section id="isoOzetGrafik" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section><section id="isoOzetSapma"></section><section id="isoOzetSerit" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section></div>
@@ -481,7 +486,9 @@
   }
 
   function altNavCiz() {
-    document.getElementById('isoAlt').innerHTML = ALT.map(([k, ad]) => `<button onclick="Iso.alt('${k}')" data-iso-alt="${k}" title="${ad}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${k === altSekme ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}">${ad}</button>`).join('');
+    const gr = grupDe(altSekme), adlar = Object.fromEntries(ALT);
+    document.getElementById('isoGrup').innerHTML = GRUPLAR.map(([id, ad, ks]) => `<button onclick="Iso.alt('${ks[0]}')" data-iso-grup="${id}" aria-pressed="${ks.includes(altSekme)}" class="px-3.5 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap border ${ks.includes(altSekme) ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'text-slate-300 border-slate-700 hover:text-slate-100'}">${ad}</button>`).join('');
+    document.getElementById('isoAlt').innerHTML = gr[2].map((k) => [k, adlar[k]]).map(([k, ad]) => `<button onclick="Iso.alt('${k}')" data-iso-alt="${k}" title="${ad}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${k === altSekme ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:text-slate-200'}">${ad}</button>`).join('');
     // telefonda başlıklar tek satırda yana kayar: seçili başlık görünür alana getirilir (geniş ekranda iki satıra sarılır, kaydırma yok)
     const nav = document.getElementById('isoAlt'), b = nav.querySelector(`[data-iso-alt="${altSekme}"]`);
     altNavDuzen();
@@ -720,6 +727,7 @@
     ALT.forEach(([k]) => document.getElementById('isoP-' + k).classList.toggle('hidden', genel || k !== altSekme));
     document.getElementById('isoP-genel').classList.toggle('hidden', !genel);
     document.getElementById('isoAlt').classList.toggle('hidden', genel);
+    document.getElementById('isoGrup').classList.toggle('hidden', genel);
     if (genel) genelCiz(); else { altNavCiz(); PANEL[altSekme](); }
     if (window.lucide) lucide.createIcons();
     setTimeout(() => Object.values(grafik).forEach((g) => g && g.resize()), 60);

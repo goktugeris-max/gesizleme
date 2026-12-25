@@ -169,6 +169,7 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   **yalnızca tarayıcının localStorage'ında** (`iso_eylem_takip_v1`) saklanır, paylaşılmaz; JSON yedekle/yükle düğmeleri var. Ortak takip
   isteniyorsa durum/gerçekleştirme bilgisi `PLN.06.01` Excel'ine yazılıp betik yeniden çalıştırılmalı.
   Excel'de bilinen hata: Aşevi Mutfak 2024 toplam formülü Aralık'ı dışarıda bırakıyor (`veri_notlari`).
+- **ISO alt sekmeleri iki katmanlı (25.12.2026, kullanıcı kararı, Hick/Miller):** tesis seçilince üstte 4 grup (İzleme, Analiz, Hedef ve eylem, Yönetim sistemi; `iso.js` `GRUPLAR`), altında yalnız seçili grubun sekmeleri (`#isoGrup`, `#isoAlt` artık düz flex; eski 16'lık ızgara kalktı). `ALT` listesi ve `Iso.alt(k)` aynı: eski bağlantılar çalışır, grup sekmeden bulunur. Yeni sekme eklenirse `GRUPLAR`'a da yazılmalıdır.
 - **ISO 50001 genel bakış ve tesis haritası (17.12.2026, kullanıcı isteği; harita önce ana Özet'te, sonra ISO → Özet'teydi, aynı gün ISO "Genel bakış"a taşındı):**
   ISO sekmesinde üç tesis düğmesinin önünde **"Genel bakış"** var ve sekme onunla açılır (`iso.js` `GENEL = 'genel_bakis'`; 'genel' adı D.eylem/D.risk'te kurum geneli kayıtlar için
   kullanıldığından ayrı ad). Bu sayfada alt sekme yoktur: `#isoP-genel` = yönetici özeti cümlesi (sayıdan sonra ek yok) + 5 hücreli ölçüm şeridi (toplam TEP, elektrik ve doğalgaz

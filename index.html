@@ -55,8 +55,7 @@
     /* ISO 50001'in 16 alt başlığı geniş ekranda tek satıra sığmaz: eşit sütunlu ızgaraya dizilir, satırlar dengeli dolar
        (sütun sayısını iso.js genişliğe göre --iso-sutun ile verir; telefonda aşağıda tek satır, yana kaydırma) */
     @media (min-width: 640px) {
-      #isoAlt { display: grid; grid-template-columns: repeat(var(--iso-sutun, 8), minmax(0, 1fr)); }
-      #isoAlt > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      #isoAlt { display: flex; flex-wrap: wrap; } /* 25.12.2026: grup başına 3-5 sekme, ızgara gerekmiyor */
     }
     #anaNav > button svg, #anaNav > button i { width: 17px; height: 17px; }
     /* telefon: kompakt üst bar, sekmeler tek satırda yana kaydırılır */
