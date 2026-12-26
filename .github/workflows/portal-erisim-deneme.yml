@@ -18,6 +18,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - name: Huawei intl DNS ayrintisi
+        run: |
+          echo "== NS"; dig +short NS huawei.com | head -4
+          echo "== CNAME zinciri (8.8.8.8)"; dig @8.8.8.8 intl.fusionsolar.huawei.com +noall +answer +comments | grep -E "status|IN" | head -8
+          echo "== 1.1.1.1"; dig @1.1.1.1 intl.fusionsolar.huawei.com +noall +answer +comments | grep -E "status|IN" | head -8
+          echo "== Turkiye istemci alt agiyla (ECS, 8.8.8.8)"; dig @8.8.8.8 intl.fusionsolar.huawei.com +subnet=85.105.0.0/16 +noall +answer +comments | grep -E "status|IN" | head -8
       - name: DNS ve dogrudan baglanti
         run: |
           for h in intl.fusionsolar.huawei.com eu5.fusionsolar.huawei.com www.semsportal.com hk.semsportal.com eu.semsportal.com; do
@@ -32,9 +38,3 @@ jobs:
             -H 'Token: {"version":"v2.1.0","client":"web","language":"en"}' \
             -d '{"page_index":1,"page_size":1}' \
             https://hk.semsportal.com/api/v2/PowerStationMonitor/QueryPowerStationMonitor | head -c 300 || echo "-> hata/zaman asimi"
-      - name: Playwright kur
-        run: |
-          npm install --no-save playwright@1.47.2
-          npx playwright install --with-deps chromium
-      - name: Tarayiciyla giris sayfalarini ac (giris yok)
-        run: node scripts/portal_erisim_deneme.mjs
