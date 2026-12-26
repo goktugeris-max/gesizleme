@@ -1,0 +1,12 @@
+{
+  "kaynak": "İZBB İklim Değişikliği ve Temiz Enerji Şube Müdürlüğü, Dış Finansman GES Proje Önerileri (İLBANK / Dünya Bankası toplantısı, 25.11.2026)",
+  "not": "Elektrik dağıtım şirketinden çağrı mektubu alınmış 5 lisanssız (öz tüketim) çatı GES projesi. Maliyet ve geri ödeme bilerek yazılmadı (ön uygulanabilirlik tahmini, depo herkese açık). Konumlar yaklaşıktır: ilçe merkezi ya da tesisin bilinen noktası. Üretim 1.800 kWh/kWe/yıl, 0,44 kg CO2/kWh varsayımıyla PDF'den.",
+  "guncelleme": "2026-12-26",
+  "projeler": [
+    { "id": "tire-mezbaha", "ad": "Tire Mezbaha", "ilce": "Tire", "kwe": 100, "uretim_mwh": 180, "co2_t": 79, "durum": "Uygulama projesi onaylı, ihaleye hazır", "sure_ay": 6, "lat": 38.07169, "lon": 27.71375, "yaklasik": true },
+    { "id": "pako", "ad": "Pako Sokak Hayvanları Yaşam Kampüsü", "ilce": "Menemen", "kwe": 240, "uretim_mwh": 432, "co2_t": 190, "durum": "Uygulama projesi onaylı, ihaleye hazır", "sure_ay": 6, "lat": 38.61885, "lon": 27.02493, "yaklasik": true, "ilce_teyit": false },
+    { "id": "alosbi-itfaiye", "ad": "ALOSBİ İtfaiye", "ilce": "Aliağa", "kwe": 80, "uretim_mwh": 144, "co2_t": 63, "durum": "Uygulama projesi onaylı, ihaleye hazır", "sure_ay": 6, "lat": 38.80548, "lon": 27.01136, "yaklasik": true },
+    { "id": "buca-syk", "ad": "Buca Sosyal Yaşam Kampüsü", "ilce": "Buca", "kwe": 835, "uretim_mwh": 1503, "co2_t": 661, "durum": "Uygulama projesi hazırlanıyor", "sure_ay": 12, "lat": 38.40205, "lon": 27.15111, "yaklasik": true, "ek": "7 bina ve yaklaşık 200 kWh depolama (Geriatri Merkezi mikro şebeke pilotu)" },
+    { "id": "buz-sporlari", "ad": "Bornova Buz Sporları Salonu", "ilce": "Bornova", "kwe": 990, "uretim_mwh": 1782, "co2_t": 784, "durum": "Uygulama projesi hazırlanıyor, fizibilite hazırlanacak", "sure_ay": 9, "lat": 38.46802, "lon": 27.2126, "yaklasik": false }
+  ]
+}
