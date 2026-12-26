@@ -5,7 +5,7 @@
  */
 (function () {
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-  let harita = null, konumlar = null, ilceVeri = null, ilceKatman = null, katman = null, kirilgan = null, sigdi = false, kuruldu = false;
+  let harita = null, konumlar = null, ilceVeri = null, ilceKatman = null, katman = null, planVeri = null, planKatman = null, planAcik = true, kirilgan = null, sigdi = false, kuruldu = false;
   let mod = 'verim', ilceMod = 'guc', ilceAcik = true, secili = null, siralama = 'verim';
   const F = { ara: '', ilce: new Set(), durum: 'hepsi', verim: 'hepsi', marka: 'hepsi', kwMin: 0 };
   const isaret = {}, grafik = {};
@@ -96,7 +96,7 @@
           <div class="flex flex-wrap gap-1 bg-slate-900/80 rounded-lg p-0.5"><span class="px-2 py-1 text-[11px] text-slate-500">Renk:</span>
             <button data-hmod="verim">Verim</button><button data-hmod="canli">Canlı durum</button><button data-hmod="ozgul">Özgül üretim</button></div>
           <div class="flex flex-wrap gap-1 bg-slate-900/80 rounded-lg p-0.5">
-            <button id="haritaIlce">İlçe sınırları</button><button id="haritaKirilgan">İklim kırılganlığı</button><span class="w-px bg-slate-700 mx-1"></span>
+            <button id="haritaPlan">Planlanan GES</button><button id="haritaIlce">İlçe sınırları</button><button id="haritaKirilgan">İklim kırılganlığı</button><span class="w-px bg-slate-700 mx-1"></span>
             <button id="haritaSigdir" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">Seçime sığdır</button>
             <button id="haritaTam" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition">Tam ekran</button></div>
         </div>
@@ -123,7 +123,9 @@
       dugme(b, b.dataset.hmod === mod);
       b.addEventListener('click', () => { mod = b.dataset.hmod; document.querySelectorAll('[data-hmod]').forEach((x) => dugme(x, x === b)); guncelle(); });
     });
-    const id = el('haritaIlce'), kg = el('haritaKirilgan');
+    const id = el('haritaIlce'), kg = el('haritaKirilgan'), pl = el('haritaPlan');
+    dugme(pl, planAcik);
+    pl.addEventListener('click', () => { planAcik = !planAcik; dugme(pl, planAcik); planCiz(); lejant(); });
     dugme(id, ilceAcik); dugme(kg, false);
     id.addEventListener('click', () => { ilceAcik = !ilceAcik; dugme(id, ilceAcik); ilceCiz(); lejant(); });
     kg.addEventListener('click', () => { ilceMod = ilceMod === 'kirilgan' ? 'guc' : 'kirilgan'; if (ilceMod === 'kirilgan') { ilceAcik = true; dugme(id, true); } dugme(kg, ilceMod === 'kirilgan'); ilceCiz(); lejant(); });
@@ -204,6 +206,20 @@
       mk.on('click', (e) => { L.DomEvent.stopPropagation(e); sec_(r.m.id, false); });
       isaret[r.m.id] = mk;
       if (sec) mk.bringToFront();
+    });
+  }
+
+  // Planlanan GES'ler (data/planlanan_ges.json): ayrı katman, işletmedeki santral toplamlarına, listeye ve süzgeçlere KATILMAZ
+  function planCiz() {
+    if (planKatman) { planKatman.remove(); planKatman = null; }
+    if (!planAcik || !planVeri || !harita) return;
+    planKatman = L.layerGroup().addTo(harita);
+    const kmax = Math.max(1, ...planVeri.projeler.map((p) => p.kwe || 0));
+    planVeri.projeler.forEach((p) => {
+      const yr = 7 + 13 * Math.sqrt((p.kwe || 0) / kmax);
+      const ic = `<b>${esc(p.ad)}</b> (planlanan)<br>${esc(p.ilce)} • ${tr0(p.kwe)} kWe • ~${tr0(p.uretim_mwh)} MWh/yıl • ~${tr0(p.co2_t)} t CO₂/yıl<br>${esc(p.durum)} • süre ${esc(p.sure_ay)} ay${p.ek ? '<br>' + esc(p.ek) : ''}${p.yaklasik ? '<br><i>Konum yaklaşıktır</i>' : ''}`;
+      L.circleMarker([p.lat, p.lon], { radius: yr, color: '#d9822b', weight: 2.5, dashArray: '4 4', fillColor: '#d9822b', fillOpacity: 0.12 })
+        .addTo(planKatman).bindTooltip(`${esc(p.ad)} • planlanan • ${tr0(p.kwe)} kWe`, { direction: 'top' }).bindPopup(ic);
     });
   }
 
@@ -329,7 +345,7 @@
       : mod === 'ozgul' ? [['#10b981', 'En verimli çeyrek'], ['#fcd34d', 'Üst orta'], ['#d9822b', 'Alt orta'], ['#ef4444', 'En düşük çeyrek'], [GRI, 'Veri yok']]
         : [['#10b981', '≥ %95'], ['#fcd34d', '%85–95'], ['#d9822b', '%70–85'], ['#ef4444', '< %70'], [GRI, 'Veri yok']];
     el('haritaLejant').innerHTML = oge.map(([c, t]) => `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${c}"></span>${t}</span>`).join('') +
-      `<span class="text-slate-500">• daire boyutu = kurulu güç • kırmızı halka = canlı sorun${ilceNot}</span>` +
+      `<span class="text-slate-500">• daire boyutu = kurulu güç • kırmızı halka = canlı sorun${planAcik && planVeri ? ' • kesikli turuncu daire = planlanan GES (toplamlara katılmaz, konum yaklaşık)' : ''}${ilceNot}</span>` +
       '<span class="basis-full text-[10px] text-slate-600">Harita: © OpenStreetMap katkıcıları, Esri • İlçe sınırları: İzmir Büyükşehir Belediyesi Açık Veri Portalı (CC BY 4.0 kapsamında lisanslanan kamu sektörü bilgisi)</span>';
   }
 
@@ -369,6 +385,7 @@
     if (secili && !hepsi.some((r) => r.m.id === secili)) secili = null;
     ilceCiz();
     isaretciler(rows);
+    planCiz();
     kpi(rows); liste(rows); detay(rows); grafikler(rows); lejant(); rozetler();
     el('fKw').max = String(Math.ceil(Math.max(...hepsi.map((r) => r.m.kw || 0)) / 10) * 10);
     if (sigdirIste === true) sigdir();
@@ -381,6 +398,7 @@
       try { konumlar = await (await fetch('data/santral_konumlari.json?t=' + Date.now(), { cache: 'no-store' })).json(); }
       catch (e) { kap.innerHTML = '<p class="p-6 text-sm text-slate-400">Konum verisi yüklenemedi.</p>'; return; }
     }
+    if (!planVeri) { try { planVeri = await (await fetch('data/planlanan_ges.json')).json(); } catch (e) { planVeri = null; } }
     if (!ilceVeri) { try { ilceVeri = await (await fetch('data/izmir_ilceler.geojson')).json(); } catch (e) { ilceVeri = null; } }
     if (!kirilgan) { try { kirilgan = (await (await fetch('data/secap_izmir.json')).json()).kirilganlik; } catch (e) { kirilgan = []; } }
     if (!kuruldu) { kurIskelet(); if (window.lucide) lucide.createIcons(); }
