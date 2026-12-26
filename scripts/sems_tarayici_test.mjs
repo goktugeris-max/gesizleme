@@ -30,6 +30,18 @@ assert.equal(santraller[0].durum, 'Çalışıyor');
 assert.equal(santraller[1].durum, 'Haberleşme Yok');
 assert.equal(kullanilan.gun, 'eday');
 
+// SEMS+ portal/stations/page biçimi (alan adları 26.12.2026 gerçek oturumda görüldü; değerler sentetik)
+const plus = { code: '00000', data: { total: 1, current: 1, size: 15, dataList: [
+  { id: 'eski-uuid-1', name: 'Bornova havuz Ges', status: 1, installedPower: 120, pvInstallP: 121.73, productionToday: 93.4, specificYield: 0.77 },
+] } };
+const a2 = adayDizileri(plus);
+assert.equal(a2.length, 1);
+const p2 = santrallereCevir(a2[0].dizi, 'z').santraller[0];
+assert.equal(p2.kaynakId, 'eski-uuid-1');
+assert.equal(p2.kapasite_kwp, 121.73);
+assert.equal(p2.bugun_kwh, 93.4);
+assert.equal(p2.anlik_kw, null);
+
 uygula({ zaman: '2026-12-26T12:30:00+00:00', santraller });
 const d = JSON.parse(fs.readFileSync(process.env.SEMS_DURUM, 'utf8'));
 const gw = d.santraller.filter((s) => s.kaynak === 'GoodWe');

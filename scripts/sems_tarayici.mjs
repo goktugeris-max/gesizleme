@@ -61,9 +61,9 @@ export function uygula(sonuc) {
 const ANAHTAR = {
   id: ['powerStationId', 'powerstation_id', 'powerstationId', 'stationId', 'plantId', 'psId', 'id'],
   ad: ['stationName', 'stationname', 'powerStationName', 'powerstation_name', 'plantName', 'name'],
-  kapasite: ['capacity', 'installedCapacity', 'capacityKw', 'capacity_kw', 'totalCapacity'],
+  kapasite: ['pvInstallP', 'capacity', 'installedPower', 'installedCapacity', 'capacityKw', 'capacity_kw', 'totalCapacity'],
   guc: ['pac', 'currentPower', 'realTimePower', 'outputPower', 'power_now', 'activePower'],
-  gun: ['eday', 'eDay', 'todayGeneration', 'todayEnergy', 'dayGeneration', 'todayPower', 'today_power', 'day_power', 'dailyGeneration'],
+  gun: ['productionToday', 'eday', 'eDay', 'todayGeneration', 'todayEnergy', 'dayGeneration', 'todayPower', 'today_power', 'day_power', 'dailyGeneration'],
   durum: ['status', 'stationStatus', 'powerstation_status', 'runStatus', 'state'],
 };
 const ilk = (o, adlar) => { for (const k of adlar) if (o[k] !== undefined && o[k] !== null && o[k] !== '') return [k, o[k]]; return [null, null]; };
@@ -175,11 +175,14 @@ async function cek() {
     }
     console.log('SEMS+ girişi tamam.');
 
+    // SEMS+ santral listesi (26.12.2026 GME'nin oturumunda görüldü): hk-gateway.semsportal.com POST
+    // /web/sems/sems-plant/api/portal/stations/page -> data.dataList[] {id (eski SEMS kimliğiyle aynı), name, status, pvInstallP (kWp),
+    // productionToday (kWh)}; anlık güç alanı listede yok. İstekler X-Signature ile imzalı: doğrudan API yerine sayfanın kendi isteği okunur.
     // Açılış sayfası santral listesini kendisi yükler; birkaç saniye bekle. Bulunamazsa liste sayfasını dene.
     await page.waitForTimeout(15000);
     let aday = yanitlar.flatMap((y) => adayDizileri(y.j).map((a) => ({ ...a, kaynak: y.yol })));
     if (!aday.length) {
-      for (const h of ['#/plant/list', '#/plantList', '#/station/list', '#/home']) {
+      for (const h of ['#/station_monitor', '#/plant/list', '#/home']) {
         await page.goto(BASE + '/' + h, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
         await page.waitForTimeout(8000);
         aday = yanitlar.flatMap((y) => adayDizileri(y.j).map((a) => ({ ...a, kaynak: y.yol })));
