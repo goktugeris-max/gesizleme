@@ -10,16 +10,16 @@
 html:not(.dark) [class*="border-amber-500/"], html:not(.dark) .border-amber-400 { border-color: #a9cdea !important; }
 
 /* koyu tema: seçiciler boşlukla başlar ki hover:bg-... sınıfları yakalanmasın */
-html.dark { --cizgi: var(--iy-cizgi); --cizgi-2: #1f3650; --yuzey: var(--iy-yuzey); --yuzey-2: var(--iy-yuzey-2); }
+html.dark { --cizgi: var(--iy-cizgi); --cizgi-2: #253041; --yuzey: var(--iy-yuzey); --yuzey-2: var(--iy-yuzey-2); }
 html.dark body { background-color: var(--iy-zemin); color: var(--iy-yazi); }
 html.dark header { background: var(--iy-zemin) !important; border-color: var(--iy-cizgi) !important; }
 html.dark #subNav { background: var(--iy-yuzey) !important; border-color: var(--iy-cizgi) !important; }
 html.dark .glass-card { background: var(--iy-yuzey); border-color: var(--iy-cizgi); }
 html.dark a.glass-card:hover, html.dark button.glass-card:hover { background: var(--iy-yuzey-2); border-color: var(--iy-vurgu); }
 html.dark .olcum-seridi { background: var(--iy-cizgi); border-color: var(--iy-cizgi); }
-html.dark .bg-slate-950, html.dark .bg-slate-900, html.dark [class^="bg-slate-900/"], html.dark [class*=" bg-slate-900/"] { background-color: #0d2039; }
+html.dark .bg-slate-950, html.dark .bg-slate-900, html.dark [class^="bg-slate-900/"], html.dark [class*=" bg-slate-900/"] { background-color: #131b27; }
 html.dark .bg-slate-800, html.dark [class^="bg-slate-800/"], html.dark [class*=" bg-slate-800/"] { background-color: var(--iy-yuzey-2); }
-html.dark .bg-slate-700 { background-color: #2c4a6b; }
+html.dark .bg-slate-700 { background-color: #323f52; }
 html.dark .border-slate-600, html.dark .border-slate-700, html.dark .border-slate-800, html.dark [class^="border-slate-800/"], html.dark [class*=" border-slate-800/"], html.dark .yapi-satir { border-color: var(--iy-cizgi); }
 html.dark [class^="divide-slate-800"] > :not([hidden]) ~ :not([hidden]), html.dark [class*=" divide-slate-800"] > :not([hidden]) ~ :not([hidden]) { border-color: var(--iy-cizgi); }
 html.dark .text-slate-400, html.dark .text-slate-500, html.dark .text-slate-600 { color: var(--iy-yazi-3); }
