@@ -530,6 +530,17 @@ TOPLAYICILAR = {
 }
 
 
+def tarayici_taze(kaynak, simdi_iso, saat=26):
+    """Kaynak kaydı tarayıcı yedeğinden mi geldi ve son `saat` saat içinde mi?"""
+    if not kaynak or kaynak.get("yol") != "tarayici" or not kaynak.get("ok") or not kaynak.get("zaman"):
+        return False
+    try:
+        fark = datetime.fromisoformat(simdi_iso) - datetime.fromisoformat(kaynak["zaman"].replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return timedelta(0) <= fark <= timedelta(hours=saat)
+
+
 def main():
     try:
         with open(OUT_PATH, encoding="utf-8") as f:
@@ -556,7 +567,12 @@ def main():
             # Hata olursa o portalın eski verisini koru
             yeni["santraller"] += [s for s in eski.get("santraller", []) if s.get("kaynak") == ad]
             onceki = (eski.get("kaynaklar") or {}).get(ad, {})
-            yeni["kaynaklar"][ad] = {"ok": False, "hata": str(e)[:200], "zaman": onceki.get("zaman")}
+            if tarayici_taze(onceki, simdi):
+                # API çalışmıyor ama günlük tarayıcı yedeği (scripts/sems_tarayici.mjs) son 26 saatte veri getirdi:
+                # o kayıt geçerli sayılır, yalnız API hatası not edilir.
+                yeni["kaynaklar"][ad] = {**onceki, "api_hata": str(e)[:200]}
+            else:
+                yeni["kaynaklar"][ad] = {"ok": False, "hata": str(e)[:200], "zaman": onceki.get("zaman")}
 
     if len(atlanan) == len(TOPLAYICILAR):
         print("HATA: Hiçbir portal için giriş bilgisi tanımlı değil (atlananlar: "

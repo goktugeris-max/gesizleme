@@ -1,0 +1,74 @@
+name: SEMS Tarayıcı Yedeği
+
+# GoodWe API çekimi (GES Veri Çek) çalışmadığında günde BİR KEZ SEMS+ web portalına tarayıcıyla girip
+# santral listesini okur (scripts/sems_tarayici.mjs). API çalışıyorsa hiçbir şey yapmaz.
+# Secret: mevcut GOODWE_USER / GOODWE_PASS. Art arda 2 hatadan sonra zamanlanmış çalışma durur;
+# Actions'tan elle "Run workflow" ile yeniden denenir.
+on:
+  schedule:
+    - cron: '30 12 * * *'   # Türkiye saatiyle 15:30 (gün ışığında, saatlik toplayıcıyla çakışmaz)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sems-tarayici
+  cancel-in-progress: false
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Gerek var mı?
+        id: gerek
+        run: |
+          node -e '
+            const fs=require("fs");
+            const d=JSON.parse(fs.readFileSync("data/durum.json","utf8"));
+            const g=(d.kaynaklar||{}).GoodWe||{};
+            const elle=process.env.GITHUB_EVENT_NAME==="workflow_dispatch";
+            const gerek = elle || !(g.ok && g.yol!=="tarayici");
+            console.log(gerek ? "Tarayıcı yedeği çalışacak." : "GoodWe API çalışıyor, atlanıyor.");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "calis="+(gerek?"evet":"hayir")+"\n");'
+
+      - uses: actions/setup-node@v6
+        if: steps.gerek.outputs.calis == 'evet'
+        with:
+          node-version: '22'
+
+      - name: Playwright kur
+        if: steps.gerek.outputs.calis == 'evet'
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+
+      - name: SEMS+ portalından oku
+        id: oku
+        if: steps.gerek.outputs.calis == 'evet'
+        env:
+          GOODWE_USER: ${{ secrets.GOODWE_USER }}
+          GOODWE_PASS: ${{ secrets.GOODWE_PASS }}
+        run: node scripts/sems_tarayici.mjs
+
+      - name: Sonucu kaydet
+        if: always() && steps.gerek.outputs.calis == 'evet'
+        run: |
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          cp data/sems_tarayici.json /tmp/sems_tarayici.json 2>/dev/null || true
+          for i in 1 2 3; do
+            # Saatlik toplayıcı bu arada durum.json'u değiştirmiş olabilir: main'i yeniden al, sonucu üstüne uygula.
+            git fetch -q origin main && git reset -q --hard origin/main
+            if [ -f /tmp/sems_sonuc.json ]; then node scripts/sems_tarayici.mjs --uygula /tmp/sems_sonuc.json; fi
+            if [ -f /tmp/sems_tarayici.json ]; then cp /tmp/sems_tarayici.json data/sems_tarayici.json; fi
+            git add data/durum.json data/sems_tarayici.json
+            git diff --staged --quiet && { echo "Değişiklik yok"; exit 0; }
+            git commit -q -m "SEMS tarayıcı yedeği: $(TZ=Europe/Istanbul date '+%Y-%m-%d %H:%M')"
+            git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
