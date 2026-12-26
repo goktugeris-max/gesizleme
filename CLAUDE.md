@@ -19,7 +19,7 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
    dala `git merge origin/main` yapılır; başkasının dalında `rebase`/`push --force` ile geçmiş yeniden yazılmaz.
 5. **Botun yazdığı dosyalar:** `data/durum.json` ve `data/alarm_durum.json` (Veri Çek, gündüz saatlik),
    `data/ptf.json` (PTF Çek, günlük), `data/izmir_epias.json` (haftalık), `data/hava.json` (aylık),
-   `data/huawei.json` (Huawei, şimdilik elle). Bunlar dalda gerekmedikçe değiştirilmez; değiştirilecekse (ör. #100)
+   `data/huawei.json` (Huawei, şimdilik elle), `data/sems_tarayici.json` ve GoodWe bölümüyle `data/durum.json` (SEMS Tarayıcı Yedeği, günlük). Bunlar dalda gerekmedikçe değiştirilmez; değiştirilecekse (ör. #100)
    birleştirmeden hemen önce `main` dala alınır, çünkü çakışma büyük olasılıkla bu dosyalarda çıkar.
 6. **Kullanıcının elle veri yüklemesi:** araçların (`araclar/*.html`) ürettiği şifreli veri dosyalarını kullanıcı
    GitHub'a `data/` altına kendisi yükleyebilir ya da Supabase'e yayına alabilir. Bu da `main`'i değiştirir; yerel
@@ -220,6 +220,16 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
   - **GoodWe SEMS** (hk.semsportal.com, CrossLogin): liste `v2/PowerStationMonitor/QueryPowerStationMonitor`, detay
     `v3/PowerStation/GetPlantDetailByPowerstationId`, invertörler `v2/HistoryData/QueryPowerStationByHistory`.
     Eski `v2/PowerStation/GetMonitorDetailByPowerstationId` bu hesapta BOŞ döner.
+    **15.11.2026'dan beri çalışmıyor:** CrossLogin girişi başarılı, ama `hk.semsportal.com` veri istekleri 30 sn'de zaman aşımına düşüyor
+    (sunucu GitHub'dan girişsiz isteğe <1 sn'de yanıt veriyor; 26.12.2026 denendi). Hesap yeni **SEMS+** portalında (`hk-semsplus.goodwe.com`, kullanıcı teyidi).
+  - **SEMS+ tarayıcı yedeği (26.12.2026, kullanıcı kararı "günde bir kontrol yeterli")**: `.github/workflows/sems-tarayici.yml` ("SEMS Tarayıcı Yedeği",
+    günde bir 15:30 TR + elle) yalnız `durum.json`'da GoodWe API kaydı başarısızsa `scripts/sems_tarayici.mjs`'i çalıştırır: Playwright ile SEMS+'a
+    `GOODWE_USER`/`GOODWE_PASS` ile girer, portalın yüklediği JSON yanıtlarında santral listesini alan adlarına göre bulur, GoodWe bölümünü yazar
+    (`kaynaklar.GoodWe.yol = "tarayici"`, `api_hata`; eski SEMS kimliği ada göre korunur, panelde çift santral olmasın). `collect.py` API hata verirse
+    son 26 saatteki tarayıcı kaydını geçerli sayar (`tarayici_taze`). Panel kaynak çubuğunda "GoodWe (N, günlük)". Captcha/doğrulama kodu AŞILMAZ,
+    "hizmet sözleşmesi" kutusu otomatik İŞARETLENMEZ; art arda 2 hatada zamanlanmış deneme durur (`data/sems_tarayici.json`: son deneme, hata,
+    yalnız alan adlarından oluşan keşif bilgisi). Sınama: `node scripts/sems_tarayici_test.mjs`. **Gerçek girişle HENÜZ DENENMEDİ**; alan eşlemesi
+    (`ANAHTAR`, pac W/kW ayrımı) ilk başarılı çalışmanın keşif bilgisine göre düzeltilecek.
   - **SMA ennexOS**: tarayıcısız OAuth (login.sma.energy, client `SPpbeOS`, PKCE) → `uiapi.sunnyportal.com/api/v1/statuslist/plants`.
     Durum kodu 307=Ok, 303=Kapalı, 35=Arıza, 455=Uyarı; **55 (ibbseyrekges) anlamı henüz bilinmiyor.**
   - **Huawei FusionSolar (geçici web girişi, `.github/workflows/huawei-veri.yml` = "Huawei Veri Çek", saatlik 06:37–20:37 TR + elle)**: `scripts/fusionsolar_fetch.mjs` Playwright ile
@@ -256,6 +266,9 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
 ## Huawei neden çalışmıyor (denendi, tekrar deneme)
 
 - Hesap `intl.fusionsolar.huawei.com` bölgesinde. Bu ad GitHub'ın ağından (Cloudflare/Google DNS dahil) **çözülmüyor**.
+- 26.12.2026: kullanıcının girdiği portal adresi `sg5.fusionsolar.huawei.com`; o da GitHub'dan çözülmüyor. `intl` adı DNS'te yalnız
+  belirli bölgelerden gelen sorgulara yanıt veriyor (Türkiye alt ağıyla ECS sorgusunda IP dönüyor). IP'yi elle sabitleyip bu coğrafi
+  kısıtı aşmak BİLEREK yapılmadı. Tarayıcı da aynı DNS'i kullandığından GitHub-hosted runner'da Huawei için tarayıcı yolu da çalışmaz.
   AB sunucusu (`eu5`) hesabı tanımıyor ("Enter the correct username and password").
 - Kiosk düğmesi hesapta yok; Northbound API de aynı `intl` adresinde (aynı engel).
 - SmartLogger IP'leri (Modbus 502 / web 80,443) internete kapalı; GitHub'dan okunamaz (iyi bir güvenlik durumu).

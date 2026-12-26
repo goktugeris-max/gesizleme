@@ -961,7 +961,7 @@
 
       const t = d.guncelleme ? new Date(d.guncelleme).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
       const src = Object.entries(d.kaynaklar || {}).map(([k, v]) => v.ok
-        ? `<span class="text-emerald-400">● ${esc(k)} (${v.adet})</span>`
+        ? `<span class="text-emerald-400"${v.yol === 'tarayici' ? ' title="API çalışmadığı için günde bir kez tarayıcıyla okunuyor"' : ''}>● ${esc(k)} (${v.adet}${v.yol === 'tarayici' ? ', günlük' : ''})</span>`
         : `<span class="text-red-400" title="${esc(v.hata || '')}">● ${esc(k)}: hata</span>`).join('');
       bar.innerHTML = `<span class="flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Son otomatik veri: <b class="text-slate-200">${t}</b></span>${src}
         <button onclick="canliYenile(this)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px]" title="Sayfayı yenilemeden en son toplanan veriyi tekrar yükler">Verileri güncelle</button>
