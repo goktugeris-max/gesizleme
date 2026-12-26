@@ -1,0 +1,48 @@
+name: SEMS tarayici denemesi (gecici, birlesmeden once silinecek)
+
+# Yalniz bu dalda, tek seferlik deneme. main'e hicbir sey yazmaz (contents: read, commit adimi yok).
+on:
+  push:
+    branches: [sems-tarayici-yedek]
+    paths: ['.github/workflows/sems-tarayici-deneme.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Playwright kur
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: SEMS+ tek giris denemesi
+        env:
+          GOODWE_USER: ${{ secrets.GOODWE_USER }}
+          GOODWE_PASS: ${{ secrets.GOODWE_PASS }}
+          SEMS_DURUM: /tmp/deneme/durum.json
+          SEMS_DURUM_TARAYICI: /tmp/deneme/sems_tarayici.json
+          SEMS_SONUC: /tmp/deneme/sonuc.json
+        run: |
+          mkdir -p /tmp/deneme && cp data/durum.json /tmp/deneme/durum.json
+          node scripts/sems_tarayici.mjs || echo "DENEME SONUCU: hata"
+          echo "== durum (yalniz sayilar ve alan adlari)"
+          node -e '
+            const fs=require("fs");
+            const t=JSON.parse(fs.readFileSync("/tmp/deneme/sems_tarayici.json","utf8"));
+            console.log(JSON.stringify({ardisik_hata:t.ardisik_hata,son_hata:t.son_hata,adet:t.adet,kesif:t.kesif},null,1));
+            if (fs.existsSync("/tmp/deneme/sonuc.json")) {
+              const s=JSON.parse(fs.readFileSync("/tmp/deneme/sonuc.json","utf8")).santraller;
+              const say=(f)=>s.filter(x=>x[f]!==null&&x[f]!==undefined).length;
+              console.log("santral:",s.length,"| anlik_kw dolu:",say("anlik_kw"),"| bugun_kwh dolu:",say("bugun_kwh"),"| kapasite dolu:",say("kapasite_kwp"));
+              console.log("durumlar:",JSON.stringify(s.reduce((a,x)=>(a[x.durum]=(a[x.durum]||0)+1,a),{})));
+              const eski=JSON.parse(fs.readFileSync("data/durum.json","utf8")).santraller.filter(x=>x.kaynak==="GoodWe").map(x=>x.kaynakId);
+              const d=JSON.parse(fs.readFileSync("/tmp/deneme/durum.json","utf8")).santraller.filter(x=>x.kaynak==="GoodWe");
+              console.log("eski kimlikle eslesen:",d.filter(x=>eski.includes(x.kaynakId)).length,"/",d.length);
+            }'
