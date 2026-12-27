@@ -18,23 +18,49 @@ TZ = dt.timezone(dt.timedelta(hours=3))
 YARIN_SAATI = 14          # yarının PTF'si TR saatiyle ~13:00-14:00'te açıklanır; öncesinde yarını isteme
 
 
-def bilet():
+class GirisHatasi(Exception):
+    """EPİAŞ giriş sunucusuna ulaşılamadı ya da giriş reddedildi."""
+
+
+# Giriş sunucusu (giris.epias.com.tr) ara sıra birkaç dakika boyunca bağlantı kabul etmiyor (ConnectTimeout;
+# 9.11, 1.12, 16.12, 26.12.2026). Eski 3 deneme (~3 dk) yetmedi; denemeleri ~9 dakikaya yayıyoruz.
+GIRIS_BEKLEME = (30, 60, 120, 180)                            # denemeler arası bekleme (sn); 5 deneme
+
+
+def _bilet_al():
     kul, par = os.environ.get("EPIAS_USER", ""), os.environ.get("EPIAS_PASS", "")
     if not kul or not par:
         sys.exit("EPIAS_USER / EPIAS_PASS Secrets tanımlı değil (Settings → Secrets and variables → Actions).")
-    for deneme in range(3):                                   # giriş sunucusu ara sıra zaman aşımına düşüyor
+    r = None
+    for deneme in range(len(GIRIS_BEKLEME) + 1):
         try:
             r = requests.post(CAS, data={"username": kul, "password": par},
                               headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/plain"}, timeout=30)
-            break
         except requests.RequestException as e:
-            if deneme == 2:
-                sys.exit(f"EPİAŞ giriş sunucusuna ulaşılamadı: {type(e).__name__}")
-            time.sleep(30 * (deneme + 1))
+            if deneme == len(GIRIS_BEKLEME):
+                raise GirisHatasi(f"EPİAŞ giriş sunucusuna ulaşılamadı: {type(e).__name__} ({deneme + 1} deneme)")
+            print(f"giriş denemesi {deneme + 1} başarısız ({type(e).__name__}); {GIRIS_BEKLEME[deneme]} sn sonra yeniden")
+            time.sleep(GIRIS_BEKLEME[deneme])
+            continue
+        if r.status_code >= 500 and deneme < len(GIRIS_BEKLEME):  # sunucu tarafı geçici hata: yeniden dene
+            print(f"giriş denemesi {deneme + 1}: HTTP {r.status_code}; {GIRIS_BEKLEME[deneme]} sn sonra yeniden")
+            time.sleep(GIRIS_BEKLEME[deneme])
+            continue
+        break
     if r.status_code not in (200, 201) or "TGT" not in r.text:
+        if r.status_code >= 500:
+            raise GirisHatasi(f"EPİAŞ giriş sunucusu hata verdi (HTTP {r.status_code})")
         sys.exit(f"EPİAŞ girişi reddedildi (HTTP {r.status_code}). Kullanıcı adı/parola ya da hesap izinlerini kontrol edin.")
     t = r.text.strip()
     return t[t.index("TGT"):].split()[0].strip('"<>')
+
+
+def bilet():
+    """TGT bileti; alınamazsa çıkar (epias_il_cek.py de bunu kullanır)."""
+    try:
+        return _bilet_al()
+    except GirisHatasi as e:
+        sys.exit(str(e))
 
 
 def fiyatlar(tgt, bas, bit):
@@ -86,7 +112,14 @@ def main():
     yeni_esik = BASLANGIC                                   # bu günden sonrası her çalıştırmada yenilenir
     if veri["gunluk"]:
         yeni_esik = max(BASLANGIC, dt.date.fromisoformat(max(veri["gunluk"])) - dt.timedelta(days=3))
-    tgt = bilet()
+    try:
+        tgt = _bilet_al()
+    except GirisHatasi as e:
+        # Bugünün fiyatı zaten dosyadaysa panel güncel: kırmızı hata yerine uyarı ver, yarınınkini sonraki çalıştırma alır
+        if veri["gunluk"] and max(veri["gunluk"]) >= bugun.isoformat():
+            print(f"::warning::{e}. Dosyada {max(veri['gunluk'])} fiyatı var; bu çalıştırma atlandı, sonraki çalıştırma tamamlar.")
+            return
+        sys.exit(str(e))
     sayac = 0
     gun = bas
     while gun <= bit:
