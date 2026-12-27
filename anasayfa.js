@@ -36,7 +36,7 @@
     const k = canliKaynak(ad);
     if (!k) return { renk: RENK.notr, sag: 'veri yok' };
     if (k.ok === false) return { renk: RENK.hata, sag: 'son toplamada hata' };
-    const t = zaman(window.CANLI.guncelleme);
+    const t = zaman(k.gunluk ? k.zaman : window.CANLI.guncelleme);
     return { renk: RENK.iyi, sag: `${k.adet != null ? k.adet + ' santral' : 'çalışıyor'}${t ? '<br>' + t : ''}` };
   }
   const sabit = (sag) => () => ({ renk: RENK.notr, sag });
@@ -47,7 +47,7 @@
     { grup: 'Saha ve sayaç', satir: [
       { ad: 'SMA ennexOS', tur: 'İnverter portalı, gündüz saatlik', oto: true, durum: () => canliDurum('SMA') },
       { ad: 'GoodWe SEMS', tur: 'İnverter portalı, gündüz saatlik', oto: true, durum: () => canliDurum('GoodWe') },
-      { ad: 'Huawei FusionSolar', tur: 'İnverter portalı, elle aktarım', durum: () => canliDurum('Huawei') },
+      { ad: 'Huawei FusionSolar', tur: 'İnverter portalı, günde bir', durum: () => canliDurum('Huawei') },
       { ad: 'GDZ Elektrik ARİL OSOS', tur: 'Sayaç, saatlik tüketim, elle yükleme', sifreli: true, durum: sifreliD },
     ] },
     { grup: 'Açık veri servisleri', satir: [

@@ -877,23 +877,29 @@
       const kat = s => String(s || '').toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
         .replace(/^tr-?/, '').replace(/ges$/, '').replace(/[^a-z0-9]/g, '');
       const yas = h.fetchedAt ? (Date.now() - new Date(h.fetchedAt).getTime()) / 36e5 : 99;
-      const bayat = yas > 4;   // 4 saatten eski veri canlı sayılmaz (hata ya da devre kesici)
-      const hata = h.lastError ? `son deneme hatası: ${h.lastError.message}` : (bayat ? 'veri 4 saatten eski' : '');
+      // Günlük okuma (mode 'gunluk', Chrome eklentisi): 30 saate kadar geçerli; 4 saatten sonra anlık güç gösterilmez,
+      // "bugün" üretimi yalnız okuma aynı gün yapıldıysa gösterilir
+      const gunluk = h.mode === 'gunluk', sinir = gunluk ? 30 : 4;
+      const bayat = !(yas <= sinir);   // sınırdan eski veri canlı sayılmaz (hata ya da devre kesici)
+      const gun = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+      const anlikVar = !bayat && yas <= 4, bugunVar = !bayat && (!gunluk || gun(h.fetchedAt) === gun(Date.now()));
+      const hata = h.lastError ? `son deneme hatası: ${h.lastError.message}` : (bayat ? `veri ${sinir} saatten eski` : '');
       const santraller = h.stations.map(st => {
         const kayitli = plants.find(p => p.portal === 'Huawei' && kat(p.name) === kat(st.name));
         const kw = st.currentPower_kW;
         const durum = bayat ? 'Kontrol Edilmedi'
           : /fault|error/i.test(st.status) ? 'Arızalı'
           : /disconn|offline/i.test(st.status) ? 'Haberleşme Yok'
-          : (kw > 0 ? 'Çalışıyor' : 'Beklemede');
+          : (kw > 0 || (gunluk && st.dailyEnergy_kWh > 0) ? 'Çalışıyor' : 'Beklemede');   // günlük okumada: o gün üretim yaptıysa
         return {
-          kaynak: 'Huawei', kaynakId: 'hw-' + st.id, ad: kayitli ? kayitli.name : st.name,
-          kapasite_kwp: st.kWp, durum, anlik_kw: bayat ? null : kw, bugun_kwh: bayat ? null : st.dailyEnergy_kWh,
-          invertorler: (st.inverters || []).map(i => ({ ad: i.name, durum: durum === 'Çalışıyor' && i.stateCode === 512 ? 'Çalışıyor' : (durum === 'Arızalı' || durum === 'Haberleşme Yok' ? durum : 'Beklemede') })),
+          // kayıtlı santralin kimliği korunur (kimlik biçimi değişirse satır yinelenmesin)
+          kaynak: 'Huawei', kaynakId: (kayitli && kayitli.kaynakId) || 'hw-' + st.id, ad: kayitli ? kayitli.name : st.name,
+          kapasite_kwp: st.kWp, durum, anlik_kw: anlikVar ? kw : null, bugun_kwh: bugunVar ? st.dailyEnergy_kWh : null,
+          invertorler: (st.inverters || []).map(i => ({ ad: i.name, durum: durum === 'Çalışıyor' && (gunluk || i.stateCode === 512) ? 'Çalışıyor' : (durum === 'Arızalı' || durum === 'Haberleşme Yok' ? durum : 'Beklemede') })),
           zaman: h.fetchedAt
         };
       });
-      return { zaman: h.fetchedAt, santraller, kaynak: { ok: !hata, adet: santraller.length, hata } };
+      return { zaman: h.fetchedAt, santraller, kaynak: { ok: !hata, adet: santraller.length, hata, gunluk, zaman: h.fetchedAt } };
     }
 
     async function canliYenile(btn) {
@@ -963,7 +969,7 @@
 
       const t = d.guncelleme ? new Date(d.guncelleme).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
       const src = Object.entries(d.kaynaklar || {}).map(([k, v]) => v.ok
-        ? `<span class="text-emerald-400">● ${esc(k)} (${v.adet})</span>`
+        ? `<span class="text-emerald-400">● ${esc(k)} (${v.adet}${v.gunluk ? ', günlük okuma ' + new Date(v.zaman).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : ''})</span>`
         : `<span class="text-red-400" title="${esc(v.hata || '')}">● ${esc(k)}: hata</span>`).join('');
       bar.innerHTML = `<span class="flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Son otomatik veri: <b class="text-slate-200">${t}</b></span>${src}
         <button onclick="canliYenile(this)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px]" title="Sayfayı yenilemeden en son toplanan veriyi tekrar yükler">Verileri güncelle</button>
