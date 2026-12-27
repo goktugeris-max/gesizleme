@@ -584,12 +584,14 @@
 
     // ================== VERİ ==================
     let plants = load();
+    // 27.12.2026: tesisin panel adı değişti; tarayıcıda kayıtlı eski ad bir kez yenilenir
+    plants.forEach(p => { if (p.portal === 'Huawei' && norm(p.name) === norm('Çiğli Sosyal Hizmet Binası GES')) p.name = 'Çiğli Aile Danışma Merkezi GES'; });
 
     // Huawei santralleri: otomatik veri yok (hesap intl sunucusunda), elle takip edilir.
     // Tarayıcıda kayıtlı listeye eksik olanlar BİR KEZ eklenir; mevcut düzenlemeler korunur.
     const HUAWEI_PLANTS = [
       'TR-Buca İtfaiye Ges', 'Aliaga Kultur Merkezi GES', 'Bornova Kultur Merkezi GES',
-      'Çiğli Sosyal Hizmet Binası GES', 'Gumuldur Itfaiye GES', 'Selcuk Itfaiye GES', 'TR-Karşıyaka Örnekköy'
+      'Çiğli Aile Danışma Merkezi GES', 'Gumuldur Itfaiye GES', 'Selcuk Itfaiye GES', 'TR-Karşıyaka Örnekköy'
     ];
     function seedHuawei(list) {
       let eklendi = false;

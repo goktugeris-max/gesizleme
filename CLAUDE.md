@@ -227,8 +227,8 @@ aynı kurallara uyar. Ortak nokta GitHub'daki `main` dalıdır; kimse diğerinin
     (+ `data/huawei-gunluk.csv` günlük arşiv) yazar. `loadLive()` (`index.html`) `huaweiCanli()` ile bunu durum.json biçimine çevirip `window.CANLI`'ya ekler (kaynak "Huawei"; ad, panelde kayıtlı Huawei adına
     Türkçe karakter/`TR-` farkı yok sayılarak eşlenir; veri 4 saatten eskiyse ya da `lastError` varsa "Kontrol Edilmedi" + kaynak çubuğunda hata). **Devre kesici:** art arda 3 hatadan sonra otomatik çalışma girişi
     denemez (hesap kilitlenmesin); Actions'tan elle çalıştırınca yeniden dener. Captcha çıkarsa AŞILMAZ, hata yazılır. **DENENDİ (24.10.2026): GitHub runner'ında `intl.fusionsolar.huawei.com` çözülemedi (ERR_NAME_NOT_RESOLVED) → GitHub-hosted çalışmaz; zamanlayıcı kapatıldı.** Giriş denemesine hiç ulaşılmadığı için hesap riski yok. Çalışması için Türkiye'den çıkan self-hosted runner gerekir (`runs-on: self-hosted`, cron satırlarını aç).
-    **Hassas tesis:** Çiğli Sosyal Hizmet Binası (kadın sığınağı) — gerçek FusionSolar adı depoya YAZILMAZ (`scripts/tesis_ayarlari.json` anahtarı SHA-256), takma adla görünür, koordinat/adres yayımlanmaz
-    (`santral_konumlari.json`'da `gizli: true`, ilçe merkezi; Harita'da işaretçi çizilmez). Ayarda olmayan, adında "sığınma/konukevi" geçen yeni tesis de otomatik gizlenir. Eski git geçmişinde ad/koordinat hâlâ görünür (commit 0f6b302, b58ec96).
+    **Konumu yayımlanmayan tesis:** "Çiğli Aile Danışma Merkezi" her yerde yalnız bu adla geçer; portaldaki ham adı, koordinatı ve adresi depoya YAZILMAZ (`scripts/tesis_ayarlari.json` anahtarı SHA-256;
+    `santral_konumlari.json`'da yalnız ilçe ve `gizli: true`, Harita'da işaretçi çizilmez; 27.12.2026, kullanıcı kararı).
     Paket belgeleri: `docs/HUAWEI_KURULUM_PAKETI.md`, `docs/fusionsolar_web_sinyal_eslemesi.csv`. E-posta alarmı (`alarm.py`) henüz Huawei'yi kapsamaz.
 - `collector/alarm.py` — **e-posta alarmı** (Gmail SMTP, `veri-cek.yml`'de toplayıcıdan sonra, `continue-on-error`). Gündüz (`gunduz_mu`) bir invertör
   (invertörü olmayan santral için santral) "Haberleşme Yok"/"Arızalı" ise ve **art arda 2 turda** öyleyse BİR kez mesaj atar; sürerse tekrar yok

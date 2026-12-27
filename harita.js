@@ -256,7 +256,7 @@
       <div class="p-3 space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0"><div class="text-sm font-semibold text-white truncate">${esc(m.ad)}</div>
-            <div class="text-[11px] text-slate-400">${esc(r.k.ilce || '')} • ${tr0(m.kw)} kW • ${esc(r.marka)}${r.k.gizli ? ' • konum gizli' : ''}</div></div>
+            <div class="text-[11px] text-slate-400">${esc(r.k.ilce || '')} • ${tr0(m.kw)} kW • ${esc(r.marka)}</div></div>
           <button id="detKapat" class="text-slate-500 hover:text-slate-200 text-lg leading-none px-1" aria-label="Kapat">×</button></div>
         <div class="flex flex-wrap gap-1.5">${chip('Verim ' + yuzde(m.verim), verimRenk(m.verim))}${chip(c ? c.durum : 'Canlı bağlantı yok', durumRenk(c))}${m.degisim != null ? chip('Geçen yıl ' + (m.degisim >= 0 ? '+' : '') + tr1(m.degisim * 100) + '%', m.degisim >= 0 ? '#10b981' : '#ef4444') : ''}</div>
         <div class="grid grid-cols-3 gap-2 text-center">
@@ -308,7 +308,7 @@
     el('haritaListe').innerHTML = s.length ? s.map((r) => `
       <button data-id="${r.m.id}" class="w-full text-left px-3 py-2 flex items-center gap-2.5 border-b border-slate-800/70 hover:bg-slate-800/60 transition ${secili === r.m.id ? 'bg-slate-800/80' : ''}">
         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${renk(r)}"></span>
-        <span class="min-w-0 flex-1"><span class="block text-xs text-slate-200 truncate">${esc(r.m.ad)}</span><span class="block text-[10px] text-slate-500">${esc(r.k.ilce || '')} • ${tr0(r.m.kw)} kW • ${esc(r.marka)}${r.k.gizli ? ' • konum gizli' : ''}</span></span>
+        <span class="min-w-0 flex-1"><span class="block text-xs text-slate-200 truncate">${esc(r.m.ad)}</span><span class="block text-[10px] text-slate-500">${esc(r.k.ilce || '')} • ${tr0(r.m.kw)} kW • ${esc(r.marka)}</span></span>
         <span class="text-[11px] font-mono text-slate-400">${mod === 'ozgul' ? tr0(r.m.ozgul) : yuzde(r.m.verim)}</span>
       </button>`).join('') : '<p class="p-4 text-xs text-slate-500">Süzgeçlere uyan santral yok.</p>';
     el('haritaListe').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => sec_(b.dataset.id, true)));
