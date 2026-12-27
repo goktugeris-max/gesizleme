@@ -4,6 +4,9 @@ on:
   schedule:
     # Her gün Türkiye saatiyle 14:10 (yarının PTF'si ~13:00-14:00'te açıklanır)
     - cron: '10 11 * * *'
+    # Yedek çalıştırma TR 20:10: giriş sunucusu ilk çalıştırmada ulaşılamazsa başka bir makineden yeniden dener.
+    # İlki başarılıysa yalnız son 3 günü yeniler, veri değişmediyse commit atmaz.
+    - cron: '10 17 * * *'
   workflow_dispatch:       # Actions sekmesinden elle çalıştırma (ilk çalıştırmada 2019'dan itibaren geçmiş doldurulur)
 
 permissions:
