@@ -90,6 +90,10 @@ def kaydet(hava):
         json.dump(hava, f, ensure_ascii=False, separators=(",", ":"))
 
 
+# Koordinatı yayımlanmayan santral için ışınım ilçe merkezinden hesaplanır (tesisin yeri değildir)
+ILCE_MERKEZ = {"Çiğli": (38.50, 27.07)}
+
+
 def main():
     konum = yukle("data/santral_konumlari.json", {})
     perf = yukle("data/performans.json", {"santraller": []})
@@ -106,6 +110,10 @@ def main():
         k = konum.get(s["id"])
         if not k:
             continue
+        if "lat" not in k:
+            if k.get("ilce") not in ILCE_MERKEZ:
+                continue
+            k = {**k, "lat": ILCE_MERKEZ[k["ilce"]][0], "lon": ILCE_MERKEZ[k["ilce"]][1]}
         akt = (s.get("aktivasyon") or "")[:4]
         yil0 = int(akt) if akt.isdigit() else min((int(y) for y in s.get("aylik", {})), default=2019)
         mevcut = hava["santraller"].setdefault(s["id"], {})
