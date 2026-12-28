@@ -1,5 +1,5 @@
 {
-  "guncelleme": "2026-12-28T11:11:40+00:00",
+  "guncelleme": "2026-12-28T22:18:31+00:00",
   "kaynaklar": {
     "GoodWe": {
       "ok": false,
@@ -8,7 +8,7 @@
     },
     "SMA": {
       "ok": true,
-      "zaman": "2026-12-28T11:11:40+00:00",
+      "zaman": "2026-12-28T22:18:31+00:00",
       "adet": 2
     }
   },
@@ -225,10 +225,10 @@
       "ad": "ibbseyrekges",
       "kapasite_kwp": 401.76,
       "durum": "Kontrol Edilmedi",
-      "anlik_kw": 45.65,
-      "bugun_kwh": 313.5,
+      "anlik_kw": 0.0,
+      "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-12-28T11:11:40+00:00"
+      "zaman": "2026-12-28T22:18:31+00:00"
     },
     {
       "kaynak": "SMA",
@@ -236,10 +236,10 @@
       "ad": "yesilyurt kultur merkezi",
       "kapasite_kwp": 77.25,
       "durum": "Çalışıyor",
-      "anlik_kw": 10.62,
-      "bugun_kwh": 80.18,
+      "anlik_kw": 0.0,
+      "bugun_kwh": 0.0,
       "invertorler": [],
-      "zaman": "2026-12-28T11:11:40+00:00"
+      "zaman": "2026-12-28T22:18:31+00:00"
     }
   ]
 }
