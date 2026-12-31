@@ -618,6 +618,13 @@
     function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(plants)); } catch (e) {} }
     function now() { return new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }); }
     function fmt(n) { const v = parseFloat(n); return isNaN(v) ? '—' : v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }); }
+    // Portaldaki ham santral adını (ör. "ibbseyrekges") panelin resmi santral kaydına bağlar: performans.json'daki canli eşlemesi
+    function resmiSantral(p) {
+      const P = window.Dash && Dash.perf && Dash.perf();
+      if (!P || !p) return null;
+      return P.santraller.find(s => s.canli && s.canli.portal === p.portal && norm(s.canli.ad) === norm(p.name))
+        || P.santraller.find(s => norm(s.ad) === norm(p.name)) || null;
+    }
     // Kurulu güç hücresi: Türkçe ondalık virgül, binlik ayırıcı yok (düzenlenince virgül noktaya çevrilip kaydedilir)
     function capYaz(n) { const v = parseFloat(n); return isNaN(v) ? '—' : v.toLocaleString('tr-TR', { maximumFractionDigits: 2, useGrouping: false }); }
     function norm(s) { return String(s || '').toLocaleLowerCase('tr').replace(/\bges\b/g, '').replace(/[^a-zçğıöşü0-9]/g, ''); }
@@ -651,9 +658,11 @@
     function renderSummary() {
       const total = plants.length;
       const count = s => plants.filter(p => p.status === s).length;
-      const cap = plants.reduce((a, p) => a + (parseFloat(p.cap) || 0), 0);
+      // Kurulu güç portalda yoksa panelin santral kaydındaki kW kullanılır
+      const cap = plants.reduce((a, p) => { const r = resmiSantral(p); return a + (parseFloat(p.cap) || (r ? r.kw : 0) || 0); }, 0);
+      const P = window.Dash && Dash.perf && Dash.perf();
       const cards = [
-        ['Toplam Santral', total, 'text-white', 'factory'],
+        ['Portala bağlı santral', P ? `${total} / ${P.santraller.length}` : total, 'text-white', 'factory'],
         ['Çalışıyor', count('Çalışıyor'), 'text-emerald-400', 'check-circle-2'],
         ['Arızalı', count('Arızalı'), 'text-red-400', 'alert-triangle'],
         ['Haberleşme Yok', count('Haberleşme Yok'), 'text-amber-400', 'wifi-off'],
@@ -697,7 +706,7 @@
               </select>
             </div>
           </td>
-          <td class="px-4 py-2.5 font-semibold text-slate-100"><div contenteditable="true" onblur="updateField('${p.id}','name',this.innerText.trim())" class="px-1">${esc(p.name)}</div>${p.invNote ? `<div class="px-1 mt-0.5 text-[11px] font-normal text-red-300/90">${esc(p.invNote)}</div>` : ''}</td>
+          <td class="px-4 py-2.5 font-semibold text-slate-100"><div contenteditable="true" onblur="updateField('${p.id}','name',this.innerText.trim())" class="px-1">${esc((resmiSantral(p) || {}).ad || p.name)}</div>${resmiSantral(p) && norm(resmiSantral(p).ad) !== norm(p.name) ? `<div class="px-1 text-[11px] font-normal text-slate-500">Portalda: ${esc(p.name)}</div>` : ''}${p.invNote ? `<div class="px-1 mt-0.5 text-[11px] font-normal text-red-300/90">${esc(p.invNote)}</div>` : ''}</td>
           <td class="px-4 py-2.5">
             <select onchange="updateField('${p.id}','portal',this.value)" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs">
               ${PORTALS.map(x => `<option ${x.id === p.portal ? 'selected' : ''}>${x.id}</option>`).join('')}
