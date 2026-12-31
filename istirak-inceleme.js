@@ -290,7 +290,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 mt-2">${(D.ortak_bulgular || []).map((b) => `<div class="py-2.5 border-t border-slate-800"><div class="text-xs font-semibold text-slate-100"><span class="text-slate-500 mr-1.5">${esc(b.kod)}</span>${esc(b.baslik)}</div><div class="text-xs text-slate-400 mt-0.5">${esc(b.metin)}</div></div>`).join('')}</div></div>`;
     const adimHtml = (D.sonraki_adimlar || []).length ? `<div class="glass-card rounded-2xl p-5"><h3 class="text-sm font-semibold text-white">Sonraki adımlar</h3>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">${D.sonraki_adimlar.map((a, i) => `<div class="border border-slate-800 rounded-md p-3"><div class="text-[11px] text-slate-500">${i + 1}. ${esc(a.donem)}</div><div class="text-sm font-semibold text-white">${esc(a.baslik)}</div><ul class="mt-1.5 text-xs text-slate-300 space-y-1 list-disc pl-4">${a.maddeler.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>`).join('')}</div>
-      ${(D.ortak_beklentiler || []).length ? `<div class="text-xs text-slate-400 mt-3">Her iki iştirakten beklenen: ${D.ortak_beklentiler.map(esc).join(', ')}.</div>` : ''}</div>` : '';
+      ${(D.ortak_beklentiler || []).length ? `<div class="text-xs text-slate-400 mt-3">İştiraklerden beklenen: ${D.ortak_beklentiler.map(esc).join(', ')}.</div>` : ''}</div>` : '';
 
     el.innerHTML = `<div class="glass-card rounded-2xl p-5"><div class="text-[11px] text-slate-500">Yönetici özeti</div><p id="incCumle" class="text-base text-white mt-1 leading-relaxed">${esc(cumle(D, oz, sirket))}</p></div>
       <div class="olcum-seridi grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">${serit}</div>

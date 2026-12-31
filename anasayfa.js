@@ -112,12 +112,16 @@
     else if (!girisAcik) {
       el.innerHTML = '<button type="button" onclick="AnaSayfa.girisAc()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Yönetici girişi</button>';
     } else {
+      // Özet her veri yüklemesinde yeniden çizilir; açık form aynı hatayla zaten duruyorsa dokunma (yazılan parola silinmesin)
+      const acikForm = document.getElementById('ozetGiris');
+      if (acikForm && el.contains(acikForm) && acikForm.dataset.hata === girisHata) return;
       el.innerHTML = `<form id="ozetGiris" class="flex flex-wrap items-center gap-2">
         <input id="ozetParola" type="password" autocomplete="current-password" aria-label="Yönetici parolası" placeholder="Parola" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs w-40" />
         <button class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900">Aç</button>
         <button type="button" onclick="AnaSayfa.girisKapat()" class="px-2 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white">Vazgeç</button>
         <span class="w-full text-[11px] ${girisHata ? 'text-rose-400' : 'text-slate-500'}">${esc(girisHata || 'Elektrik, ISO 50001 ve iştirak verileri aynı parolayla açılır; sayfa yenilenir.')}</span></form>`;
       const f = document.getElementById('ozetGiris'), inp = document.getElementById('ozetParola');
+      f.dataset.hata = girisHata;
       if (inp) inp.focus();
       f.onsubmit = async (ev) => {
         ev.preventDefault();

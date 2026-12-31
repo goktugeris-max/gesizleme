@@ -618,6 +618,8 @@
     function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(plants)); } catch (e) {} }
     function now() { return new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }); }
     function fmt(n) { const v = parseFloat(n); return isNaN(v) ? '—' : v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }); }
+    // Kurulu güç hücresi: Türkçe ondalık virgül, binlik ayırıcı yok (düzenlenince virgül noktaya çevrilip kaydedilir)
+    function capYaz(n) { const v = parseFloat(n); return isNaN(v) ? '—' : v.toLocaleString('tr-TR', { maximumFractionDigits: 2, useGrouping: false }); }
     function norm(s) { return String(s || '').toLocaleLowerCase('tr').replace(/\bges\b/g, '').replace(/[^a-zçğıöşü0-9]/g, ''); }
     function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 
@@ -701,7 +703,7 @@
               ${PORTALS.map(x => `<option ${x.id === p.portal ? 'selected' : ''}>${x.id}</option>`).join('')}
             </select>
           </td>
-          <td class="px-4 py-2.5 text-right font-mono"><div contenteditable="true" onblur="updateField('${p.id}','cap',this.innerText.trim().replace(',', '.'))" class="px-1">${esc(p.cap) || '—'}</div></td>
+          <td class="px-4 py-2.5 text-right tabular-nums"><div contenteditable="true" onblur="updateField('${p.id}','cap',this.innerText.trim().replace(',', '.'))" class="px-1">${capYaz(p.cap)}</div></td>
           <td class="px-4 py-2.5 text-right font-mono text-cyan-300">${p.kw != null && p.kw !== '' ? fmt(p.kw) : '—'}</td>
           <td class="px-4 py-2.5 text-right font-mono text-amber-300">${p.kwh != null && p.kwh !== '' ? fmt(p.kwh) : '—'}</td>
           <td class="px-4 py-2.5 font-mono text-slate-400"><div contenteditable="true" onblur="updateField('${p.id}','osos',this.innerText.trim())" class="px-1">${esc(p.osos) || '—'}</div></td>
@@ -796,7 +798,7 @@
         if (!list.length) return;
         txt += `*${port.title}*\n`;
         list.forEach(p => {
-          txt += `${STATUSES[p.status]?.emoji || '•'} ${p.name}${p.cap ? ` (${p.cap} kWp)` : ''}${p.kwh != null && p.kwh !== '' ? ` – bugün ${fmt(p.kwh)} kWh` : ''}${p.invNote ? ` – ${p.invNote}` : ''}${p.note ? ` – _${p.note}_` : ''}\n`;
+          txt += `${STATUSES[p.status]?.emoji || '•'} ${p.name}${p.cap ? ` (${capYaz(p.cap)} kWp)` : ''}${p.kwh != null && p.kwh !== '' ? ` – bugün ${fmt(p.kwh)} kWh` : ''}${p.invNote ? ` – ${p.invNote}` : ''}${p.note ? ` – _${p.note}_` : ''}\n`;
         });
         txt += `\n`;
       });
