@@ -1,14 +1,14 @@
 {
-  "guncelleme": "2026-12-30T18:22:56+00:00",
+  "guncelleme": "2026-12-31T10:35:16+00:00",
   "kaynaklar": {
     "GoodWe": {
       "ok": false,
-      "hata": "HTTPSConnectionPool(host='hk.semsportal.com', port=443): Read timed out. (read timeout=30)",
+      "hata": "GoodWe girişi başarısız: Email or password error.",
       "zaman": "2026-11-15T17:39:40+00:00"
     },
     "SMA": {
       "ok": true,
-      "zaman": "2026-12-30T18:22:56+00:00",
+      "zaman": "2026-12-31T10:35:16+00:00",
       "adet": 2
     }
   },
@@ -225,10 +225,10 @@
       "ad": "ibbseyrekges",
       "kapasite_kwp": 401.76,
       "durum": "Kontrol Edilmedi",
-      "anlik_kw": 0.0,
-      "bugun_kwh": 651.11,
+      "anlik_kw": 126.36,
+      "bugun_kwh": 382.78,
       "invertorler": [],
-      "zaman": "2026-12-30T18:22:56+00:00"
+      "zaman": "2026-12-31T10:35:16+00:00"
     },
     {
       "kaynak": "SMA",
@@ -236,10 +236,10 @@
       "ad": "yesilyurt kultur merkezi",
       "kapasite_kwp": 77.25,
       "durum": "Çalışıyor",
-      "anlik_kw": 0.0,
-      "bugun_kwh": 162.15,
+      "anlik_kw": 33.77,
+      "bugun_kwh": 91.07,
       "invertorler": [],
-      "zaman": "2026-12-30T18:22:56+00:00"
+      "zaman": "2026-12-31T10:35:16+00:00"
     }
   ]
 }
