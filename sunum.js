@@ -60,7 +60,7 @@
     // doğalgaz
     const gm = G.m3, gy = G.yillar.map(Number), gn = G.son_donem.ay, gl = G.son_donem.yil;
     const gt = (y) => topla(Object.values(gm[y] || {}).map((a) => topla(a.slice(0, gn))));
-    R.gaz = { n: gn, y: gl, b: gy[0], p: gl - 1, yillar: gy, toplam: Object.fromEntries(gy.map((y) => [y, gt(y)])), abone: G.aboneler.length };
+    R.gaz = { n: gn, y: gl, b: gy[0], p: gl - 1, yillar: gy, toplam: Object.fromEntries(gy.map((y) => [y, gt(y)])), abone: G.aboneler.filter((a) => [gl, gl - 1].some((y) => topla(((gm[y] || {})[a.id] || []).slice(0, y === gl ? gn : 12)) > 0)).length };   // Doğalgaz sekmesiyle aynı: son iki yılda tüketimi olmayan (pasif) aboneler sayılmaz
     // elektrik
     const ey = Object.keys(E.aylik).map(Number).sort(), en = E.son_donem.ay, el = E.son_donem.yil;
     const et = (y, k) => topla(E.aylik[y][k].slice(0, en));
