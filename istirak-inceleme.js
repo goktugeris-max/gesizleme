@@ -9,7 +9,7 @@
  * TL tutarları). araclar/istirak-inceleme-sifrele.html JSON'u denetleyip şifreler. Dosya yayında değilken sekmedeki "Dosyadan aç" düğmesi JSON'u yalnız
  * tarayıcıda açar (kaydedilmez, sayfa yenilenince gider).
  *
- * Önlem takibi (durum, sorumlu, termin) YALNIZ bu tarayıcının localStorage'ında ('istirak_inceleme_takip_v1'); ortak takip için JSON'daki önleme
+ * Önlem takibi (durum, sorumlu, termin) tarayıcıda ('istirak_inceleme_takip_v1'); giriş yapılmışsa ortak-takip.js ile ekip arasında paylaşılır (modul istirak_onlem). Ayrıca JSON'daki önleme
  * "durum" alanı yazılıp dosya yeniden şifrelenir (tarayıcıdaki kayıt varsa o öndedir). CSV ve JSON yedek düğmeleri var.
  *
  * Saf hesap (dogrula, oncelikSira, tesisOzet, ozet, cumle) Node'da da çalışır: node scripts/istirak_inceleme_test.js
@@ -154,6 +154,14 @@
   let D = null, gecici = false, durumYukle = 'bos', hataMetni = '', sirket = 'hepsi', sayfa = 'genel', takip = {};
   try { takip = JSON.parse(localStorage.getItem(TAKIP) || '{}') || {}; } catch (e) { takip = {}; }
   const takipKaydet = () => { try { localStorage.setItem(TAKIP, JSON.stringify(takip)); } catch (e) { /* özel pencere */ } };
+  // Ortak takip (ortak-takip.js): giriş yapılmışsa önlem durumları ekip arasında paylaşılır; yerel kopya önbellek olur
+  let ortakAcik = false, ortakDenendi = false;
+  async function ortakAl() {
+    if (ortakDenendi || !window.OrtakTakip) return;
+    ortakDenendi = true;
+    const o = await OrtakTakip.birlestir('istirak_onlem', takip);
+    if (o) { takip = o; ortakAcik = true; takipKaydet(); if (D) ciz(); }
+  }
   const sirketRenk = (id) => { const i = D ? D.sirketler.findIndex((s) => s.id === id) : 0, r = SIRKET_RENK[Math.max(0, i) % SIRKET_RENK.length]; return r === 'kurum' ? kurum() : r; };
   const sirketAd = (id, kisa) => { const s = D && D.sirketler.find((x) => x.id === id); return s ? (kisa ? s.kisa || s.ad : s.ad) : id; };
   const nokta = (r) => `<span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle shrink-0" style="background:${r}"></span>`;
@@ -168,6 +176,7 @@
       if (!p) { durumYukle = 'parola'; return; }
       D = await SifreliVeri.coz(AD, YOL, p);
       durumYukle = 'hazir';
+      ortakAl();
     } catch (e) { durumYukle = 'parola'; hataMetni = 'Parola bu dosyayı açmadı.'; }
   }
 
@@ -252,7 +261,7 @@
       hucre('Önlem takibi', t.oran == null ? '—' : '%' + Math.round(t.oran * 100) + birim('tamamlandı'), t.tamam ? 'text-emerald-400' : 'text-white',
         `${cubuk(DURUMLAR.map((d) => ({ ad: d, n: t.durum[d], renk: DURUM_RENK[d] })))}
         <div class="flex flex-wrap gap-x-3">${DURUMLAR.filter((d) => t.durum[d]).map((d) => `<span>${nokta(DURUM_RENK[d])}${d} ${t.durum[d]}</span>`).join('')}</div>
-        <div class="text-[11px] text-slate-500">Durumlar bu tarayıcıda tutulur; tesis sayfasındaki önlem tablosundan girilir.</div>`),
+        <div class="text-[11px] text-slate-500">${esc(window.OrtakTakip ? OrtakTakip.notMetni() : 'Durumlar bu tarayıcıda tutulur.')} Tesis sayfasındaki önlem tablosundan girilir.</div>`),
       hucre('Çatı GES potansiyeli', t.gesSay ? aralik(t.gesMin, t.gesMax, 1) + birim('kWp') : '—', 'text-white',
         `${t.tlSay ? `<div>Yıllık tasarruf ${esc(tlAralik(t.tlMin, t.tlMax))} (${t.tlSay} tesis)</div>` : ''}
         <div class="text-[11px] text-slate-500">Ön analiz; senaryolar birbirinin alternatifidir, tesis başına en düşük ve en yüksek alınır.</div>`),
@@ -475,6 +484,7 @@
     if (!deger) delete takip[id][alan];
     if (!Object.keys(takip[id]).length) delete takip[id];
     takipKaydet();
+    if (ortakAcik) OrtakTakip.yaz('istirak_onlem', id, takip[id] || null);
     if (alan === 'durum') ciz();
   }
   function indir(ad, icerik, tur) {
