@@ -21,6 +21,12 @@ VARSAYILAN_EGIM, VARSAYILAN_YON = 30, 0
 OUT = "data/hava.json"
 GECIKME_GUN = 6   # ERA5 verisi birkaç gün gecikmeyle gelir
 
+# Isıtma derece-gün (doğalgaz uyarılarını havaya göre düzeltmek için): İzmir merkez, günlük ortalama sıcaklık,
+# eşik 15 °C (Türkiye'de yaygın ısıtma eşiği). Santral "sic" değeri gündüz ortalaması olduğu için derece-gün için kullanılmaz.
+DG_KONUM = (38.42, 27.14)          # Konak, il merkezi (kamuya açık nokta)
+DG_ESIK = 15.0
+DG_BASLANGIC = 2022                # doğalgaz verisinin ilk yılı
+
 
 def yukle(yol, varsayilan):
     try:
@@ -82,6 +88,44 @@ def aylara_topla(js):
     return {k: (round(toplam[k] / 1000, 2), round(sicak[k] / sayac[k], 1) if sayac.get(k) else None) for k in toplam}
 
 
+def gunluk_derece_gun(js, esik=DG_ESIK):
+    """Günlük ortalama sıcaklıktan aylık ısıtma derece-gün: {(yıl, ay): (dg, gün_sayısı)}. Eksik gün sayılmaz."""
+    t, s = js["daily"]["time"], js["daily"]["temperature_2m_mean"]
+    out = {}
+    for gun, sic in zip(t, s):
+        if sic is None:
+            continue
+        k = (int(gun[0:4]), int(gun[5:7]))
+        dg, n = out.get(k, (0.0, 0))
+        out[k] = (dg + max(0.0, esik - sic), n + 1)
+    return out
+
+
+def ay_gun_sayisi(y, a):
+    return ((date(y, a, 28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).day
+
+
+def derece_gun_guncelle(hava, son_tam):
+    """İzmir merkez için aylık ısıtma derece-gün; yalnız TÜM günleri gelmiş aylar yazılır. Tek istek (günlük veri, hafif)."""
+    bas, son = date(DG_BASLANGIC, 1, 1), (date(son_tam[0], son_tam[1], 28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    for deneme in range(4):
+        r = requests.get(URL, params={"latitude": DG_KONUM[0], "longitude": DG_KONUM[1], "start_date": bas.isoformat(),
+                                      "end_date": son.isoformat(), "daily": "temperature_2m_mean", "timezone": "Europe/Istanbul"}, timeout=120)
+        if r.status_code == 200:
+            break
+        if r.status_code == 429 and deneme < 3:
+            time.sleep(65)
+            continue
+        print(f"Derece-gün çekilemedi: HTTP {r.status_code}", flush=True)
+        return 0
+    aylar = {}
+    for (y, a), (dg, n) in gunluk_derece_gun(r.json()).items():
+        if n == ay_gun_sayisi(y, a):
+            aylar.setdefault(str(y), [None] * 12)[a - 1] = round(dg, 1)
+    hava["izmir_derece_gun"] = {"esik_c": DG_ESIK, "konum": "İzmir merkez (Konak)", "aylar": aylar}
+    return sum(1 for v in aylar.values() for x in v if x is not None)
+
+
 def kaydet(hava):
     hava["kaynak"] = "Open-Meteo.com (ERA5 / ECMWF), CC BY 4.0"
     hava["varsayim"] = {"egim": VARSAYILAN_EGIM, "yon": "güney (azimut 0)"}
@@ -121,6 +165,11 @@ def main():
         for yil in sorted({y for y, _ in eksik}, reverse=True):
             gorevler.append((yil, s["id"], k, mevcut, [a for y, a in eksik if y == yil], eksik))
     gorevler.sort(key=lambda g: -g[0])
+    try:
+        print(f"Derece-gün: {derece_gun_guncelle(hava, son_tam)} ay", flush=True)
+        kaydet(hava)
+    except Exception as e:  # derece-gün alınamazsa ışınım çekimi yine sürer
+        print(f"Derece-gün hatası: {e}", flush=True)
     yeni_ay, durdu = 0, None
     for yil, sid, k, mevcut, aylar, eksik in gorevler:
         egim, yon = k.get("egim", VARSAYILAN_EGIM), k.get("yon", VARSAYILAN_YON)

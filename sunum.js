@@ -16,7 +16,8 @@
   const KEN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const topla = (a) => (a || []).reduce((t, v) => t + (v || 0), 0);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let kurYt = false, L = 'tr', yon = 'oto', sure = 12, oynat = true, idx = 0, sayac = 0, D = null, sayfalar = [], hata = null, yukleniyor = false, zamanlayici = null;
+  let kurYt = false, L = 'tr', yon = 'oto', sure = 12, BAZ = 'onceki', HAM = null, oynat = true, idx = 0, sayac = 0, D = null, sayfalar = [], hata = null, yukleniyor = false, zamanlayici = null;
+  try { BAZ = localStorage.getItem('sunum_v1_baz') === 'ortak' ? 'ortak' : 'onceki'; } catch (e) { /* kayıt yok */ }
   try { L = localStorage.getItem('sunum_v1_dil') === 'en' ? 'en' : 'tr'; yon = ['yatay', 'dikey'].includes(localStorage.getItem('sunum_v1_yon')) ? localStorage.getItem('sunum_v1_yon') : 'oto'; sure = Number(localStorage.getItem('sunum_v1_sure')) || 12; } catch (e) { /* kayıt yok */ }
 
   // ---------- biçim ----------
@@ -41,6 +42,8 @@
     const E = await SifreliVeri.coz('elektrik', 'data/elektrik.enc.json', parola);   // yanlış parolada burada hata verir (Supabase ya da GitHub, hangisi yeniyse)
     const tam = async (u) => { try { return await coz(await getJson(u), parola); } catch (e) { return null; } };
     const [I, IST] = await Promise.all([tam('data/iso50001.enc.json'), tam('data/istirak.enc.json')]);
+    // ISO sekmesiyle aynı seriler: EnYS ekindeki Eşrefpaşa Semt Polikliniği serileri de katılır
+    if (I && window.Enys) { try { await Enys.yukle(); Enys.birlestir(I); } catch (e) { /* EnYS verisi yoksa ISO verisi olduğu gibi */ } }
     const [K, G] = await Promise.all([getJson('data/kaynak_raporu.json'), getJson('data/dogalgaz.json')]);
     let PERF = window.Dash && Dash.veri && Dash.veri() && Dash.veri().PERF;
     if (!PERF) PERF = await getJson('data/performans.json');
@@ -67,13 +70,25 @@
     const tamYil = Object.keys(S[0].yillik).map(Number).filter((y) => y < gesy).sort().slice(-3);
     R.ges = { y: gesy, n: gesn, kw: topla(S.map((s) => s.kw)), adet: S.length, ytd: topla(S.map((s) => topla((s.aylik[gesy] || []).slice(0, gesn)))), tamYil, yillik: Object.fromEntries(tamYil.map((y) => [y, topla(S.map((s) => s.yillik[y]))])), yen: K.surdurulebilirlik_2025 && K.surdurulebilirlik_2025.yenilenebilir_pay, ef: (window.Karbon && Karbon.efElek) ? Karbon.efElek() : 0.479 };
     // ISO
+    // Karşılaştırma yılı: tüm sayfalarda AYNI kural (sunum_v1_baz). "onceki" = geçen yılın aynı dönemi (varsayılan),
+    // "ortak" = üç kaynakta da verisi olan en eski yıl. İkinci satırda diğer kural gösterilir. Eskiden her sayfa kendi en eski yılını alıyordu
+    // (su 2024, elektrik 2023, doğalgaz 2022), bu da en iyi görünen yılın seçildiği izlenimini veriyordu.
+    const ortak = Math.max(R.su.b, R.gaz.b, R.el.b);
+    [R.su, R.gaz, R.el].forEach((x) => {
+      const onceki = x.y - 1;
+      if (BAZ === 'ortak' && x.toplam[ortak] != null) { x.b = ortak; x.p = onceki; } else { x.b = onceki; x.p = x.toplam[ortak] != null ? ortak : onceki; }
+    });
     if (I) {
       const yl = Math.max(...I.seriler.flatMap((s) => Object.keys(s.yillar).map(Number)));
-      const topl = (liste) => liste.reduce((a, s) => { const x = s.yillar[yl]; if (!x) return a; x.takip.forEach((t, i) => { if (t != null && x.referans[i] != null) { a.t += t; a.r += x.referans[i]; a.n = Math.max(a.n, i + 1); } }); return a; }, { t: 0, r: 0, n: 0 });
+      // Tesislerin ortak son ayı: ISO sekmesi de toplamları bu aya kadar alır (bir tesisin daha yeni ayı toplamı karıştırmasın)
+      const tesisAy = {};
+      I.seriler.forEach((q) => { const x = q.yillar[yl]; if (x) tesisAy[q.tesis] = Math.max(tesisAy[q.tesis] || 0, x.takip.filter((v) => v != null).length); });
+      const ortakAy = Math.min(...Object.values(tesisAy).filter((v) => v > 0), 12);
+      const topl = (liste) => liste.reduce((a, s) => { const x = s.yillar[yl]; if (!x) return a; x.takip.forEach((t, i) => { if (i < ortakAy && t != null && x.referans[i] != null) { a.t += t; a.r += x.referans[i]; a.n = Math.max(a.n, i + 1); } }); return a; }, { t: 0, r: 0, n: 0 });
       const el1 = topl(I.seriler.filter((s) => s.birim === 'kWh')), huz = topl(I.seriler.filter((s) => /^Huzurevi/.test(s.bolum) && s.birim !== 'kWh'));
       const hs = I.seriler.find((s) => s.yillar[yl] && Object.keys(s.yillar[yl].degiskenler || {}).some((k) => /^hdd/i.test(k)));
       const hdd = (y) => { if (!hs || !hs.yillar[y]) return null; const k = Object.keys(hs.yillar[y].degiskenler).find((q) => /^hdd/i.test(q)); return k ? topla(hs.yillar[y].degiskenler[k].slice(0, R.gaz.n)) : null; };
-      R.iso = { y: yl, el: el1, huz, hddYil: hdd(R.gaz.y), hddOnce: hdd(R.gaz.p) };
+      R.iso = { y: yl, el: el1, huz, hddYil: hdd(R.gaz.y), hddOnce: hdd(R.gaz.b) };
     }
     if (IST) {
       const oe = (s, y) => ((s.aylik[y] || [])).slice(0, 9).reduce((t, x) => t + (x || 0), 0);
@@ -146,7 +161,7 @@
       tr ? `${yGen(R.gaz.b)} aynı aylarına göre (${aralik(R.gaz.n)} ${R.gaz.y})` : `vs the same months of ${R.gaz.b} (${aralik(R.gaz.n)} ${R.gaz.y})`, tr ? `${yDat(R.gaz.p)} göre ${pct(dgP, 1)}` : `${pct(dgP, 1)} vs ${R.gaz.p}`,
       tr ? `Doğalgaz tüketimi, ${aralik(R.gaz.n)}, milyon m³` : `Natural gas use, ${aralik(R.gaz.n)}, million m³`, cubuk(gv, R.gaz.yillar.map(String), gv.map((_, i) => (i === gv.length - 1 ? ORG : GRI)), (v) => num(v / 1e6, 2), 936, CH),
       [[String(R.gaz.abone), tr ? 'izlenen doğalgaz aboneliği' : 'gas accounts monitored', ORG], [`≈ ${num(co2g)} t`, tr ? `${yDat(R.gaz.b)} göre ${dg < 0 ? 'önlenen' : 'ek'} CO₂e` : `CO₂e ${dg < 0 ? 'avoided' : 'added'} vs ${R.gaz.b}`, ORG],
-        ...(R.iso && R.iso.hddYil != null && R.iso.hddOnce != null ? [[`${num(R.iso.hddYil)} / ${num(R.iso.hddOnce)}`, tr ? `ısınma derece-gün, ${R.gaz.y} / ${R.gaz.p}` : `heating degree days, ${R.gaz.y} / ${R.gaz.p}`, NAVY]] : [])],
+        ...(R.iso && R.iso.hddYil != null && R.iso.hddOnce != null ? [[`${num(R.iso.hddYil)} / ${num(R.iso.hddOnce)}`, tr ? `ısınma derece-gün, ${R.gaz.y} / ${R.gaz.b}` : `heating degree days, ${R.gaz.y} / ${R.gaz.b}`, NAVY]] : [])],
       tr ? 'Karşılaştırma, yılların aynı ayları üzerinden yapılmıştır.' : 'Years are compared over the same months.'));
     // elektrik
     const ev = R.el.yillar.map((y) => R.el.toplam[y]);
@@ -188,12 +203,12 @@
         tr ? `anlık toplam güç, ${on.length} örnek analizör` : `instantaneous total power, ${on.length} sample analyzers`, tr ? 'Gerçek ölçüm değildir' : 'Not a real measurement',
         tr ? 'Son 24 saat, 15 dakikalık ortalama güç, kW (örnek)' : 'Last 24 hours, 15-minute average power, kW (sample)', cizgi([toplam], [TEAL], Array.from({ length: 96 }, (_, k) => saat(k)), [tr ? 'kW' : 'kW'], 936, CH),
         [[`${num(ortV, 0)} V`, tr ? 'ortalama faz gerilimi' : 'average phase voltage', TEAL], [num(ortPf, 2), tr ? 'ortalama güç faktörü (cos φ)' : 'average power factor (cos φ)', TEAL], [String(uyari), tr ? 'örnek uyarı sayısı' : 'sample alerts', NAVY]],
-        tr ? 'Örnek veri: gerçek tesis ölçümü değildir. 34 analizörlük altyapı cihazlar monte edilince devreye girer.' : 'Sample data, not a real facility measurement. The 34-analyzer infrastructure goes live once devices are installed.'));
+        tr ? 'Örnek veri: gerçek tesis ölçümü değildir. Analizörler monte edilince gerçek ölçümle çalışır.' : 'Sample data, not a real facility measurement. The analyzer infrastructure goes live once devices are installed.'));
     }
     return out.map((h, k) => (k === 0 ? h : h.replace('@@', out.slice(1).map((_, q) => `<i class="${q + 1 === k ? 'on' : ''}"></i>`).join(''))));
   }
   let SU_AYLIK = null;
-  async function hazirla(parola) { const v = await yukle(parola); SU_AYLIK = v.K.su.aylik; D = hesapla(v); }
+  async function hazirla(parola) { const v = await yukle(parola); HAM = v; SU_AYLIK = v.K.su.aylik; D = hesapla(v); }
   const K_su = (y) => SU_AYLIK[y].slice(0, D.su.n);
 
   // ---------- görsel ve sunum çıkarma (tarayıcıda; dosya dışarı gitmez) ----------
@@ -362,6 +377,7 @@
   const kont = () => `<div class="flex flex-wrap items-center gap-2 mb-3 text-xs">
     <div class="flex gap-1">${['tr', 'en'].map((d) => `<button onclick="Sunum.dil('${d}')" class="px-3 py-1.5 rounded-md font-semibold ${L === d ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300 hover:text-white'}">${d === 'tr' ? 'Türkçe' : 'English'}</button>`).join('')}</div>
     <div class="flex gap-1">${[['oto', 'Otomatik'], ['yatay', 'Yatay'], ['dikey', 'Dikey']].map(([k, ad]) => `<button onclick="Sunum.yon('${k}')" class="px-3 py-1.5 rounded-md font-semibold ${yon === k ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-300 hover:text-white'}">${ad}</button>`).join('')}</div>
+    <label class="text-slate-400">Karşılaştırma <select onchange="Sunum.baz(this.value)" class="ml-1 bg-slate-800 rounded px-2 py-1 text-slate-200"><option value="onceki" ${BAZ === 'onceki' ? 'selected' : ''}>Geçen yıl</option><option value="ortak" ${BAZ === 'ortak' ? 'selected' : ''}>Ortak baz yıl</option></select></label>
     <label class="text-slate-400">Süre <select onchange="Sunum.sure(this.value)" class="ml-1 bg-slate-800 rounded px-2 py-1 text-slate-200">${[8, 12, 20, 30].map((s) => `<option value="${s}" ${s === sure ? 'selected' : ''}>${s} sn</option>`).join('')}</select></label>
     <button onclick="Sunum.duraklat()" id="snDur" class="px-3 py-1.5 rounded-md bg-slate-800 text-slate-200 font-semibold">${oynat ? 'Duraklat' : 'Oynat'}</button>
     <button onclick="Sunum.git(-1)" class="px-3 py-1.5 rounded-md bg-slate-800 text-slate-200 font-semibold">Önceki</button><button onclick="Sunum.git(1)" class="px-3 py-1.5 rounded-md bg-slate-800 text-slate-200 font-semibold">Sonraki</button>
@@ -407,6 +423,7 @@
     ac,
     dil(d) { L = d; try { localStorage.setItem('sunum_v1_dil', d); } catch (e) { /* kayıt yok */ } if (D) ciz(); },
     yon(k) { yon = k; try { localStorage.setItem('sunum_v1_yon', k); } catch (e) { /* kayıt yok */ } if (D) ciz(); },
+    baz(k) { BAZ = k === 'ortak' ? 'ortak' : 'onceki'; try { localStorage.setItem('sunum_v1_baz', BAZ); } catch (e) { /* kayıt yok */ } if (HAM) { D = hesapla(HAM); ciz(); } },
     sure(s) { sure = Number(s) || 12; try { localStorage.setItem('sunum_v1_sure', String(sure)); } catch (e) { /* kayıt yok */ } sayac = 0; },
     duraklat() { oynat = !oynat; const b = document.getElementById('snDur'); if (b) b.textContent = oynat ? 'Duraklat' : 'Oynat'; },
     git(n) { goster(idx + n); },

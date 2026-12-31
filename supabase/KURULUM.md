@@ -22,6 +22,8 @@ Bu modül GES aylık üretimini ve aylık incelemeyi siteden girmenizi sağlar. 
 `supabase/eylem_takip.sql` dosyasını da SQL Editor'da bir kez çalıştırın. ISO 50001 sekmesinde **Ortak takibe giriş** düğmesiyle aynı hesapla giriş yapınca eylem durumu, ilerleme, sorumlu,
 not ve yorumlar ekiple paylaşılır. Bu tablolar herkese açık değildir (yalnız giriş yapmış kullanıcılar okur, `girisci`/`yonetici` yazar).
 
+`supabase/ortak_takip.sql` dosyasını da (eylem_takip.sql'den sonra) SQL Editor'da bir kez çalıştırın. Böylece İştirak incelemeleri önlem takibi, Enerji etüdü önlem durumu ve Canlı Durum saha notları, Veri Girişi hesabıyla giriş yapan herkes için ortak olur. Çalıştırılmazsa bu üç takip eskisi gibi yalnız tarayıcıda kalır.
+
 ## Güvenlik özeti
 - Tüm tablolarda satır bazlı yetki (RLS) açık. `anon` anahtarı yalnızca üretim ve inceleme verisini **okuyabilir** (zaten `performans.json` ile herkese açık veri).
 - Yazma: yalnızca giriş yapmış ve rolü `girisci`/`yonetici` olanlar. Bu kural sunucuda zorlanır; tarayıcıyı kurcalamak işe yaramaz.

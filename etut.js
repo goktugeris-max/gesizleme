@@ -1,6 +1,6 @@
 /* Enerji etütleri (Etütler sekmesi, #etut): üç tesisin bina enerji etüt raporları (SETAŞ Enerji, 2023) — bina karşılaştırması,
  * tasarruf önerileri ve uygulama takibi. Veri: data/etut.json (ŞİFRESİZ, kullanıcı kararı; collector/etut_to_json.py). TL değerleri 2022 fiyatlarıdır.
- * Uygulama durumu YALNIZCA tarayıcıda (localStorage `etut_v1_takip`). Diğer modüller için: Etut.isoBolum() (ISO sekmesi) ve Etut.oneri() (dijital ikiz).
+ * Uygulama durumu tarayıcıda (localStorage `etut_v1_takip`); Veri Girişi hesabıyla giriş yapılmışsa ortak-takip.js ile ekip arasında paylaşılır (modul etut_onlem). Diğer modüller için: Etut.isoBolum() (ISO sekmesi) ve Etut.oneri() (dijital ikiz).
  */
 (function () {
   const TAKIP = 'etut_v1_takip';
@@ -9,6 +9,14 @@
   const grafik = {};
   try { takip = JSON.parse(localStorage.getItem(TAKIP) || '{}') || {}; } catch (e) { takip = {}; }
   const kaydet = () => { try { localStorage.setItem(TAKIP, JSON.stringify(takip)); } catch (e) { /* özel pencere */ } };
+  // Ortak takip (ortak-takip.js): giriş yapılmışsa uygulama durumları ekip arasında paylaşılır
+  let ortakAcik = false, ortakDenendi = false;
+  async function ortakAl() {
+    if (ortakDenendi || !window.OrtakTakip) return;
+    ortakDenendi = true;
+    const o = await OrtakTakip.birlestir('etut_onlem', takip);
+    if (o) { takip = o; ortakAcik = true; kaydet(); if (document.getElementById('etutTablo')) liste(); }
+  }
 
   const e2 = (s) => (typeof esc === 'function' ? esc(s) : String(s ?? ''));
   const tr0 = (n) => (n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString('tr-TR'));
@@ -20,7 +28,7 @@
     if (D) return D;
     if (!yukleniyor) {
       yukleniyor = fetch('data/etut.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then((j) => { D = j; return D; }).catch((e) => { yukleniyor = null; throw e; });
+        .then((j) => { D = j; ortakAl(); return D; }).catch((e) => { yukleniyor = null; throw e; });
     }
     return yukleniyor;
   }
@@ -121,7 +129,7 @@
     Object.keys(DURUM).forEach((k) => { say[k] = tum.filter((o) => durumu(o.kod) === k); });
     const tamTL = topla(say.tamam.map((o) => o.tl_yil)), tamTep = topla(say.tamam.map((o) => o.tep)), toplamTL = topla(tum.filter((o) => durumu(o.kod) !== 'yok').map((o) => o.tl_yil));
     return `<div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${Object.keys(DURUM).map((k) => `<div class="glass-card rounded-xl p-3"><div class="text-[10px] uppercase tracking-wider text-slate-500">${DURUM[k][0]}</div><div class="text-xl font-bold" style="color:${DURUM[k][1]}">${say[k].length}</div><div class="text-[10px] text-slate-500">${tr0(topla(say[k].map((o) => o.tl_yil)))} TL/yıl</div></div>`).join('')}</div>
-      <p class="text-[11px] text-slate-500 mt-2">Tamamlanan önlemlerin etüt hesabına göre yıllık kazancı: <b class="text-emerald-300">${tr0(tamTL)} TL</b> (${tr1(tamTep)} TEP) — uygulanmayacaklar hariç toplam potansiyelin %${toplamTL ? tr0((tamTL / toplamTL) * 100) : 0}'ı. Durumlar yalnızca bu tarayıcıda tutulur.</p>`;
+      <p class="text-[11px] text-slate-500 mt-2">Tamamlanan önlemlerin etüt hesabına göre yıllık kazancı: <b class="text-emerald-300">${tr0(tamTL)} TL</b> (${tr1(tamTep)} TEP) — uygulanmayacaklar hariç toplam potansiyelin %${toplamTL ? tr0((tamTL / toplamTL) * 100) : 0}'ı. ${e2(window.OrtakTakip ? OrtakTakip.notMetni() : 'Durumlar yalnızca bu tarayıcıda tutulur.')}</p>`;
   }
 
   function altTablolar() {
@@ -197,6 +205,7 @@
     durum(id, d) {
       if (d === 'bekliyor') delete takip[id]; else takip[id] = { durum: d, tarih: new Date().toISOString().slice(0, 10) };
       kaydet();
+      if (ortakAcik) OrtakTakip.yaz('etut_onlem', id, takip[id] || null);
       if (document.getElementById('etutTablo')) liste();
     },
     csv() {
