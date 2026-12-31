@@ -97,6 +97,9 @@
   const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
   const oturum = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : (v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v)); } catch (e) { return null; } };
   // kısmi yıllarda sapma yalnızca hem gerçekleşen hem referansı olan aylar üzerinden hesaplanır
+  // Şifreli verideki yazım hatalarını ekranda düzeltir (veri dosyası değişmez). Doğru ad: Ahmed Adnan Saygun Sanat Merkezi.
+  const AD_DUZELT = [[/Sayg[ıi]n\b/g, 'Saygun']];
+  const adDuzelt = (d) => (d.tesisler || []).forEach((t) => { AD_DUZELT.forEach(([r, y]) => { if (t.ad) t.ad = t.ad.replace(r, y); }); });
   const karsilastir = (v) => { let t = 0, r = 0, n = 0; v.takip.forEach((x, i) => { if (x != null && v.referans[i] != null) { t += x; r += v.referans[i]; n++; } }); return { t, r, n }; };
   const veriAy = (v) => v.takip.filter((x) => x != null).length;
   const sinif = (s) => (s == null ? 'text-slate-300' : s > 0.02 ? 'text-red-400' : s > 0 ? 'text-amber-300' : 'text-emerald-400');
@@ -112,16 +115,17 @@
   function ozetKayit() {
     if (!window.Dash || !Dash.ozetKaydet || !D) return;
     const secili = D.seriler.filter((s) => s.yillar[yil]);
+    const ortak = ortakAy(secili);
     const liste = secili.map((s) => { const v = s.yillar[yil], c = karsilastir(v); return { s, v, c, sapma: c.r ? c.t / c.r - 1 : null, ay: veriAy(v) }; }).filter((x) => x.sapma != null);
     const asan = liste.filter((x) => x.sapma > 0);
-    const tepT = tepHesap(secili);
+    const tepT = tepHesap(secili, ortak);
     const tesisAd = (id) => ((D.tesisler.find((t) => t.id === id) || {}).ad || id);
     const uyarilar = liste.filter((x) => x.sapma > 0.05 && x.ay >= 3).map((x) => ({ modul: 'ISO 50001', etiket: 'Referans aşımı', metin: `${tesisAd(x.s.tesis)} / ${x.s.bolum} (${x.s.enerji}, ${yil}): referansın ${(x.sapma * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}% üstünde.`, renk: x.sapma > 0.15 ? 'text-red-400' : 'text-amber-300', href: '#iso', puan: 25 + Math.min(55, x.sapma * 200) }));
     // Fayda defteri için: referansa göre net fark (referans − gerçekleşen), yalnız verisi olan aylar
     const fark = { elek: 0, gaz: 0, seri: 0 };
     liste.forEach((x) => { const o = TEP_ORAN[x.s.birim]; if (!o || !x.c.n) return; const d = x.c.r - x.c.t; if (x.s.birim === 'kWh') fark.elek += d; else fark.gaz += d; fark.seri++; });
     Dash.ozetKaydet('iso', {
-      kutu: { deger: tr0(tepT.elek + tepT.gaz), birim: 'TEP', alt: `${yil} elektrik ve doğalgaz, 3 tesis. Referansı aşan seri sayısı <b class="${asan.length ? 'text-amber-300' : 'text-emerald-400'}">${asan.length}</b>` },
+      kutu: { deger: tr0(tepT.elek + tepT.gaz), birim: 'TEP', alt: `${donemYaz(ortak)} elektrik ve doğalgaz, 3 tesis. Referansı aşan seri sayısı <b class="${asan.length ? 'text-amber-300' : 'text-emerald-400'}">${asan.length}</b>` },
       fayda: { yil, ...fark },
       kart: `<div class="grid grid-cols-2 gap-3 text-xs text-slate-500">
         <div><div class="text-[10px] uppercase tracking-wider text-slate-500">${yil} izlenen seri</div><div class="text-lg font-bold text-white">${liste.length}</div></div>
@@ -133,7 +137,7 @@
   }
 
   async function parolaDene(p) {
-    try { D = await coz(p); if (window.Enys) { try { await Enys.yukle(); Enys.birlestir(D); } catch (e) { /* EnYS verisi yoksa ISO verisi olduğu gibi çalışır */ } } if (window.Enb) { try { await Enb.yukle(); } catch (e) { /* model kalite dosyası yoksa rozetler görünmez */ } } yuklendi = true; const yl = [...new Set(D.seriler.flatMap((x) => Object.keys(x.yillar)))].sort(); yil = yl.includes('2026') ? '2026' : (yl[yl.length - 1] || yil); ozetKayit(); return true; } catch (e) { return false; }
+    try { D = await coz(p); adDuzelt(D); if (window.Enys) { try { await Enys.yukle(); Enys.birlestir(D); } catch (e) { /* EnYS verisi yoksa ISO verisi olduğu gibi çalışır */ } } if (window.Enb) { try { await Enb.yukle(); } catch (e) { /* model kalite dosyası yoksa rozetler görünmez */ } } yuklendi = true; const yl = [...new Set(D.seriler.flatMap((x) => Object.keys(x.yillar)))].sort(); yil = yl.includes('2026') ? '2026' : (yl[yl.length - 1] || yil); ozetKayit(); return true; } catch (e) { return false; }
   }
 
   function girisFormu(hata) {
@@ -176,7 +180,16 @@
 
   // TEP dönüşümü: etüt raporlarıyla aynı (elektrik 0,000086 TEP/kWh; doğalgaz 0,000825 TEP/Sm³). Motorin vb. dahil değildir.
   const TEP_ORAN = { 'kWh': 0.000086, 'Sm³': 0.000825 };
-  const tepHesap = (seriler_) => seriler_.reduce((a, s) => { const v = s.yillar[yil], o = TEP_ORAN[s.birim]; if (!v || !o) return a; const t = topla(v.takip) * o; if (s.birim === 'kWh') a.elek += t; else a.gaz += t; return a; }, { elek: 0, gaz: 0 });
+  // Tesislerin verisi farklı aya kadar gelebilir (ör. iki tesis Ağustos, biri Eylül). Toplamlar ortak son aya kadar alınır,
+  // yoksa "Oca–Eyl" diye yazılan toplamın içinde iki tesisin Eylül'ü eksik kalır.
+  const kisalt = (v, n) => (n ? { ...v, takip: v.takip.slice(0, n), referans: (v.referans || []).slice(0, n) } : v);
+  const ortakAy = (seriler_) => {
+    const ay = {};
+    seriler_.forEach((s) => { const v = s.yillar[yil]; if (v) ay[s.tesis] = Math.max(ay[s.tesis] || 0, veriAy(v)); });
+    const l = Object.values(ay).filter((x) => x > 0);
+    return l.length ? Math.min(...l) : 0;
+  };
+  const tepHesap = (seriler_, sonAy) => seriler_.reduce((a, s) => { const v = s.yillar[yil], o = TEP_ORAN[s.birim]; if (!v || !o) return a; const t = topla(kisalt(v, sonAy).takip) * o; if (s.birim === 'kWh') a.elek += t; else a.gaz += t; return a; }, { elek: 0, gaz: 0 });
   const tumSeri = () => D.seriler.filter((s) => s.tesis === tesis && s.yillar[yil]);
   const bolumAdi = (s) => s.bolum.split(' –')[0].trim();
   const seriler = () => tumSeri().filter((s) => bolumSec === 'hepsi' || bolumAdi(s) === bolumSec);
@@ -559,9 +572,10 @@
 
   // ISO 50001 → Genel bakış: üç tesisin İzmir haritası (isoharita.js); seçili yılın elektrik + doğalgaz tüketimi TEP olarak, tepHesap ile aynı dönüşüm
   function haritaVeri() {
+    const ortak = ortakAy(D.seriler.filter((x) => x.yillar[yil]));   // harita ve "üç tesis toplamı" aynı dönemi gösterir
     return { yil, tesisler: D.tesisler.map((t) => {
-      const s = D.seriler.filter((x) => x.tesis === t.id && x.yillar[yil]), v = tepHesap(s);
-      return { id: t.id, ad: t.ad, elek: v.elek, gaz: v.gaz, ay: Math.max(0, ...s.map((x) => veriAy(x.yillar[yil]))) };
+      const s = D.seriler.filter((x) => x.tesis === t.id && x.yillar[yil]), v = tepHesap(s, ortak), ay = Math.max(0, ...s.map((x) => veriAy(x.yillar[yil])));
+      return { id: t.id, ad: t.ad, elek: v.elek, gaz: v.gaz, ay: ortak ? Math.min(ay, ortak) : ay };
     }) };
   }
   function haritaCiz() { if (window.IsoHarita) IsoHarita.ciz(document.getElementById('isoHarita'), haritaVeri(), tesis === GENEL ? null : tesis); }
@@ -585,14 +599,18 @@
         return { s: x, sapma: c.r ? c.t / c.r - 1 : null, ay: veriAy(v) };
       });
       const c = sayilar(kayit(t.id)), riskler = (D.risk && D.risk[t.id]) || [];
-      return { t, tep, top: tep.elek + tep.gaz, ay: Math.max(0, ...s.map((x) => veriAy(x.yillar[yil]))), en, refli, altinda, seriler: seriler_, c,
+      return { t, s, tep, top: tep.elek + tep.gaz, ay: Math.max(0, ...s.map((x) => veriAy(x.yillar[yil]))), en, refli, altinda, seriler: seriler_, c,
         yRisk: riskler.filter((x) => x.tur === 'Risk' && (x.seviye || 0) >= 12).length, firsat: riskler.filter((x) => x.tur === 'Fırsat').length };
     });
     const kg = { c: sayilar(kayit('genel')), yRisk: ((D.risk && D.risk.genel) || []).filter((x) => x.tur === 'Risk' && (x.seviye || 0) >= 12).length };
     const top = { elek: 0, gaz: 0, refli: 0, altinda: 0, ay: 0, yRisk: kg.yRisk, en: { Elektrik: { kt: 0, kr: 0, takip: 0 }, 'Doğalgaz': { kt: 0, kr: 0, takip: 0 } }, c: Object.fromEntries(SIRA.map((k) => [k, kg.c[k]])) };
+    const ortak = ortakAy(tesisler.flatMap((x) => x.s));
+    top.ay = ortak;
+    top.fazla = tesisler.filter((x) => x.ay > ortak).map((x) => kisaAd(x.t));   // toplamda kısaltılan, daha yeni verisi olan tesisler
     tesisler.forEach((x) => {
-      top.elek += x.tep.elek; top.gaz += x.tep.gaz; top.refli += x.refli; top.altinda += x.altinda; top.ay = Math.max(top.ay, x.ay); top.yRisk += x.yRisk;
-      Object.keys(top.en).forEach((e) => { top.en[e].kt += x.en[e].kt; top.en[e].kr += x.en[e].kr; top.en[e].takip += x.en[e].takip; });
+      const tO = tepHesap(x.s, ortak);
+      top.elek += tO.elek; top.gaz += tO.gaz; top.refli += x.refli; top.altinda += x.altinda; top.yRisk += x.yRisk;
+      x.s.forEach((q) => { const g = top.en[q.enerji]; if (!g) return; const v = kisalt(q.yillar[yil], ortak), c = karsilastir(v); g.kt += c.t; g.kr += c.r; g.takip += topla(v.takip); });
       SIRA.forEach((k) => { top.c[k] += x.c[k]; });
     });
     return { tesisler, top, kg };
@@ -607,6 +625,7 @@
     // yönetici özeti cümlesi (gerçek duruma dair; sayılardan sonra ek yok)
     const cumle = [
       `${donem} döneminde üç tesis toplam ${tr0(toplam)} TEP enerji kullandı.`,
+      top.fazla.length ? `Toplamlar üç tesisin ortak dönemine göredir; ${top.fazla.join(', ')} için daha yeni ay tesis satırında görünür.` : '',
       sE != null || sG != null ? `Referans çizgisine göre ${[sE != null ? `elektrik ${sapmaCumle(sE)}` : '', sG != null ? `doğalgaz ${sapmaCumle(sG)}` : ''].filter(Boolean).join(', ')}.` : '',
       oran != null ? `Eylem planında tamamlanma oranı %${Math.round(oran * 100)}, ${top.c.gecikmis ? `gecikmiş eylem sayısı ${top.c.gecikmis}.` : 'gecikmiş eylem yok.'}` : '',
     ].filter(Boolean).join(' ');

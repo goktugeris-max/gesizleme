@@ -421,6 +421,7 @@
     const { yil, ay } = PERF.son_donem;
     document.getElementById('veriKaynak').textContent = `Üretim verisi: ${AY_UZUN[ay - 1]} ${yil} sonuna kadar (${PERF.veritabani_satir ? 'Excel + Veri Girişi' : 'Excel'}). Canlı veri: GoodWe ve SMA santralleri, saatlik.`;
     ['Harita', 'Analiz', 'Karbon', 'Veri'].forEach((m) => { if (window[m] && window[m].yenile) window[m].yenile(); });
+    if (typeof window.renderAll === 'function') window.renderAll();   // Canlı Durum resmi santral adlarını ve kurulu gücü performans verisinden alır
   }
 
   async function yukle() {
