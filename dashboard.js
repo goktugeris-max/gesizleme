@@ -6,6 +6,7 @@
  */
 (function () {
   const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  if (window.Chart) Chart.defaults.locale = 'tr-TR';   // tüm grafiklerde eksen ve ipucu sayıları 35.000 biçiminde (35,000 değil)
   const AY_UZUN = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const SEKMELER = ['ozet', 'genel', 'santraller', 'harita', 'analiz', 'elektrik', 'dogalgaz', 'kaynak', 'iso', 'inceleme', 'karbon', 'sunum', 'veri', 'canli', 'ariza'];
 
@@ -91,10 +92,10 @@
     const parca = (n, renk) => (n ? `<div style="width:${(n / (canli.length || 1)) * 100}%;background:${renk}"></div>` : '');
     const rozet = (v) => (v == null || isNaN(v) ? '' : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${v >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'}">${v >= 0 ? '▲' : '▼'} ${fark(v).replace('+', '')}</span>`);
     document.getElementById('genelKartlar').innerHTML =
-      kart('zap', 'Kurulu güç', tr0(kw) + birim('kW'), `<div>${PERF.santraller.length} santral devrede</div><div class="text-slate-500">${PERF.planlanan.length} santral planlanan</div>`, 'text-white', '#f5b301') +
+      kart('zap', 'Kurulu güç', tr0(kw) + birim('kW'), `<div>${PERF.santraller.length} santral devrede</div><div class="text-slate-500">Ayrıca ${PERF.planlanan.length} santral hazırlıkta (ihale ya da proje)</div>`, 'text-white', '#f5b301') +
       kart('sun', `${yil} üretimi, Oca–${AY[ay - 1]}`, mwh(uretim).replace(' MWh', '') + birim('MWh'), cubuk(beklenen ? uretim / beklenen : null, verimSinifi(verim).dolgu, `Beklenene oran ${yuzde(verim)}`, `${(uretim / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} / ${mwh(beklenen)}`), 'text-white', TV()) +
       kart('gauge', 'Beklenene göre verim', yuzde(verim), cubuk(verim, verimSinifi(verim).dolgu, `${yil} Ocak–${AY_UZUN[ay - 1]}`, 'hedef %100') + '<div class="text-[11px] text-slate-500">≥%95 iyi · %85–95 dikkat · %70–85 düşük · altı kötü</div>', verimSinifi(verim).yazi, verimSinifi(verim).dolgu) +
-      kart('calendar-days', `${AY_UZUN[ay - 1]} ayı`, mwh(sonU).replace(' MWh', '') + birim('MWh'), `<div class="flex items-center justify-between gap-2"><span>Verim <b class="${verimSinifi(sonOran).yazi}">${yuzde(sonOran)}</b></span>${rozet(sonBuyume)}</div><div class="text-slate-500">geçen yılın aynı ayına göre</div>`, 'text-white', '#3f8fd2') +
+      kart('calendar-days', `${AY_UZUN[ay - 1]} ayı`, mwh(sonU).replace(' MWh', '') + birim('MWh'), `<div>Beklenene göre verim <b class="${verimSinifi(sonOran).yazi}">${yuzde(sonOran)}</b></div><div class="flex items-center justify-between gap-2 text-slate-500"><span>Üretim, geçen yılın aynı ayına göre</span>${rozet(sonBuyume)}</div>`, 'text-white', '#3f8fd2') +
       kart('radio', 'Canlı, şu an', tr1(anlik) + birim('kW'),
         canli.length ? `<div><div class="flex h-2 rounded-full overflow-hidden bg-slate-800">${parca(calisan, '#10b981')}${parca(bekle, '#38bdf8')}${parca(sorunlu, '#ef4444')}</div>
           <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] mt-1"><span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#10b981"></span>${calisan} çalışıyor</span>${bekle ? `<span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#38bdf8"></span>${bekle} beklemede</span>` : ''}${sorunlu ? `<span class="text-red-400"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:#ef4444"></span>${sorunlu} sorunlu</span>` : ''}</div></div>
@@ -234,6 +235,17 @@
     return l.length % 2 ? l[k] : (l[k - 1] + l[k]) / 2;
   }
 
+  // Arıza takip dönemi: Excel'deki "EYLÜL (2026)" biçimini "Eylül 2026" yapar; aylık veriden eskiyse işaretler
+  function arizaDonem() {
+    const d = (PERF && PERF.ariza && PERF.ariza.donem) || '';
+    const e = d.match(/^\s*(\S+)\s*\(?(\d{4})\)?/);
+    if (!e) return { metin: d, eski: false };
+    const ay = AY_UZUN.findIndex((a) => a.toLocaleUpperCase('tr') === e[1].toLocaleUpperCase('tr')) + 1, yil = +e[2];
+    if (!ay) return { metin: d, eski: false };
+    const { yil: sy, ay: sa } = PERF.son_donem;
+    return { metin: `${AY_UZUN[ay - 1]} ${yil}`, eski: yil * 12 + ay < sy * 12 + sa };
+  }
+
   function dikkat() {
     const oge = [], ort = sonAyOrtanca();
     M.forEach((m) => {
@@ -243,10 +255,12 @@
       const c = canliBul(m.s);
       if (c && (c.durum === 'Arızalı' || c.durum === 'Haberleşme Yok')) oge.push({ puan: 200, m, metin: (c.invertorler || []).filter((i) => i.durum === 'Arızalı' || i.durum === 'Haberleşme Yok').map((i) => `${i.ad}: ${i.durum}`).join(' • ') || c.durum, etiket: 'Canlı: ' + c.durum, renk: 'text-red-400' });
     });
+    const ad = arizaDonem();
     (PERF.ariza ? PERF.ariza.satirlar : []).forEach((r) => {
       const m = M.find((x) => x.id === r.id);
       if (m && (r.hataya_dusme >= 3 || r.izleme_disi > 0 || r.uretimsiz_gun >= 3)) {
-        oge.push({ puan: 40 + r.hataya_dusme * 5 + r.izleme_disi * 5, m, etiket: 'Arıza takip', renk: 'text-amber-300', metin: `${PERF.ariza.donem}: hataya düşme ${r.hataya_dusme}, izleme dışı ${r.izleme_disi}, üretimsiz gün ${r.uretimsiz_gun}` });
+        // Arıza kaydı aylık veriden eskiyse listede alta iner ve "eski kayıt" diye yazılır
+        oge.push({ puan: (ad.eski ? 10 : 40) + r.hataya_dusme * 5 + r.izleme_disi * 5, m, etiket: ad.eski ? 'Arıza takip, eski kayıt' : 'Arıza takip', renk: ad.eski ? 'text-slate-400' : 'text-amber-300', metin: `${ad.metin}: hataya düşme ${r.hataya_dusme}, izleme dışı ${r.izleme_disi}, üretimsiz gün ${r.uretimsiz_gun}` });
       }
     });
     oge.sort((a, b) => b.puan - a.puan);
@@ -353,8 +367,10 @@
     if (!a) { kutu.innerHTML = '<p class="text-sm text-slate-500">Arıza takip verisi yok.</p>'; return; }
     const t = (k) => topla(a.satirlar.map((r) => r[k]));
     const kart = (b, d, renk) => `<div class="glass-card rounded-xl p-4"><div class="text-[11px] uppercase tracking-wider text-slate-400">${b}</div><div class="text-2xl font-bold mt-1 ${renk}">${d}</div></div>`;
+    const ad = arizaDonem();
+    const eskiNot = ad.eski ? `<p class="text-xs text-amber-300 mb-3">Bu kayıtlar ${esc(ad.metin)} dönemine ait. Aylık üretim verisi ${AY_UZUN[PERF.son_donem.ay - 1]} ${PERF.son_donem.yil}'e kadar geldi; sonraki ayların inceleme satırları Veri Girişi'nden girilince burada görünür.</p>` : '';
     const sirali = [...a.satirlar].sort((x, y) => (y.hataya_dusme + y.izleme_disi * 2 + y.uretimsiz_gun) - (x.hataya_dusme + x.izleme_disi * 2 + x.uretimsiz_gun));
-    kutu.innerHTML = `
+    kutu.innerHTML = `${eskiNot}
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
         ${kart('Hataya düşme', t('hataya_dusme'), 'text-red-400')}${kart('Bekleme', t('bekleme'), 'text-sky-400')}
         ${kart('İzleme dışı', t('izleme_disi'), 'text-amber-300')}${kart('Üretimsiz gün', t('uretimsiz_gun'), 'text-orange-400')}
@@ -424,8 +440,10 @@
   async function veriYukle() {
     const r = await fetch('data/performans.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
-    PERF = await r.json();
-    if (window.VeriDB) await VeriDB.birlestir(PERF);   // Veri Girişi'nde girilen aylar Excel verisinin üstüne uygulanır
+    // PERF, Veri Girişi birleştirmesi ve hesap bitince atanır: arada gelen canlı veri boş göstergelerle "0 MWh" çizmesin
+    const p = await r.json();
+    if (window.VeriDB) await VeriDB.birlestir(p);   // Veri Girişi'nde girilen aylar Excel verisinin üstüne uygulanır
+    PERF = p;
     hesapla();
     hepsiniCiz();
     const { yil, ay } = PERF.son_donem;
