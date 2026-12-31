@@ -462,7 +462,7 @@
       <p id="emptyMsg" class="hidden p-6 text-center text-slate-500 text-sm">Kayıt bulunamadı.</p>
     </section>
 
-    <p class="text-[11px] text-slate-500 text-center">Değişiklikler bu tarayıcıya kaydedilir. Başka bilgisayarda aynı verileri görmek için "Yedek Al" / "Yedek Yükle" kullanın.</p>
+    <p id="canliKayitNot" class="text-[11px] text-slate-500 text-center">Değişiklikler bu tarayıcıya kaydedilir. Başka bilgisayarda aynı verileri görmek için "Yedek Al" / "Yedek Yükle" kullanın.</p>
     </div>
   </main>
 
@@ -717,6 +717,31 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    // ---- Ortak takip (ortak-takip.js, modul canli_santral): saha notu, OSOS/tesisat no, kurulu güç ve canlı verisi olmayan
+    // santralin elle durumu, giriş yapılmışsa ekip arasında paylaşılır. Anahtar: portal|kaynak kimliği (yoksa sadeleştirilmiş ad).
+    const CANLI_ORTAK = ['note', 'osos', 'cap'];
+    let canliOrtak = false, canliOrtakDenendi = false;
+    const canliAnahtar = p => `${p.portal}|${p.kaynakId || norm(p.name)}`;
+    function canliOrtakVeri(p) {
+      const v = {};
+      CANLI_ORTAK.forEach(k => { if (p[k]) v[k] = p[k]; });
+      if (!p.kaynakId && p.status && p.status !== 'Kontrol Edilmedi') v.status = p.status;
+      return v;
+    }
+    window.canliOrtakSenkron = async function () {
+      if (canliOrtakDenendi || !window.OrtakTakip) return;
+      canliOrtakDenendi = true;
+      const yerel = {};
+      plants.forEach(p => { const v = canliOrtakVeri(p); if (Object.keys(v).length) yerel[canliAnahtar(p)] = v; });
+      const o = await OrtakTakip.birlestir('canli_santral', yerel);
+      const not = document.getElementById('canliKayitNot');
+      if (!o) { if (not) not.textContent = OrtakTakip.notMetni() + ' Başka bilgisayara taşımak için "Yedek Al" / "Yedek Yükle" kullanılabilir.'; return; }
+      canliOrtak = true;
+      plants.forEach(p => { const v = o[canliAnahtar(p)]; if (v) Object.assign(p, v); });
+      if (not) not.textContent = 'Saha notu, OSOS/tesisat no ve kurulu güç ' + OrtakTakip.notMetni().replace(/^Durumlar /, '').replace(/^./, c => c.toLocaleLowerCase('tr'));
+      save(); renderAll();
+    };
+
     function updateField(id, field, value) {
       const p = plants.find(x => x.id === id);
       if (!p) return;
@@ -726,6 +751,7 @@
       p[field] = value;
       p.updated = now();
       save(); renderAll();
+      if (canliOrtak && (CANLI_ORTAK.includes(field) || field === 'status')) OrtakTakip.yaz('canli_santral', canliAnahtar(p), canliOrtakVeri(p));
       toast('Kaydedildi');
     }
 
@@ -945,6 +971,7 @@
       if (!d) {
         bar.innerHTML = `<span class="flex items-center gap-1.5"><i data-lucide="cloud-off" class="w-3.5 h-3.5"></i> Otomatik veri henüz yok — tablo elle girilen bilgilerle gösteriliyor.</span>`;
         if (window.lucide) lucide.createIcons();
+        if (window.canliOrtakSenkron) window.canliOrtakSenkron();
         return;
       }
 
@@ -968,6 +995,7 @@
       });
       save(); renderAll();
       if (window.Dash) Dash.canliGuncelle();
+      if (window.canliOrtakSenkron) window.canliOrtakSenkron();   // canlı kimlikler (kaynakId) oturduktan sonra ortak notları uygula
 
       const t = d.guncelleme ? new Date(d.guncelleme).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
       const src = Object.entries(d.kaynaklar || {}).map(([k, v]) => v.ok
@@ -988,6 +1016,7 @@
   </script>
   <script src="supabase-ayar.js"></script>
   <script src="veridb.js"></script>
+  <script src="ortak-takip.js"></script>
   <script src="sifreli-veri.js"></script>
   <script src="dashboard.js"></script>
   <script src="elektrik.js"></script>
