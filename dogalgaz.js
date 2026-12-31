@@ -15,6 +15,22 @@
 
   let G = null, sifreli = null, yuklendi = false, cizildi = false;
   let sirala = { k: 'donem', ters: true }, ara = '', uyariCache = null;
+  // İzmir merkez aylık ısıtma derece-gün (data/hava.json → izmir_derece_gun, collector/hava_cek.py). Yoksa uyarılar ham kıyasla çalışır.
+  let DG = null, dgIstek = null;
+  const dgYukle = () => dgIstek || (dgIstek = fetch('data/hava.json?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null)).then((h) => { DG = (h && h.izmir_derece_gun) || null; uyariCache = null; }).catch(() => { DG = null; }));
+  const dgAy = (y, m) => { const a = DG && DG.aylar && DG.aylar[String(y)]; return a && a[m] != null ? a[m] : null; };
+  // Geçen yılın bir ayını bu yılın havasına göre düzeltir: yaz tabanı (ısıtma dışı kullanım) sabit kalır,
+  // üstündeki ısıtma payı derece-günle orantılanır. Derece-gün yoksa null (ham kıyas kullanılır).
+  function havaDuzelt(s, m) {
+    const p = s.p[m]; if (p == null) return null;
+    const dc = dgAy(S.yil, m), dp = dgAy(S.yil - 1, m);
+    if (dc == null || dp == null) return null;
+    if (dp < 5 && dc < 5) return p;                        // iki yıl da ısıtma ayı değil
+    const yaz = s.p.slice(5, 9).filter((v) => v != null), taban = yaz.length ? Math.min(p, ...yaz) : 0;
+    const oran = Math.min(3, dc / Math.max(dp, 5));        // çok küçük derece-günde aşırı büyütmeyi sınırla
+    return taban + (p - taban) * oran;
+  }
   const grafik = {};
 
   const oku = (k, v0) => { try { return Object.assign({}, v0, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return Object.assign({}, v0); } };
@@ -43,14 +59,14 @@
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(sifreli.iv) }, anahtar, b64(sifreli.data))));
   }
   async function parolaDene(p) {
-    try { G = await coz(p); yuklendi = true; hazirla(); ozetKayit(); return true; } catch (e) { return false; }
+    try { G = await coz(p); await dgYukle(); yuklendi = true; hazirla(); ozetKayit(); return true; } catch (e) { return false; }
   }
   async function yukle() {
     try {
       // Önce şifresiz data/dogalgaz.json (varsa parola gerekmez), yoksa şifreli data/dogalgaz.enc.json
       if (!G && !sifreli) {
         const ra = await fetch('data/dogalgaz.json?t=' + Date.now(), { cache: 'no-store' });
-        if (ra.ok) { G = await ra.json(); yuklendi = true; hazirla(); ozetKayit(); return; }
+        if (ra.ok) { G = await ra.json(); await dgYukle(); yuklendi = true; hazirla(); ozetKayit(); return; }
       }
       if (!sifreli) {
         const r = await fetch('data/dogalgaz.enc.json?t=' + Date.now(), { cache: 'no-store' });
@@ -125,15 +141,19 @@
     const g = (y) => G.m3[String(y)] || {};
     S.satirlar.forEach((s) => {
       const id = s.a.id, ad = adGoster(s.a), kayit = (tur, metin, puan, renk) => u.push({ id, ad, tur, metin, puan, renk: renk || 'text-amber-300' });
-      // 1) dönem artışı
-      if (s.onDonem >= 300 && s.donem - s.onDonem >= 500 && s.donem / s.onDonem - 1 >= 0.25)
-        kayit('Dönem artışı', `Oca–${AY[ay - 1]} ${tr0(s.donem)} m³; geçen yıl aynı dönem ${tr0(s.onDonem)} m³ (${fark(s.fark)}).`, 30 + Math.min(60, (s.donem - s.onDonem) / 200), 'text-red-400');
+      // 1) dönem artışı: geçen yılın aynı dönemi bu yılın havasına göre düzeltilerek kıyaslanır (derece-gün varsa)
+      let duzAy = 0, onDuz = 0;
+      for (let i = 0; i < ay; i++) { const d = havaDuzelt(s, i); if (d != null) duzAy++; onDuz += d != null ? d : (s.p[i] || 0); }
+      const havali = duzAy === ay;
+      const onRef = havali ? onDuz : s.onDonem;
+      if (s.onDonem >= 300 && s.donem - onRef >= 500 && s.donem / onRef - 1 >= 0.25)
+        kayit('Dönem artışı', `Oca–${AY[ay - 1]} ${tr0(s.donem)} m³; geçen yıl aynı dönem ${tr0(s.onDonem)} m³${havali ? `, bu yılın havasıyla beklenen yaklaşık ${tr0(onRef)} m³ (${fark(s.donem / onRef - 1)})` : ` (${fark(s.fark)}; hava farkı düzeltilemedi)`}.`, 30 + Math.min(60, (s.donem - onRef) / 200), 'text-red-400');
       // 2) son ay sıçraması ve geçmiş yıllara göre aykırılık
-      const m = ay - 1, c = s.c[m], p = s.p[m];
+      const m = ay - 1, c = s.c[m], p = s.p[m], pd = havaDuzelt(s, m), ref = pd != null ? pd : p;
       let sicrama = false;
-      if (c != null && p != null && c - p >= 400 && (p === 0 || c / p - 1 >= 0.5)) {
+      if (c != null && ref != null && c - ref >= 400 && (ref === 0 || c / ref - 1 >= 0.5)) {
         sicrama = true;
-        kayit('Son ay sıçraması', `${AY_UZUN[m]}: ${tr0(c)} m³; geçen yıl ${tr0(p)} m³.`, 35 + Math.min(50, (c - p) / 150), 'text-red-400');
+        kayit('Son ay sıçraması', `${AY_UZUN[m]}: ${tr0(c)} m³; geçen yıl ${tr0(p)} m³${pd != null ? `, bu yılın havasıyla beklenen yaklaşık ${tr0(pd)} m³` : '; derece-gün verisi yok, hava farkı düzeltilmedi'}.`, 35 + Math.min(50, (c - ref) / 150), 'text-red-400');
       }
       if (!sicrama && c != null) {
         const gecmis = [yil - 1, yil - 2, yil - 3].map((y) => (g(y)[id] || [])[m]).filter((v) => v != null);

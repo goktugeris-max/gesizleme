@@ -2,8 +2,8 @@ name: Hava Verisi Çek
 
 on:
   schedule:
-    # Ayda bir (ayın 3'ü, Türkiye saatiyle 07:23): önceki ayın ışınım verisi tamamlanmış olur
-    - cron: '23 4 3 * *'
+    # Ayda bir (ayın 8'i, Türkiye saatiyle 07:23): ERA5 6 gün geciktiği için önceki ay ancak bu tarihte tamamlanmış olur
+    - cron: '23 4 8 * *'
   workflow_dispatch:       # Actions sekmesinden elle çalıştırma (ilk kurulumda geçmiş aylar çekilir)
 
 permissions:

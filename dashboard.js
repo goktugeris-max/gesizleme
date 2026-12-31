@@ -225,11 +225,21 @@
     });
   }
 
+  // Santrallerin son ay veriminin ortancası. Kış aylarında "beklenen" model tüm santrallerde gerçekleşenin üstünde kaldığı için
+  // son ay uyarısı tek tek santrali bu ortancayla kıyaslar: bütün santraller birlikte düşükse bu hava ya da model farkıdır, arıza değil.
+  function sonAyOrtanca() {
+    const l = M.map((m) => m.sonVerim).filter((v) => v != null && v > 0).sort((a, b) => a - b);
+    if (l.length < 5) return null;
+    const k = Math.floor(l.length / 2);
+    return l.length % 2 ? l[k] : (l[k - 1] + l[k]) / 2;
+  }
+
   function dikkat() {
-    const oge = [];
+    const oge = [], ort = sonAyOrtanca();
     M.forEach((m) => {
       if (m.verim != null && m.verim < 0.85) oge.push({ puan: 100 - m.verim * 100, m, metin: `${yuzde(m.verim)} verim (${tr0(m.uretim)} / ${tr0(m.beklenen)} kWh)`, etiket: 'Düşük verim', renk: verimSinifi(m.verim).yazi });
-      if (m.sonVerim != null && m.sonVerim < 0.75 && !(m.verim != null && m.verim < 0.85)) oge.push({ puan: 60 - m.sonVerim * 60, m, metin: `${AY_UZUN[PERF.son_donem.ay - 1]} verimi ${yuzde(m.sonVerim)}`, etiket: 'Son ay düşük', renk: 'text-orange-400' });
+      const goreli = ort ? m.sonVerim / ort : m.sonVerim;   // ortanca yoksa eski kural (verim < %75)
+      if (m.sonVerim != null && goreli < 0.75 && !(m.verim != null && m.verim < 0.85)) oge.push({ puan: 60 - goreli * 60, m, metin: `${AY_UZUN[PERF.son_donem.ay - 1]} verimi ${yuzde(m.sonVerim)}${ort ? `; santrallerin ortancası ${yuzde(ort)}` : ''}`, etiket: 'Son ay düşük', renk: 'text-orange-400' });
       const c = canliBul(m.s);
       if (c && (c.durum === 'Arızalı' || c.durum === 'Haberleşme Yok')) oge.push({ puan: 200, m, metin: (c.invertorler || []).filter((i) => i.durum === 'Arızalı' || i.durum === 'Haberleşme Yok').map((i) => `${i.ad}: ${i.durum}`).join(' • ') || c.durum, etiket: 'Canlı: ' + c.durum, renk: 'text-red-400' });
     });
