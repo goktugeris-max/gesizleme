@@ -1,0 +1,76 @@
+name: 'Laboratuvar: Açık Kaynak Radarı'
+
+# Laboratuvar aracı: protontypes/open-sustainable-technology (CC BY 4.0) listesinden seçili alt kategorilerdeki projeler
+# + GitHub'dan yıldız, son güncelleme, lisans → data/lab/radar.json (laboratuvar/ sayfası gösterir).
+# Secret gerekmez: GitHub API için iş akışının kendi jetonu kullanılır. Önceki taramayla karşılaştırıp yenileri işaretler.
+on:
+  workflow_dispatch:         # Actions sekmesinden elle çalıştırma
+  schedule:
+    - cron: '30 7 5 * *'     # her ayın 5'i 10:30 (TSİ)
+  push:
+    branches: [main]
+    paths: ['collector/lab_radar.py']
+  pull_request:              # PR'da yalnız sınama: tarar, sonucu kaydetmez
+    paths: ['collector/lab_radar.py', '.github/workflows/lab-radar.yml']
+
+permissions:
+  contents: write
+  actions: write             # sonuçtan sonra siteyi yeniden yayınlamak için (Pages iş akışını başlatır)
+
+concurrency:
+  group: lab-radar
+  cancel-in-progress: false
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        run: pip install requests
+
+      - name: Listeyi tara
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python collector/lab_radar.py
+
+      - name: Sınama özetini göster (yalnız PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open('data/lab/radar.json'))
+          for k in d['kategoriler']:
+              print(k['ad'], k['sayi'])
+          P = d['projeler']
+          print('okunamayan', [p['ad'] for p in P if p.get('bulunamadi') or (p.get('depo') and p.get('yildiz') is None)][:30])
+          print('kullaniyoruz', [p['ad'] for p in P if p.get('kullaniyoruz')])
+          print('hareketli en cok yildiz', [(p['ad'], p.get('yildiz')) for p in sorted((p for p in P if p.get('hareketli')), key=lambda p: -(p.get('yildiz') or 0))[:10]])
+          PY
+
+      - name: Sonucu kaydet
+        id: kaydet
+        if: github.event_name != 'pull_request'
+        run: |
+          [ -f data/lab/radar.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/lab/radar.json
+          if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Laboratuvar açık kaynak radarı güncellendi"
+          git pull --rebase origin main
+          git push
+          echo "degisti=evet" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi yeniden yayınla
+        # Botun commit'i Pages iş akışını kendiliğinden tetiklemez; elle başlatılır
+        if: steps.kaydet.outputs.degisti == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref main
