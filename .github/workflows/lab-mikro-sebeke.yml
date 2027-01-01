@@ -60,13 +60,10 @@ jobs:
       - name: Sonucu yaz
         run: python collector/lab_mikro_sebeke.py sonuc
 
-      - name: Sınama sonucunu ekle (yalnız PR)
+      - name: Sınama sonucunu göster (yalnız PR)
+        # Tüketim varsayımsal olduğu için dosyada kişisel ya da abone bilgisi yok; günlüğe yazılabilir
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: mikro-sebeke-sinama
-          path: data/lab/mikro_sebeke.json
-          retention-days: 7
+        run: python -c "import json; print(json.dumps(json.load(open('data/lab/mikro_sebeke.json')), ensure_ascii=False))"
 
       - name: Sonucu kaydet
         id: kaydet
