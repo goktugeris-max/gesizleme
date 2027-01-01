@@ -46,7 +46,7 @@ button.arac:hover { background: var(--yuzey-2); }
 .durum.aktif::before { background: var(--ok); }
 .secimler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .secimler label { font-size: 13px; color: var(--yazi-3); margin-right: 2px; }
-.olcum-seridi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--cizgi); border: 1px solid var(--cizgi);
+.olcum-seridi { display: grid; grid-template-columns: repeat(var(--sutun, 4), 1fr); gap: 1px; background: var(--cizgi); border: 1px solid var(--cizgi);
   border-radius: 8px; overflow: hidden; }
 .olcum-seridi > div { background: var(--yuzey); padding: 12px 14px; min-width: 0; }
 .olcum-seridi .et { font-size: 12.5px; color: var(--yazi-3); }
@@ -86,3 +86,5 @@ details li { margin-bottom: 4px; }
 .rozet { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--cizgi); color: var(--yazi-2); vertical-align: 1px; white-space: nowrap; }
 .rozet.ok { border-color: var(--ok); color: var(--ok); }
 .rozet.uyari { border-color: var(--uyari); color: var(--uyari); }
+/* Uzun metin sütunu (ör. radar açıklamaları): sola dayalı ve satır kırılır */
+td.metin { text-align: left; white-space: normal; min-width: 16em; }
