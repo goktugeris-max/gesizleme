@@ -127,7 +127,7 @@ def senaryo(ad, yuk, katsayi):
             "emissions_factor_series_lb_CO2_per_kwh": round(f["co2_kg_kwh"] * LB_KG, 4),
             "emissions_factor_CO2_decrease_fraction": 0.0,
             "emissions_factor_series_lb_NOx_per_kwh": 0.0, "emissions_factor_series_lb_SO2_per_kwh": 0.0,
-            "emissions_factor_series_lb_PM25_per_kwh": 0.0, "renewable_energy_fraction_series": 0.0,
+            "emissions_factor_series_lb_PM25_per_kwh": 0.0, "renewable_energy_fraction_series": [0.0],   # REopt bu anahtarı dizi bekliyor
         },
         "Financial": {
             "analysis_years": f["omur_yil"], "offtaker_discount_rate_fraction": f["iskonto"],
