@@ -1,0 +1,78 @@
+name: 'Laboratuvar: GES ve Batarya Boyutlandırma (REopt.jl)'
+
+# Laboratuvar aracı: Buca Sosyal Yaşam Kampüsü için GES + batarya boyutlandırma (NREL REopt.jl, çözücü HiGHS)
+# → data/lab/mikro_sebeke.json (laboratuvar/ sayfası gösterir). Secret gerekmez: tüketim varsayımsal profildir,
+# ışınım Open-Meteo'dan çekilir. Girdiler betikte; betikler değişince yeniden hesaplanır.
+on:
+  workflow_dispatch:         # Actions sekmesinden elle çalıştırma
+  push:
+    branches: [main]
+    paths: ['collector/lab_mikro_sebeke.py', 'collector/lab_mikro_sebeke.jl']
+
+permissions:
+  contents: write
+  actions: write             # sonuçtan sonra siteyi yeniden yayınlamak için (Pages iş akışını başlatır)
+
+concurrency:
+  group: lab-mikro-sebeke
+  cancel-in-progress: false
+
+env:
+  JULIA_ORTAM: /tmp/reopt-ortam
+  JULIA_NUM_THREADS: '2'     # senaryo ile mevcut durum (yalnız şebeke) aynı anda çözülür
+
+jobs:
+  hesapla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10'
+
+      - uses: julia-actions/cache@v2
+
+      - name: Kütüphaneleri kur
+        # REopt.jl (NREL, BSD-3) ve açık kaynak çözücü HiGHS; ilk kurulum 10–20 dakika sürebilir (sonra önbellekten)
+        run: |
+          pip install "pvlib==0.16.2" requests
+          julia --project="$JULIA_ORTAM" -e 'using Pkg; Pkg.add(["REopt", "JuMP", "HiGHS", "JSON"]); Pkg.precompile()'
+          echo "REOPT_VERI=$(julia --project="$JULIA_ORTAM" -e 'print(joinpath(dirname(dirname(Base.find_package("REopt"))), "data"))')" >> "$GITHUB_ENV"
+          echo "REOPT_SURUM=$(julia --project="$JULIA_ORTAM" -e 'using Pkg; print(first(string(x.version) for x in values(Pkg.dependencies()) if x.name == "REopt"))')" >> "$GITHUB_ENV"
+        timeout-minutes: 45
+
+      - name: Senaryoları hazırla (tüketim profili, pvlib ile GES üretimi)
+        run: python collector/lab_mikro_sebeke.py hazirla --reopt-veri "$REOPT_VERI"
+
+      - name: REopt.jl ile çöz
+        run: julia --project="$JULIA_ORTAM" collector/lab_mikro_sebeke.jl
+        timeout-minutes: 40
+
+      - name: Sonucu yaz
+        run: python collector/lab_mikro_sebeke.py sonuc
+
+      - name: Sonucu kaydet
+        id: kaydet
+        run: |
+          [ -f data/lab/mikro_sebeke.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/lab/mikro_sebeke.json
+          if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Laboratuvar GES ve batarya boyutlandırma güncellendi"
+          git pull --rebase origin main
+          git push
+          echo "degisti=evet" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi yeniden yayınla
+        # Botun commit'i Pages iş akışını kendiliğinden tetiklemez; elle başlatılır
+        if: steps.kaydet.outputs.degisti == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref main
