@@ -1,0 +1,237 @@
+{
+ "guncelleme": "2027-01-01T14:50:31Z",
+ "arac": {
+  "ad": "GEOPHIRES-X",
+  "surum": "3.9.8",
+  "lisans": "MIT",
+  "kaynak": "NREL GEOPHIRES-X (github.com/NatLabRockies/GEOPHIRES-X)"
+ },
+ "varsayim": {
+  "ad": "Sığ hidrotermal kuyu grubu (varsayımsal)",
+  "derinlik_km": 1.0,
+  "yuzey_c": 18.0,
+  "rezervuar_c": 125.0,
+  "uretim_kuyu": 2,
+  "enjeksiyon_kuyu": 1,
+  "debi_kg_s": 40.0,
+  "enjeksiyon_c": 60.0,
+  "sicaklik_dususu_yil": 0.005,
+  "kullanim_orani": 0.4,
+  "son_kullanim_verimi": 0.9,
+  "pompa_verimi": 0.8,
+  "omur_yil": 25,
+  "iskonto": 0.06,
+  "elektrik_usd_kwh": 0.1,
+  "gaz_kwh_m3": 8.631,
+  "gaz_co2_kg_m3": 1.994
+ },
+ "temel": {
+  "lcoh_usd_mwh": 32.7,
+  "isi_ort_mw": 18.06,
+  "isi_ilk_mw": 19.07,
+  "yillik_isi_gwh": 63.24,
+  "uretim_c_ilk": 123.3,
+  "uretim_c_son": 116.1,
+  "pompa_mw": 0.2,
+  "yatirim_musd": 16.93,
+  "sondaj_musd": 5.7,
+  "kuyu_basina_musd": 1.9,
+  "yuzey_musd": 8.55,
+  "arama_musd": 2.69,
+  "isletme_musd_yil": 0.85,
+  "gaz_esdegeri_m3_yil": 7327077,
+  "co2_t_yil": 14610,
+  "profil": [
+   {
+    "yil": 1,
+    "isi_gwh": 66.8
+   },
+   {
+    "yil": 2,
+    "isi_gwh": 66.7
+   },
+   {
+    "yil": 3,
+    "isi_gwh": 66.5
+   },
+   {
+    "yil": 4,
+    "isi_gwh": 66.2
+   },
+   {
+    "yil": 5,
+    "isi_gwh": 65.9
+   },
+   {
+    "yil": 6,
+    "isi_gwh": 65.6
+   },
+   {
+    "yil": 7,
+    "isi_gwh": 65.3
+   },
+   {
+    "yil": 8,
+    "isi_gwh": 64.9
+   },
+   {
+    "yil": 9,
+    "isi_gwh": 64.6
+   },
+   {
+    "yil": 10,
+    "isi_gwh": 64.3
+   },
+   {
+    "yil": 11,
+    "isi_gwh": 63.9
+   },
+   {
+    "yil": 12,
+    "isi_gwh": 63.6
+   },
+   {
+    "yil": 13,
+    "isi_gwh": 63.3
+   },
+   {
+    "yil": 14,
+    "isi_gwh": 63.0
+   },
+   {
+    "yil": 15,
+    "isi_gwh": 62.6
+   },
+   {
+    "yil": 16,
+    "isi_gwh": 62.3
+   },
+   {
+    "yil": 17,
+    "isi_gwh": 62.0
+   },
+   {
+    "yil": 18,
+    "isi_gwh": 61.6
+   },
+   {
+    "yil": 19,
+    "isi_gwh": 61.3
+   },
+   {
+    "yil": 20,
+    "isi_gwh": 60.9
+   },
+   {
+    "yil": 21,
+    "isi_gwh": 60.6
+   },
+   {
+    "yil": 22,
+    "isi_gwh": 60.3
+   },
+   {
+    "yil": 23,
+    "isi_gwh": 59.9
+   },
+   {
+    "yil": 24,
+    "isi_gwh": 59.6
+   },
+   {
+    "yil": 25,
+    "isi_gwh": 59.3
+   }
+  ]
+ },
+ "kurum_gazi": {
+  "yil": 2025,
+  "m3": 1498673
+ },
+ "duyarlilik": [
+  {
+   "anahtar": "rezervuar_c",
+   "ad": "Rezervuar sıcaklığı",
+   "birim": "°C",
+   "satirlar": [
+    {
+     "deger": 100.0,
+     "lcoh_usd_mwh": 39.3,
+     "isi_ort_mw": 11.04,
+     "yillik_isi_gwh": 38.66,
+     "yatirim_musd": 14.28
+    },
+    {
+     "deger": 125.0,
+     "lcoh_usd_mwh": 32.7,
+     "isi_ort_mw": 18.06,
+     "yillik_isi_gwh": 63.24,
+     "yatirim_musd": 16.93
+    },
+    {
+     "deger": 150.0,
+     "lcoh_usd_mwh": 28.5,
+     "isi_ort_mw": 25.12,
+     "yillik_isi_gwh": 87.96,
+     "yatirim_musd": 19.6
+    }
+   ]
+  },
+  {
+   "anahtar": "debi_kg_s",
+   "ad": "Kuyu başına debi",
+   "birim": "kg/s",
+   "satirlar": [
+    {
+     "deger": 25.0,
+     "lcoh_usd_mwh": 37.7,
+     "isi_ort_mw": 11.18,
+     "yillik_isi_gwh": 39.14,
+     "yatirim_musd": 14.2
+    },
+    {
+     "deger": 40.0,
+     "lcoh_usd_mwh": 32.7,
+     "isi_ort_mw": 18.06,
+     "yillik_isi_gwh": 63.24,
+     "yatirim_musd": 16.93
+    },
+    {
+     "deger": 55.0,
+     "lcoh_usd_mwh": 29.5,
+     "isi_ort_mw": 24.94,
+     "yillik_isi_gwh": 87.34,
+     "yatirim_musd": 19.69
+    }
+   ]
+  },
+  {
+   "anahtar": "kullanim_orani",
+   "ad": "Yıllık kullanım oranı",
+   "birim": "",
+   "satirlar": [
+    {
+     "deger": 0.3,
+     "lcoh_usd_mwh": 43.2,
+     "isi_ort_mw": 18.05,
+     "yillik_isi_gwh": 47.4,
+     "yatirim_musd": 16.93
+    },
+    {
+     "deger": 0.4,
+     "lcoh_usd_mwh": 32.7,
+     "isi_ort_mw": 18.06,
+     "yillik_isi_gwh": 63.24,
+     "yatirim_musd": 16.93
+    },
+    {
+     "deger": 0.55,
+     "lcoh_usd_mwh": 24.1,
+     "isi_ort_mw": 18.07,
+     "yillik_isi_gwh": 87.0,
+     "yatirim_musd": 16.94
+    }
+   ]
+  }
+ ]
+}
