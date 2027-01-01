@@ -1,0 +1,53 @@
+name: 'Laboratuvar: İklim Göstergeleri (xclim)'
+
+# Laboratuvar aracı: İzmir merkezin 1991'den bu yana günlük hava verisi (Open-Meteo, ERA5) → xclim ile yıllık iklim
+# göstergeleri → data/lab/iklim_gostergeleri.json (laboratuvar/ sayfası gösterir). Secret gerekmez; veri herkese açık.
+on:
+  workflow_dispatch:         # Actions sekmesinden elle çalıştırma
+  schedule:
+    - cron: '40 6 10 1 *'    # her yıl 10 Ocak TR 09:40 (önceki yıl tamamlanmış ve ERA5'e girmiş olur)
+
+permissions:
+  contents: write
+  actions: write             # sonuçtan sonra siteyi yeniden yayınlamak için (Pages iş akışını başlatır)
+
+concurrency:
+  group: lab-iklim
+  cancel-in-progress: false
+
+jobs:
+  hesapla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        run: pip install "xclim==1.0.2" requests
+
+      - name: İklim göstergelerini hesapla (xclim + Open-Meteo)
+        run: python collector/lab_iklim.py
+        timeout-minutes: 20
+
+      - name: Sonucu kaydet
+        id: kaydet
+        run: |
+          [ -f data/lab/iklim_gostergeleri.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/lab/iklim_gostergeleri.json
+          if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Laboratuvar iklim göstergeleri güncellendi"
+          git pull --rebase origin main
+          git push
+          echo "degisti=evet" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi yeniden yayınla
+        # Botun commit'i Pages iş akışını kendiliğinden tetiklemez; elle başlatılır
+        if: steps.kaydet.outputs.degisti == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref main
