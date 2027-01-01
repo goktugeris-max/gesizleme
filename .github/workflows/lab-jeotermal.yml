@@ -1,0 +1,55 @@
+name: 'Laboratuvar: Jeotermal Ön Fizibilite (GEOPHIRES-X)'
+
+# Laboratuvar aracı: varsayımsal sığ hidrotermal kuyu grubu → NREL GEOPHIRES-X ile ısı üretimi ve seviyelendirilmiş maliyet
+# → data/lab/jeotermal.json (laboratuvar/ sayfası gösterir). Secret gerekmez. Girdiler betikte; betik değişince yeniden hesaplanır.
+on:
+  workflow_dispatch:         # Actions sekmesinden elle çalıştırma
+  push:
+    branches: [main]
+    paths: ['collector/lab_jeotermal.py']   # varsayımlar değişince yeniden hesapla
+
+permissions:
+  contents: write
+  actions: write             # sonuçtan sonra siteyi yeniden yayınlamak için (Pages iş akışını başlatır)
+
+concurrency:
+  group: lab-jeotermal
+  cancel-in-progress: false
+
+jobs:
+  hesapla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        # GEOPHIRES-X PyPI'da yok; NREL deposunun sürüm etiketinden kurulur
+        run: pip install "geophires-x @ git+https://github.com/NatLabRockies/GEOPHIRES-X@v3.9.8"
+
+      - name: Jeotermal ön fizibiliteyi hesapla (GEOPHIRES-X)
+        run: python collector/lab_jeotermal.py
+        timeout-minutes: 20
+
+      - name: Sonucu kaydet
+        id: kaydet
+        run: |
+          [ -f data/lab/jeotermal.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/lab/jeotermal.json
+          if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Laboratuvar jeotermal ön fizibilite güncellendi"
+          git pull --rebase origin main
+          git push
+          echo "degisti=evet" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi yeniden yayınla
+        # Botun commit'i Pages iş akışını kendiliğinden tetiklemez; elle başlatılır
+        if: steps.kaydet.outputs.degisti == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref main
