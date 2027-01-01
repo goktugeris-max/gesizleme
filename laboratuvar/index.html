@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Laboratuvar · Enerji Yönetim Merkezi</title>
+  <script>try { if (localStorage.getItem('tema') === 'koyu') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="lab.css" />
+  <link rel="icon" href="../logo-dik.png" type="image/png" />
+</head>
+<body>
+  <header class="ust">
+    <div class="kap">
+      <img src="../logo-yatay.png" alt="İzmir Büyükşehir Belediyesi" />
+      <div>
+        <h1>Laboratuvar</h1>
+        <p>Teorik çalışmalar ve deneme araçları. Sonuçlar resmî ISO 50001 kayıtlarının yerine geçmez.</p>
+      </div>
+      <div class="sag"><a class="dugme" href="../">Panele dön</a></div>
+    </div>
+  </header>
+
+  <main class="kap">
+    <section class="panel">
+      <h2>Araçlar</h2>
+      <p class="aciklama">Açık kaynak projelerden türettiğimiz araçlar. Hesaplar GitHub Actions'ta çalışır, bu sayfa sonuçları gösterir. Olgunlaşan araç panele taşınabilir.</p>
+      <div class="araclar" id="labAraclar"></div>
+    </section>
+
+    <section id="labArac"></section>
+  </main>
+
+  <script src="referans-cizgisi.js"></script>
+  <script src="laboratuvar.js"></script>
+</body>
+</html>
