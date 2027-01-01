@@ -70,7 +70,7 @@
           en az hata yapanın tahmini ve %${V.seviye} olasılık aralığı gösterilir. Hava, tatil, kur ve piyasa kararlarını bilmez; fikir içindir.</p>
         ${hata}
         <div class="secimler">${V.seriler.map(x => `<button type="button" class="dugme" data-seri="${esc(x.id)}" aria-pressed="${x.id === s.id}">${esc(x.ad)}</button>`).join('')}</div>
-        <div class="olcum-seridi">${kartlar}
+        <div class="olcum-seridi"${ozet(s).length + 1 < 4 ? ` style="--sutun: ${ozet(s).length + 1}"` : ''}>${kartlar}
           <div><div class="et">Seçilen yöntem</div><div class="dg">${esc(s.en_iyi_ad)}</div>
             <div class="al">Geçmişte ortalama %${sayi(s.hata[0].goreli)} sapma (${sayi(s.hata[0].mae)} ${esc(s.birim)})</div></div>
         </div>
@@ -101,10 +101,11 @@
     grafik = new Chart(document.getElementById('labTah'), {
       type: 'line',
       data: { labels: [...G, ...T].map(x => etiket(x.t, s.siklik)), datasets: [
-        { label: 'Aralık üst', data: [...bos.slice(1), son.v, ...T.map(x => x.ust)], borderWidth: 0, pointRadius: 0, fill: false },
-        { label: `%${V.seviye} aralık`, data: [...bos.slice(1), son.v, ...T.map(x => x.alt)], borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: renk('--vurgu-zemin') },
-        { label: 'Gerçekleşen', data: [...G.map(x => x.v), ...Array(T.length).fill(null)], borderColor: renk('--yazi'), borderWidth: 1.5, pointRadius: 0 },
-        { label: 'Tahmin', data: [...bos.slice(1), son.v, ...T.map(x => x.v)], borderColor: renk('--vurgu'), borderDash: [5, 3], borderWidth: 2, pointRadius: 0 } ] },
+        // order: küçük olan üstte çizilir (aralık gölgesi çizgilerin altında kalsın)
+        { label: 'Aralık üst', data: [...bos.slice(1), son.v, ...T.map(x => x.ust)], borderWidth: 0, pointRadius: 0, fill: false, order: 3 },
+        { label: `%${V.seviye} aralık`, data: [...bos.slice(1), son.v, ...T.map(x => x.alt)], borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: renk('--vurgu-zemin'), order: 2 },
+        { label: 'Gerçekleşen', data: [...G.map(x => x.v), ...Array(T.length).fill(null)], borderColor: renk('--yazi'), borderWidth: 1.5, pointRadius: 0, order: 1 },
+        { label: 'Tahmin', data: [...bos.slice(1), son.v, ...T.map(x => x.v)], borderColor: renk('--vurgu'), borderDash: [5, 3], borderWidth: 2, pointRadius: 0, order: 0 } ] },
       options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
         scales: { y: { beginAtZero: true, ticks: { callback: x => sayi(x, 0) } }, x: { ticks: { maxTicksLimit: 8, maxRotation: 0 } } },
         plugins: { legend: { labels: { filter: i => i.text !== 'Aralık üst' } },
