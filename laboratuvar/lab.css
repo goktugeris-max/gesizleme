@@ -56,7 +56,7 @@ button.arac:hover { background: var(--yuzey-2); }
 .nokta { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 .nokta.ok { background: var(--ok); } .nokta.uyari { background: var(--uyari); } .nokta.hata { background: var(--hata); }
 .iki { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 16px; }
-.iki > .panel { margin-top: 0; }
+.iki > .panel { margin-top: 0; min-width: 0; }   /* min-width: Chart.js tuvali ızgara sütununu taşırmasın */
 .grafik { position: relative; height: 320px; }
 .kaydir { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
