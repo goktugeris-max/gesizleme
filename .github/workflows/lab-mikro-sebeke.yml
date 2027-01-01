@@ -41,10 +41,11 @@ jobs:
       - uses: julia-actions/cache@v2
 
       - name: Kütüphaneleri kur
-        # REopt.jl (NREL, BSD-3) ve açık kaynak çözücü HiGHS; ilk kurulum 10–20 dakika sürebilir (sonra önbellekten)
+        # REopt.jl (NREL, BSD-3) ve açık kaynak çözücü HiGHS; ilk kurulum ~5 dakika (sonra önbellekten).
+        # JSON 0.21'e sabit: REopt 1.1 JSON.parsefile sonucunu Dict bekliyor, JSON.jl 1.x ise JSON.Object döndürüyor.
         run: |
           pip install "pvlib==0.16.2" requests
-          julia --project="$JULIA_ORTAM" -e 'using Pkg; Pkg.add(["REopt", "JuMP", "HiGHS", "JSON"]); Pkg.precompile()'
+          julia --project="$JULIA_ORTAM" -e 'using Pkg; Pkg.add([PackageSpec(name="JSON", version="0.21"), PackageSpec(name="REopt"), PackageSpec(name="JuMP"), PackageSpec(name="HiGHS")]); Pkg.precompile()'
           echo "REOPT_VERI=$(julia --project="$JULIA_ORTAM" -e 'print(joinpath(dirname(dirname(Base.find_package("REopt"))), "data"))')" >> "$GITHUB_ENV"
           echo "REOPT_SURUM=$(julia --project="$JULIA_ORTAM" -e 'using Pkg; print(first(string(x.version) for x in values(Pkg.dependencies()) if x.name == "REopt"))')" >> "$GITHUB_ENV"
         timeout-minutes: 45

@@ -12,17 +12,15 @@ model() = Model(optimizer_with_attributes(HiGHS.Optimizer,
 
 for s in meta["senaryolar"]
     ad = s["ad"]
-    d = JSON.parsefile(joinpath(dizin, "senaryo_$(ad).json"))
+    fp = joinpath(dizin, "senaryo_$(ad).json")   # yol verilir, REopt kendi okur
     t0 = time()
     r = try
-        s["bau"] ? run_reopt([model(), model()], d) : run_reopt(model(), d)
+        s["bau"] ? run_reopt([model(), model()], fp) : run_reopt(model(), fp)
     catch e
         Dict("status" => "error", "Messages" => Dict("errors" => [sprint(showerror, e)]))
     end
     r isa Dict || (r = Dict("status" => "error", "Messages" => Dict("errors" => ["çözüm sözlüğü dönmedi"])))
-    open(joinpath(dizin, "sonuc_$(ad).json"), "w") do f
-        JSON.print(f, r)
-    end
+    write(joinpath(dizin, "sonuc_$(ad).json"), JSON.json(r))
     pv = get(get(r, "PV", Dict()), "size_kw", nothing)
     es = get(get(r, "ElectricStorage", Dict()), "size_kwh", nothing)
     println("$(ad): durum $(get(r, "status", "?")), GES $(pv) kW, batarya $(es) kWh, $(round(time() - t0, digits=0)) sn")
