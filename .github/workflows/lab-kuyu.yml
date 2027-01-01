@@ -1,0 +1,53 @@
+name: 'Laboratuvar: Kuyu Boyutlandırma (GHEtool)'
+
+# Laboratuvar aracı: bina ısı ihtiyacı (doğalgaz verisinden) → GHEtool ile toprak kaynaklı ısı pompası sondaj alanı
+# → data/lab/kuyu_boyutlandirma.json (laboratuvar/ sayfası gösterir). Secret gerekmez; veri herkese açık.
+on:
+  workflow_dispatch:         # Actions sekmesinden elle çalıştırma
+  schedule:
+    - cron: '0 7 11 * *'     # her ayın 11'i TR 10:00 (referans çizgisi 10'unda güncellenir, tepe yük oradan alınır)
+
+permissions:
+  contents: write
+  actions: write             # sonuçtan sonra siteyi yeniden yayınlamak için (Pages iş akışını başlatır)
+
+concurrency:
+  group: lab-kuyu
+  cancel-in-progress: false
+
+jobs:
+  hesapla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        run: pip install "GHEtool==2.4.2"
+
+      - name: Sondaj alanını boyutlandır (GHEtool)
+        run: python collector/lab_kuyu.py
+        timeout-minutes: 30
+
+      - name: Sonucu kaydet
+        id: kaydet
+        run: |
+          [ -f data/lab/kuyu_boyutlandirma.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/lab/kuyu_boyutlandirma.json
+          if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Laboratuvar kuyu boyutlandırma güncellendi"
+          git pull --rebase origin main
+          git push
+          echo "degisti=evet" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi yeniden yayınla
+        # Botun commit'i Pages iş akışını kendiliğinden tetiklemez; elle başlatılır
+        if: steps.kaydet.outputs.degisti == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref main
