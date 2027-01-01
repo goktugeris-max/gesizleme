@@ -1,0 +1,61 @@
+name: 'Laboratuvar: PTF ve Tüketim Tahmini (statsforecast)'
+
+# Laboratuvar aracı: panelin şifresiz PTF (data/ptf.json) ve doğalgaz (data/dogalgaz.json) verisinden istatistiksel tahmin
+# (Nixtla statsforecast, Apache-2.0) → data/lab/tahmin.json (laboratuvar/ sayfası gösterir). Secret gerekmez.
+# Her akşam PTF çekildikten sonra çalışır (ertesi günün PTF'si 20:10 yedek çalıştırmasıyla kesinleşir).
+on:
+  workflow_dispatch:         # Actions sekmesinden elle çalıştırma
+  schedule:
+    - cron: '20 18 * * *'    # her gün 21:20 (TSİ)
+  push:
+    branches: [main]
+    paths: ['collector/lab_tahmin.py']
+  pull_request:              # PR'da yalnız sınama: hesaplar, sonucu kaydetmez
+    paths: ['collector/lab_tahmin.py', '.github/workflows/lab-tahmin.yml']
+
+permissions:
+  contents: write
+  actions: write             # sonuçtan sonra siteyi yeniden yayınlamak için (Pages iş akışını başlatır)
+
+concurrency:
+  group: lab-tahmin
+  cancel-in-progress: false
+
+jobs:
+  hesapla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        run: pip install "statsforecast==2.1.1"
+
+      - name: Tahminleri hesapla (statsforecast)
+        run: python collector/lab_tahmin.py
+        timeout-minutes: 20
+
+      - name: Sonucu kaydet
+        id: kaydet
+        if: github.event_name != 'pull_request'
+        run: |
+          [ -f data/lab/tahmin.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/lab/tahmin.json
+          if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Laboratuvar PTF ve tüketim tahmini güncellendi"
+          git pull --rebase origin main
+          git push
+          echo "degisti=evet" >> "$GITHUB_OUTPUT"
+
+      - name: Siteyi yeniden yayınla
+        # Botun commit'i Pages iş akışını kendiliğinden tetiklemez; elle başlatılır
+        if: steps.kaydet.outputs.degisti == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref main
