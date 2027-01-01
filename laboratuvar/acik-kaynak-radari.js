@@ -70,7 +70,7 @@
     const isim = u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(p.ad)}</a>` : esc(p.ad);
     const artis = p.yildiz_artis ? ` <span class="kucuk">(${p.yildiz_artis > 0 ? '+' : ''}${sayi(p.yildiz_artis)})</span>` : '';
     return `<tr><td>${isim} ${rozet(p)}<div class="kucuk">${esc(ad[p.kategori] || p.kategori)}</div></td>
-      <td class="kucuk">${esc(p.aciklama || '')}</td><td>${sayi(p.yildiz)}${artis}</td><td>${once(p.gun_once)}</td><td>${esc(p.lisans || '–')}</td></tr>`;
+      <td class="kucuk metin">${esc(p.aciklama || '')}</td><td>${sayi(p.yildiz)}${artis}</td><td>${once(p.gun_once)}</td><td>${esc(p.lisans || '–')}</td></tr>`;
   }
 
   function iskelet(el) {
@@ -131,7 +131,7 @@
     const L = suz(V.projeler, durum);
     const g = L.slice(0, durum.goster);
     kutu.innerHTML = `<p class="kucuk">${sayi(L.length)} proje</p>
-      <div class="kaydir"><table><thead><tr><th>Proje</th><th>Açıklama</th><th>Yıldız</th><th>Son güncelleme</th><th>Lisans</th></tr></thead>
+      <div class="kaydir"><table><thead><tr><th>Proje</th><th style="text-align:left">Açıklama</th><th>Yıldız</th><th>Son güncelleme</th><th>Lisans</th></tr></thead>
       <tbody>${g.map(p => satir(p, ad)).join('')}</tbody></table></div>
       ${L.length > g.length ? `<button type="button" class="dugme" id="radDaha">${sayi(L.length - g.length)} proje daha göster</button>` : ''}`;
     const d = document.getElementById('radDaha');

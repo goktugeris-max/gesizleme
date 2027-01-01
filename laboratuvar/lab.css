@@ -86,3 +86,5 @@ details li { margin-bottom: 4px; }
 .rozet { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--cizgi); color: var(--yazi-2); vertical-align: 1px; white-space: nowrap; }
 .rozet.ok { border-color: var(--ok); color: var(--ok); }
 .rozet.uyari { border-color: var(--uyari); color: var(--uyari); }
+/* Uzun metin sütunu (ör. radar açıklamaları): sola dayalı ve satır kırılır */
+td.metin { text-align: left; white-space: normal; min-width: 16em; }
