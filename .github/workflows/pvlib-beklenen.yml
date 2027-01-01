@@ -1,0 +1,48 @@
+name: GES Beklenen Üretim (pvlib)
+
+# Her santral için hava verisinden fiziksel model (pvlib) ile beklenen üretim → data/pvlib.json
+#  - Günlük: son Veri Çek okumasındaki günün üretimi ile okuma saatine kadar beklenen (uyarı panelde verilir)
+#  - Aylık: tamamlanmış aylar (ERA5 ~6 gün gecikmeli; eksik aylar her çalıştırmada kendiliğinden tamamlanır)
+on:
+  schedule:
+    # Türkiye saatiyle 21:25 (son Veri Çek 20:07'de) ve 23:40 yedek (GitHub zamanlayıcısı bazen gecikir/atlar)
+    - cron: '25 18 * * *'
+    - cron: '40 20 * * *'
+  workflow_dispatch:       # Actions sekmesinden elle çalıştırma (ilk çalıştırma geçmiş ayları hesaplar)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pvlib-beklenen
+  cancel-in-progress: false
+
+jobs:
+  hesapla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri kur
+        run: pip install "pvlib==0.16.2" requests
+
+      - name: Beklenen üretimi hesapla (pvlib + Open-Meteo)
+        run: python collector/pvlib_beklenen.py
+        timeout-minutes: 45
+        env:
+          PVLIB_ESIK: '0.70'     # panelde varsayılan günlük uyarı eşiği (panelden de değiştirilebilir)
+
+      - name: Sonucu kaydet
+        if: always()          # çekim yarıda kalsa/sınıra takılsa bile o ana kadarki veriyi kaydet
+        run: |
+          [ -f data/pvlib.json ] || { echo "data/pvlib.json oluşmadı, kaydedilecek bir şey yok"; exit 0; }
+          git config user.name "ges-bot"
+          git config user.email "ges-bot@users.noreply.github.com"
+          git add data/pvlib.json
+          git diff --staged --quiet || git commit -m "pvlib beklenen üretim güncellendi"
+          git pull --rebase origin main
+          git push
