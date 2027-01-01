@@ -60,6 +60,14 @@ jobs:
       - name: Sonucu yaz
         run: python collector/lab_mikro_sebeke.py sonuc
 
+      - name: Sınama sonucunu ekle (yalnız PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mikro-sebeke-sinama
+          path: data/lab/mikro_sebeke.json
+          retention-days: 7
+
       - name: Sonucu kaydet
         id: kaydet
         if: github.event_name != 'pull_request'
