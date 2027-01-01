@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
     paths: ['collector/lab_mikro_sebeke.py', 'collector/lab_mikro_sebeke.jl']
+  pull_request:              # PR'da yalnız sınama: hesaplar, sonucu kaydetmez
+    paths: ['collector/lab_mikro_sebeke.py', 'collector/lab_mikro_sebeke.jl', '.github/workflows/lab-mikro-sebeke.yml']
 
 permissions:
   contents: write
@@ -59,6 +61,7 @@ jobs:
 
       - name: Sonucu kaydet
         id: kaydet
+        if: github.event_name != 'pull_request'
         run: |
           [ -f data/lab/mikro_sebeke.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
           git config user.name "ges-bot"
