@@ -79,3 +79,10 @@ details li { margin-bottom: 4px; }
 }
 @media (pointer: coarse) { .dugme { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Açık kaynak radarı (1.1.2027) */
+.suzgec { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 4px 0 10px; font-size: 14px; color: var(--yazi-2); }
+.suzgec select, .suzgec input[type="search"] { font: inherit; color: var(--yazi); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 6px; padding: 4px 8px; margin-left: 4px; }
+.rozet { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--cizgi); color: var(--yazi-2); vertical-align: 1px; white-space: nowrap; }
+.rozet.ok { border-color: var(--ok); color: var(--ok); }
+.rozet.uyari { border-color: var(--uyari); color: var(--uyari); }

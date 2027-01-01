@@ -11,6 +11,8 @@
     { id: 'ghetool', dosya: 'kuyu-boyutlandirma.js', ad: 'Isı pompası kuyu boyutlandırma', alt: 'Toprak kaynaklı ısı pompası sondaj boyu (GHEtool)' },
     { id: 'geophires', dosya: 'jeotermal.js', ad: 'Jeotermal ön fizibilite', alt: 'Jeotermal ısıtmada kuyu, ısı ve birim maliyet (GEOPHIRES-X)' },
     { id: 'reopt', dosya: 'mikro-sebeke.js', ad: 'GES ve batarya boyutlandırma', alt: 'En düşük maliyetli GES + depolama (REopt.jl)' },
+    { id: 'tahmin', dosya: 'tahmin.js', ad: 'PTF ve tüketim tahmini', alt: 'Birkaç gün ve ay ileri istatistiksel tahmin (statsforecast)' },
+    { id: 'radar', dosya: 'acik-kaynak-radari.js', ad: 'Açık kaynak radarı', alt: 'Enerji ve iklim alanındaki açık kaynak projeler (open-sustainable-technology)' },
   ];
   const kutu = document.getElementById('labAraclar');
   const alan = document.getElementById('labArac');
