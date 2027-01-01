@@ -68,7 +68,7 @@
           <div><div class="et">GES üretimi</div><div class="dg">${sayi(p.ges_uretim_mwh)} <small>MWh/yıl</small></div>
             <div class="al">Kampüste kullanılan pay ${yuzde(p.oz_tuketim_orani)}; ${sayi(p.sebekeye_mwh)} MWh şebekeye satılıyor</div></div>
           <div><div class="et">Şebekeden alım</div><div class="dg">${yuzde(alimAzalis(p))} <small>azalır</small></div>
-            <div class="al">${sayi(p.sebekeden_bau_mwh)} → ${sayi(p.sebekeden_mwh)} MWh/yıl; yılda ${sayi((p.co2_bau_t_yil || 0) - (p.co2_t_yil || 0))} t CO₂ daha az</div></div>
+            <div class="al">${sayi(p.sebekeden_bau_mwh)} → ${sayi(p.sebekeden_mwh)} MWh/yıl; yılda ${sayi(p.co2_azalis_t_yil)} t CO₂ daha az</div></div>
         </div>
       </section>
       <section class="panel"><h3>Üç senaryo</h3>

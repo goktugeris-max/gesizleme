@@ -252,8 +252,9 @@ def ozet(r, lcc_bau=None):
         "fatura_ilk_yil_usd": yuvarla(g(r, "ElectricTariff", "year_one_bill_before_tax")),
         "fatura_ilk_yil_bau_usd": yuvarla(g(r, "ElectricTariff", "year_one_bill_before_tax_bau")),
         "satis_ilk_yil_usd": yuvarla(g(r, "ElectricTariff", "year_one_export_benefit_before_tax")),
-        "co2_t_yil": yuvarla(g(r, "ElectricUtility", "annual_emissions_tonnes_CO2"), 0),
-        "co2_bau_t_yil": yuvarla(g(r, "ElectricUtility", "annual_emissions_tonnes_CO2_bau"), 0),
+        # Şebekeden alımdaki düşüşün CO₂'si (panelle aynı yöntem; REopt'un şebekeye satışı da düşen toplamı kullanılmaz)
+        "co2_azalis_t_yil": yuvarla(((alis_b if alis_b is not None else yuk) - alis) * FIYAT["co2_kg_kwh"] / 1000)
+        if alis is not None else None,
     }
 
 
