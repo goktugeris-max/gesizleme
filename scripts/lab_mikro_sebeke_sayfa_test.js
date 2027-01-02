@@ -17,7 +17,7 @@ new Function('self', 'module', fs.readFileSync(dosya, 'utf8'))(global, undefined
 const el = { innerHTML: '', querySelectorAll: () => [] };
 global.LabAraclari.reopt.ciz(el).then(() => {
   const h = el.innerHTML;
-  for (const b of ['GES ve batarya boyutlandırma', 'Buca Sosyal Yaşam Kampüsü', 'saatlik tüketimi elimizde yok', 'Üç senaryo',
+  for (const b of ['GES ve batarya boyutlandırma', 'Buca Sosyal Yaşam Kampüsü', 'Saatlik tüketim herkese açık veride olmadığı', 'Üç senaryo',
     'labMsTem', 'labMsOca', '8 saat kesintiye dayanıklı', 'Varsayımlar ve sınırlar'])
     if (!h.includes(b)) hata.push(`sayfada yok: ${b}`);
   if (/undefined|NaN/.test(h)) hata.push('sayfada undefined/NaN var');

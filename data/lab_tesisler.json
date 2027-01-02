@@ -1,0 +1,41 @@
+{
+ "aciklama": "Laboratuvar araçlarının ortak tesis listesi. Buraya eklenen tesis ilgili araçlarda kendiliğinden hesaplanır. Dosya herkese açıktır: abone numarası, adres, kişi adı, TL tutarı yazılmaz. Kolay yol: Laboratuvar sayfası, Tesisler ve veriler.",
+ "tesisler": [
+  {
+   "id": "aassm", "ad": "Ahmed Adnan Saygun Sanat Merkezi", "kisa": "AASSM", "ilce": "Konak", "konum": [38.39694, 27.07833], "iso_tesis": "aassm",
+   "gaz": [{"abone": "8072ac95", "ad": "Ana bina", "kullanim": "isitma"}],
+   "elektrik": {"etut": "aassm"}
+  },
+  {
+   "id": "buz", "ad": "Buz Sporları Salonu ve Havuz", "kisa": "Buz Sporları", "ilce": "Bornova", "konum": [38.46802, 27.2126], "iso_tesis": "buz",
+   "gaz": [
+    {"abone": "78052038", "ad": "Buz pateni salonu", "kullanim": "karma"},
+    {"abone": "cf4ad2ab", "ad": "Yarı olimpik yüzme havuzu", "kullanim": "karma"}
+   ],
+   "elektrik": {"etut": "buz", "profil": [["Duz", 0.6], ["Supermarket", 0.4]]},
+   "ges": {"kwp": 990, "batarya_kwh": 0, "batarya_kw": 0}
+  },
+  {
+   "id": "buca", "ad": "Buca Sosyal Yaşam Kampüsü", "kisa": "Buca SYK", "ilce": "Buca", "konum": [38.40205, 27.15111], "iso_tesis": "buca",
+   "gaz": [
+    {"abone": "913e5439", "ad": "Huzurevi", "kullanim": "isitma"},
+    {"abone": "4c700963", "ad": "Huzurevi sıcak su kazanı", "kullanim": "sicak_su"},
+    {"abone": "b0fc1b07", "ad": "Kapalı spor salonu", "kullanim": "karma"},
+    {"abone": "c492fa01", "ad": "Aşevi kazanı", "kullanim": "karma"},
+    {"abone": "63f794b4", "ad": "Rehabilitasyon merkezi", "kullanim": "karma"},
+    {"abone": "79172426", "ad": "Çocuk gençlik merkezi", "kullanim": "karma"},
+    {"abone": "14b53f51", "ad": "Aşevi mutfağı", "kullanim": "mutfak"}
+   ],
+   "elektrik": {"etut": "buca", "profil": [["Hospital", 0.4], ["SmallHotel", 0.3], ["MediumOffice", 0.3]]},
+   "ges": {"kwp": 835, "batarya_kwh": 200, "batarya_kw": 100}
+  },
+  {
+   "id": "esrefpasa", "ad": "Eşrefpaşa Hastanesi", "kisa": "Eşrefpaşa", "ilce": "Konak",
+   "gaz": [{"abone": "e3eaeb94", "ad": "Hastane", "kullanim": "isitma"}]
+  },
+  {
+   "id": "itfaiye-merkez", "ad": "İtfaiye Merkez Grup", "kisa": "İtfaiye Merkez", "ilce": "Konak",
+   "gaz": [{"abone": "d36dc88a", "ad": "AKS istasyonu", "kullanim": "karma"}]
+  }
+ ]
+}

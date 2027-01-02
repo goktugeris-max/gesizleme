@@ -32,7 +32,7 @@
         birkaç dakika sonra bu sayfa sonuçları gösterir.</div></section>`;
       return;
     }
-    analizId = analizId || V.analizler[0].id;
+    analizId = V.analizler.some(a => a.id === analizId) ? analizId : V.analizler[0].id;
     sayfa(el);
   }
 
@@ -55,27 +55,29 @@
         <h2>Isı pompası kuyu boyutlandırma: ${esc(A.ad)}</h2>
         <p class="aciklama">Binanın ${A.kaynak.yil} doğalgaz tüketiminden çıkan ısı ihtiyacını toprak kaynaklı ısı pompası karşılasaydı
           kaç metre sondaj gerekirdi? Kuyular ${sayi(v.hedef_kuyu_boyu_m)} m'yi geçmeyecek, aralarında ${sayi(v.kuyu_araligi_m)} m olacak şekilde dizildi.</p>
+        ${V.analizler.length > 1 ? `<div class="secimler"><label>Tesis</label>${V.analizler.map(a => `<button type="button" class="dugme" data-analiz="${esc(a.id)}" aria-pressed="${a.id === analizId}">${esc(a.kisa)}</button>`).join('')}</div>` : ''}
         <div class="olcum-seridi">
           <div><div class="et">Yıllık ısı ihtiyacı</div><div class="dg">${mwh(A.isi_kwh)} <small>MWh</small></div>
             <div class="al">${sayi(A.gaz_m3)} m³ doğalgazdan; tepe yük ${sayi(A.tepe.kw)} kW</div></div>
           ${kuyuHucre(T, 'Isının tamamı ısı pompasından')}
           ${kuyuHucre(H, 'Hibrit (tepe yükün yarısı)')}
-          <div><div class="et">Hibritte ısı pompasının payı</div><div class="dg">%${sayi(H.isi_payi_yuzde, 0)}</div>
-            <div class="al">Kalan ${sayi(H.kalan_gaz_m3)} m³ gaz mevcut kazandan; ısı pompası elektriği ${mwh(H.isi_pompasi_elektrik_kwh)} MWh</div></div>
+          <div><div class="et">Hibritte ısı pompasının payı</div><div class="dg">${H.hata ? '–' : `%${sayi(H.isi_payi_yuzde, 0)}`}</div>
+            <div class="al">${H.hata ? 'Bu boyda hesaplanamadı' : `Kalan ${sayi(H.kalan_gaz_m3)} m³ gaz mevcut kazandan; ısı pompası elektriği ${mwh(H.isi_pompasi_elektrik_kwh)} MWh`}</div></div>
         </div>
       </section>
       <div class="iki">
-        <section class="panel"><h3>25 yılda en düşük akışkan sıcaklığı (°C)</h3>
+        ${T.hata && H.hata ? `<section class="panel"><h3>Bu ihtiyaç tek kuyu alanına sığmıyor</h3><p class="aciklama">Hibrit çözüm bile ${esc(T.hata.split(' ')[0])} kuyudan fazlasını istiyor.
+          Binaları ayrı tesis olarak listeye ekleyip tek tek denemek daha anlamlı olur.</p></section>` : `<section class="panel"><h3>25 yılda en düşük akışkan sıcaklığı (°C)</h3>
           <div class="grafik"><canvas id="labKuyuT" aria-label="Yıllara göre en düşük akışkan sıcaklığı"></canvas></div>
           <p class="kucuk">Bina yalnız ısıtıldığı için zemin her yıl biraz daha soğur. Kuyu sayısını ${sayi(v.akiskan_min_c)} °C sınırı 25. yılda belirliyor;
-            yazın soğutmada zemine ısı verilirse daha az kuyu yeter.</p></section>
+            yazın soğutmada zemine ısı verilirse daha az kuyu yeter.</p></section>`}
         <section class="panel"><h3>Aylık ısı ihtiyacı (MWh)</h3>
           <div class="grafik"><canvas id="labKuyuY" aria-label="Aylık ısı ihtiyacı"></canvas></div></section>
       </div>
       <section class="panel"><h3>Zemin ısıl iletkenliğine göre toplam sondaj</h3>
         <div class="kaydir"><table>
           <thead><tr><th>Zemin iletkenliği</th><th>Tam: kuyu</th><th>Tam: toplam m</th><th>Hibrit: kuyu</th><th>Hibrit: toplam m</th></tr></thead>
-          <tbody>${duy}</tbody></table></div>
+          <tbody>${duy || '<tr><td colspan="5">Isının tamamı bu kuyu sınırına sığmadığı için duyarlılık hesaplanmadı</td></tr>'}</tbody></table></div>
         <p class="kucuk">Zemin iletkenliği sahada ısıl tepki testiyle (TRT) ölçülmeden bilinmez; sonuç bu aralıkta değişir.</p>
       </section>
       <section class="panel">
@@ -89,6 +91,7 @@
           </ol>
         </details>
       </section>`;
+    el.querySelectorAll('[data-analiz]').forEach(x => x.addEventListener('click', () => { analizId = x.dataset.analiz; sayfa(el); }));
     grafikCiz(A, T, H);
   }
 
@@ -100,7 +103,7 @@
     Chart.defaults.borderColor = renk('--cizgi');
     const vurgu = renk('--vurgu'), turuncu = renk('--uyari'), kirmizi = renk('--hata');
     const yil = (T.akiskan_min_yillik || H.akiskan_min_yillik || []).map((_, i) => `${i + 1}. yıl`);
-    grafikler.push(new Chart(document.getElementById('labKuyuT'), {
+    if (!(T.hata && H.hata)) grafikler.push(new Chart(document.getElementById('labKuyuT'), {
       type: 'line',
       data: { labels: yil, datasets: [
         { label: 'Tam', data: T.akiskan_min_yillik || [], borderColor: vurgu, backgroundColor: vurgu, pointRadius: 0, borderWidth: 2 },

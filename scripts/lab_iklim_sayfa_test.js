@@ -24,7 +24,7 @@ global.LabAraclari.iklim.ciz(el).then(() => {
   for (const b of ['İzmir iklim göstergeleri', 'Isıtma derece-günü', 'Soğutma derece-günü', 'Tropik gece', 'Tüm göstergeler', 'labIklim'])
     if (!h.includes(b)) hata.push(`sayfada yok: ${b}`);
   if (/undefined|NaN/.test(h)) hata.push('sayfada undefined/NaN var');
-  if ((h.match(/<tr><td>/g) || []).length !== veri.gostergeler.length) hata.push('tablo satır sayısı');
+  if ((h.match(/<tr><td>/g) || []).length !== veri.gostergeler.length + (veri.tesisler || []).length) hata.push('tablo satır sayısı');
   if (hata.length) { console.error('BAŞARISIZ: ' + hata.join('; ')); process.exit(1); }
   console.log('TAMAM (sayfa ' + h.length + ' karakter)');
 }).catch(e => { console.error('BAŞARISIZ:', e); process.exit(1); });

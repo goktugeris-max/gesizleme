@@ -1,10 +1,13 @@
 """Laboratuvar: PTF ve tüketim tahmini (Nixtla statsforecast, Apache-2.0) → data/lab/tahmin.json.
 
 Ne yapar:
-  Panelin zaten topladığı, ŞİFRESİZ iki veriden istatistiksel tahmin üretir:
+  Panelin zaten topladığı, ŞİFRESİZ verilerden istatistiksel tahmin üretir:
     ptf_saatlik   — son günlerin saatlik PTF'si (data/ptf.json "saatlik") → 48 saat ileri
     ptf_gunluk    — günlük ortalama PTF (data/ptf.json "gunluk", son 2 yıl) → 14 gün ileri
     dogalgaz      — belediyenin aylık toplam doğalgaz tüketimi (data/dogalgaz.json) → 12 ay ileri
+    ges           — belediye santrallerinin kurulu güç başına aylık üretimi (data/performans.json) → 12 ay ileri
+    su            — belediyenin aylık su tüketimi (data/kaynak_raporu.json) → 6 ay ileri (yalnız 2024'ten beri var)
+    kent_elektrik — İzmir ilinin aylık elektrik tüketimi (data/izmir_epias.json) → 12 ay ileri
   Her seri için birkaç yöntem (AutoETS, AutoARIMA, AutoTheta, MSTL, mevsimsel naif) geçmiş dönemlerde denenir
   (kayan pencere geri testi); ortalama mutlak hatası (MAE) en düşük yöntemin tahmini ve %80 aralığı yazılır. Göreli hata =
   MAE ÷ gerçek değerlerin ortalaması (PTF'de sıfır saatler olduğu için yüzde hata/MAPE kullanılmaz). Tahmin ve aralık
@@ -16,6 +19,7 @@ Kullanım: python3 collector/lab_tahmin.py
 """
 import json
 import os
+import sys
 import warnings
 from datetime import datetime, timezone
 
@@ -26,8 +30,11 @@ import pandas as pd  # noqa: E402
 from statsforecast import StatsForecast  # noqa: E402
 from statsforecast.models import MSTL, AutoARIMA, AutoETS, AutoTheta, SeasonalNaive  # noqa: E402
 
-KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-OUT = os.path.join(KOK, "lab", "tahmin.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_ortak  # noqa: E402
+
+KOK = lab_ortak.KOK
+OUT = os.path.join(lab_ortak.cikti_dizini(), "tahmin.json")
 SEVIYE = 80
 MODEL_AD = {"AutoETS": "Üstel düzeltme (ETS)", "AutoARIMA": "ARIMA", "AutoTheta": "Theta", "MSTL": "Mevsimsel ayrıştırma (MSTL)",
             "SeasonalNaive": "Mevsimsel naif (geçen dönemin aynısı)"}
@@ -65,6 +72,38 @@ def seri_dogalgaz(dg):
     return pd.DataFrame(satir, columns=["ds", "y"])
 
 
+def aylik_df(satir):
+    return pd.DataFrame(satir, columns=["ds", "y"])
+
+
+def seri_ges(p):
+    """Devredeki santrallerin toplam üretimi ÷ toplam gücü (kWh/kWp). Santral sayısı yıllar içinde arttığı için
+    toplam üretim değil kurulu güç başına üretim tahmin edilir. Santral, ilk üretim ayından SONRAKİ aydan sayılır."""
+    son = (p["son_donem"]["yil"], p["son_donem"]["ay"])
+    uretim, guc = {}, {}
+    for s in p["santraller"]:
+        aylar = sorted(((int(y), m + 1), v) for y, a in (s.get("aylik") or {}).items() for m, v in enumerate(a))
+        basladi = False
+        for k, v in aylar:
+            if k > son or not s.get("kw"):
+                break
+            if basladi:
+                uretim[k] = uretim.get(k, 0) + (v or 0)
+                guc[k] = guc.get(k, 0) + s["kw"]
+            basladi = basladi or bool(v)
+    return aylik_df([(pd.Timestamp(y, m, 1), uretim[(y, m)] / guc[(y, m)]) for y, m in sorted(uretim) if y >= 2021])
+
+
+def seri_su(k):
+    su = k["su"]
+    return aylik_df([(pd.Timestamp(int(y), m + 1, 1), float(v)) for y in sorted(su["aylik"]) for m, v in enumerate(su["aylik"][y]) if v is not None])
+
+
+def seri_kent(z):
+    return aylik_df([(pd.Timestamp(int(y), m + 1, 1), float(v) / 1000) for y in sorted(z["mwh"])
+                     for m, v in enumerate(z["mwh"][y]["toplam"]) if v is not None])
+
+
 SERILER = [
     {"id": "ptf_saatlik", "ad": "Saatlik PTF", "birim": "TL/MWh", "siklik": "h", "sezon": 24, "ufuk": 48, "pencere": 3,
      "gecmis": 72, "tavan": True, "kaynak": "EPİAŞ Gün Öncesi Piyasası (panelin PTF verisi)", "yap": lambda: seri_ptf_saatlik(oku("ptf.json"))},
@@ -72,6 +111,13 @@ SERILER = [
      "gecmis": 90, "tavan": True, "kaynak": "EPİAŞ Gün Öncesi Piyasası (panelin PTF verisi), son 2 yıl", "yap": lambda: seri_ptf_gunluk(oku("ptf.json"))},
     {"id": "dogalgaz", "ad": "Belediyenin aylık doğalgaz tüketimi", "birim": "m³", "siklik": "MS", "sezon": 12, "ufuk": 12, "pencere": 2,
      "gecmis": 60, "kaynak": "Kurumun doğalgaz tüketim çizelgesi (panelin Doğalgaz sekmesi), tüm aboneler", "yap": lambda: seri_dogalgaz(oku("dogalgaz.json"))},
+    {"id": "ges", "ad": "GES üretimi (kurulu güç başına)", "birim": "kWh/kWp", "siklik": "MS", "sezon": 12, "ufuk": 12, "pencere": 2,
+     "gecmis": 60, "kaynak": "Belediye santrallerinin aylık üretimi (panelin Güneş Enerjisi sekmesi)", "yap": lambda: seri_ges(oku("performans.json"))},
+    {"id": "su", "ad": "Belediyenin aylık su tüketimi", "birim": "m³", "siklik": "MS", "sezon": 12, "ufuk": 6, "pencere": 1,
+     "gecmis": 36, "kaynak": "Kurumun su tüketim raporu (panelin Su ve akaryakıt sekmesi); yalnız 2024'ten beri, hata payı büyük",
+     "yap": lambda: seri_su(oku("kaynak_raporu.json"))},
+    {"id": "kent_elektrik", "ad": "İzmir ili elektrik tüketimi", "birim": "GWh", "siklik": "MS", "sezon": 12, "ufuk": 12, "pencere": 3,
+     "gecmis": 60, "kaynak": "EPİAŞ Şeffaflık Platformu (panelin İzmir kent elektriği)", "yap": lambda: seri_kent(oku("izmir_epias.json"))},
 ]
 
 

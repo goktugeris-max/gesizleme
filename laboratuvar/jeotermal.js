@@ -42,6 +42,15 @@
     const v = V.varsayim, t = V.temel, k = V.kurum_gazi;
     const kat = k && t.gaz_esdegeri_m3_yil ? t.gaz_esdegeri_m3_yil / k.m3 : null;
     const duy = V.duyarlilik.map(d => `<tr><td>${esc(d.ad)}</td>${d.satirlar.map(s => `<td>${dgr(d, s.deger)}: ${s.hata ? '–' : sayi(s.lcoh_usd_mwh, 0)}</td>`).join('')}</tr>`).join('');
+    const D = V.talep;
+    const talep = D && D.tesisler && D.tesisler.length ? `
+      <section class="panel"><h3>Bizim binaların ısı ihtiyacı bu sahanın ne kadarı?</h3>
+        <div class="kaydir"><table><thead><tr><th>Tesis</th><th>Doğalgaz (m³)</th><th>Isı ihtiyacı (GWh)</th><th>Saha üretimindeki payı</th></tr></thead>
+          <tbody>${D.tesisler.map(x => `<tr><td>${esc(x.ad)} <span class="kucuk">(${x.yil})</span></td><td>${sayi(x.gaz_m3)}</td><td>${sayi(x.isi_gwh, 2)}</td><td>%${sayi(x.saha_payi_yuzde, 1)}</td></tr>`).join('')}</tbody></table></div>
+        ${D.cift ? `<p class="aciklama" style="margin-top:12px">Belediyenin tüm doğalgazı (${k.yil}) yılda ${sayi(D.kurum_isi_gwh, 1)} GWh ısı demek. Yalnız bu ihtiyaç için bir üretim ve bir reenjeksiyon kuyusu
+          yeter, ama saha kapasitesinin yalnız %${sayi(D.cift.kullanim_orani * 100)} oranında çalışır; ısı maliyeti ${sayi(D.cift.lcoh_usd_mwh)} USD/MWh olur (temel senaryoda ${sayi(t.lcoh_usd_mwh)}).</p>` : ''}
+        <p class="kucuk">Binalar kentin farklı yerlerinde; hepsini tek sahaya bağlamak gerçekçi değildir. Tablo yalnız büyüklük kıyasıdır, şebeke maliyeti yok.</p>
+      </section>` : '';
     el.innerHTML = `
       <section class="panel">
         <h2>Jeotermal ön fizibilite: ${esc(v.ad)}</h2>
@@ -66,6 +75,7 @@
           <div class="kaydir"><table><thead><tr><th>Değişken</th><th>Düşük</th><th>Temel</th><th>Yüksek</th></tr></thead><tbody>${duy}</tbody></table></div>
           <p class="kucuk">Diğer değerler sabitken yalnız o değişken oynatıldı.</p></section>
       </div>
+      ${talep}
       <section class="panel">
         <details><summary>Varsayımlar ve sınırlar</summary>
           <ol>

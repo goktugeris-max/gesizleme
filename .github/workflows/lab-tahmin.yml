@@ -41,7 +41,7 @@ jobs:
 
       - name: Sonucu kaydet
         id: kaydet
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'     # PR ve dalda yalnız sınama
         run: |
           [ -f data/lab/tahmin.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
           git config user.name "ges-bot"
@@ -49,8 +49,8 @@ jobs:
           git add data/lab/tahmin.json
           if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "Laboratuvar PTF ve tüketim tahmini güncellendi"
-          git pull --rebase origin main
-          git push
+          # Liste değişince birkaç araç aynı anda yazar: itme reddedilirse yeniden dene
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push && break; [ "$i" = 5 ] && exit 1; sleep $((i * 5)); done
           echo "degisti=evet" >> "$GITHUB_OUTPUT"
 
       - name: Siteyi yeniden yayınla

@@ -73,6 +73,15 @@
     const dugmeler = V.gostergeler.map(g => `<button type="button" class="dugme" data-gosterge="${esc(g.id)}" aria-pressed="${g.id === secili}">${esc(g.ad)}</button>`).join('');
     const gs = G[secili];
 
+    const T = V.tesisler || [];
+    const etki = T.length ? `
+      <section class="panel"><h3>Bizim binaların doğalgazına etkisi</h3>
+        <div class="kaydir"><table>
+          <thead><tr><th>Tesis</th><th>Yıllık ortalama (m³)</th><th>Derece-gün başına (m³)</th><th>Uyum (R²)</th><th>1991–2020 normaline göre (m³/yıl)</th></tr></thead>
+          <tbody>${T.map(x => `<tr><td>${esc(x.ad)}</td><td>${sayi(x.yillik_m3)}</td><td>${sayi(x.m3_derece_gun, 1)}</td><td>${sayi(x.r2, 2)}</td><td>${isaretli(x.iklim_farki_m3)}</td></tr>`).join('')}</tbody></table></div>
+        <p class="kucuk">Son sütun: kışların ılımanlaşması yüzünden son 10 yıldaki derece-gün farkının gaz karşılığı. Bu kadarı hava sayesindedir, tasarruf önlemi sayılmaz.
+          Aylık gaz = sabit × gün + katsayı × derece-gün; R² düşükse tüketimi havadan başka şeyler belirliyor.</p>
+      </section>` : '';
     el.innerHTML = `
       <section class="panel">
         <h2>İzmir iklim göstergeleri, ${V.yillar.ilk}–${son}</h2>
@@ -86,6 +95,7 @@
         <div class="grafik"><canvas id="labIklim" aria-label="${esc(gs.ad)} yıllık grafiği"></canvas></div>
         <p class="kucuk">Sütunlar yıllık değer, kesikli çizgi 1991–2020 normali, düz çizgi doğrusal eğilim.</p>
       </section>
+      ${etki}
       <section class="panel"><h3>Tüm göstergeler</h3>
         <div class="kaydir"><table>
           <thead><tr><th>Gösterge</th><th>Birim</th><th>1991–2020 normali</th><th>Son 10 yıl</th><th>Fark</th><th>Eğilim (10 yılda)</th></tr></thead>

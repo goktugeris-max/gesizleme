@@ -7,6 +7,9 @@ Ne yapar:
      tropik gece, don günü, toplam yağış, en uzun kurak dönem.
   3) Her gösterge için 1991–2020 iklim normali, son 10 yıl ortalaması ve on yıllık doğrusal eğilim verir.
 
+  4) Bizim tesisler: ortak listedeki (data/lab_tesisler.json) binaların aylık doğalgazını aylık derece-güne bağlar
+     (gaz = a × gün + b × derece-gün) ve iklim normali ile son 10 yıl arasındaki farkın yılda kaç m³ ettiğini yazar.
+
 Enerjiyle bağı: ısıtma derece-günü doğalgaz ihtiyacını, soğutma derece-günü ve tropik gece klima yükünü belirler.
 Isıtma eşiği 15 °C, panelin doğalgaz uyarılarındaki derece-gün ile aynıdır (hava_cek.py). Soğutma eşiği 22 °C (MGM).
 Yalnız gözlem (ERA5 yeniden analiz) verisidir; gelecek projeksiyonu (CMIP6) sonraki adımdır.
@@ -37,8 +40,10 @@ xclim.set_options(cf_compliance="log", data_validation="log")
 
 ARSIV_URL = "https://archive-api.open-meteo.com/v1/archive"
 TZ = "Europe/Istanbul"
-KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-OUT = os.path.join(KOK, "lab", "iklim_gostergeleri.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_ortak  # noqa: E402
+
+OUT = os.path.join(lab_ortak.cikti_dizini(), "iklim_gostergeleri.json")
 KONUM = (38.42, 27.14)        # Konak, il merkezi (hava_cek.py DG_KONUM ile aynı)
 ILK_YIL = 1991
 NORMAL = (1991, 2020)         # WMO iklim normali
@@ -152,6 +157,30 @@ def hesapla(df):
     return sonuc, tam_yillar
 
 
+def tesis_etkisi(df, gostergeler):
+    """Tesis başına: m³ / derece-gün ve iklim normalinden son 10 yıla derece-gün değişiminin yıllık gaz karşılığı."""
+    dg = next(g for g in gostergeler if g["id"] == "isitma_dg")
+    tam = df["tmean"].dropna()
+    aylik = (15.0 - tam).clip(lower=0).resample("MS").agg(["sum", "count"])
+    out = []
+    for t in lab_ortak.tesisler():
+        x, y = [], []
+        for ay, m3 in lab_ortak.gaz_serisi(t).items():
+            ts = pd.Timestamp(f"{ay}-01")
+            if ts in aylik.index and aylik.loc[ts, "count"] == ts.days_in_month:
+                x.append([ts.days_in_month, aylik.loc[ts, "sum"]])
+                y.append(m3)
+        if len(y) < 24:
+            continue
+        x, y = np.array(x, float), np.array(y, float)
+        k, *_ = np.linalg.lstsq(x, y, rcond=None)
+        r2 = 1 - ((y - x @ k) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+        out.append({"id": t["id"], "ad": t["kisa"], "ay_sayisi": len(y), "m3_derece_gun": yuvar(k[1], 1), "r2": yuvar(r2, 2),
+                    "yillik_m3": round(float(y.mean() * 12)),
+                    "iklim_farki_m3": None if dg["fark"] is None else round(float(k[1] * dg["fark"]))})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gunluk", help="çevrimdışı deneme: tarih,tmax,tmin,tmean,yagis CSV")
@@ -170,6 +199,12 @@ def main():
         sys.exit(1)
     for g in gostergeler:
         print(f"  {g['id']}: normal {g['normal']}, son 10 yıl {g['son10']}, eğilim {g['egilim_on_yil']}/10 yıl", flush=True)
+    try:
+        tesisler = tesis_etkisi(df, gostergeler)
+        print("  tesisler:", [(t["id"], t["m3_derece_gun"], t["r2"], t["iklim_farki_m3"]) for t in tesisler], flush=True)
+    except Exception as e:      # tesis bölümü düşse de göstergeler yazılsın
+        tesisler = []
+        print(f"  tesis etkisi hesaplanamadı: {type(e).__name__}: {e}", flush=True)
     cikti = {
         "guncelleme": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "arac": {"ad": "xclim", "surum": xclim.__version__, "lisans": "Apache-2.0",
@@ -179,6 +214,7 @@ def main():
         "yillar": {"ilk": yillar[0], "son": yillar[-1], "sayi": len(yillar)},
         "normal": {"bas": NORMAL[0], "bit": NORMAL[1]},
         "gostergeler": gostergeler,
+        "tesisler": tesisler,
     }
     os.makedirs(os.path.dirname(args.cikti), exist_ok=True)
     with open(args.cikti, "w", encoding="utf-8") as f:

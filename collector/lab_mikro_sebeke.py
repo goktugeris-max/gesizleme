@@ -1,4 +1,4 @@
-"""Laboratuvar: GES + batarya boyutlandırma (NREL REopt.jl) — Buca Sosyal Yaşam Kampüsü → data/lab/mikro_sebeke.json.
+"""Laboratuvar: GES + batarya boyutlandırma (NREL REopt.jl) → data/lab/mikro_sebeke.json.
 
 İki adımda çalışır (arada Julia'da REopt.jl çözer; iş akışı lab-mikro-sebeke.yml):
   1) hazirla: saatlik tüketim profili, saatlik GES üretim katsayısı (pvlib + Open-Meteo 2023) ve üç REopt senaryosunu
@@ -6,15 +6,16 @@
   2) sonuc:   REopt sonuçlarını (sonuc_<senaryo>.json) okuyup sayfanın dosyasını yazar.
 
 Senaryolar:
-  planlanan     — planlanan sistem sabit: 835 kWp GES + 200 kWh / 100 kW batarya. Ekonomisi ve saatlik işletmesi.
-  optimum       — REopt en düşük 25 yıllık maliyeti verecek GES (çatı sınırı 835 kWp) ve batarya boyunu seçer.
-  dayaniklilik  — optimum + 15 Ocak 18:00'den 8 saatlik şebeke kesintisinde kritik yükün (Geriatri Merkezi vb.) beslenmesi
+  planlanan     — listedeki GES ve batarya gücü sabit. Ekonomisi ve saatlik işletmesi.
+  optimum       — REopt en düşük 25 yıllık maliyeti verecek GES (üst sınır planlanan güç) ve batarya boyunu seçer.
+  dayaniklilik  — optimum + 15 Ocak 18:00'den 8 saatlik şebeke kesintisinde kritik yükün beslenmesi
                   şartı; bu şartın batarya boyuna ve maliyete etkisi.
 
-ÖNEMLİ: Buca SYK'nın saatlik (ya da aylık) elektrik tüketimi depoda YOK. Tüketim VARSAYIMSALDIR: yıllık miktar ve
-ABD DOE referans bina profillerinin (REopt.jl ile gelir; İzmir'e iklimce yakın Los Angeles) karışımından üretilir.
-Gerçek tüketim (OSOS saatlik ya da fatura aylık) gelince YUK bölümü değiştirilmelidir. Birim fiyatlar ve maliyetler de
-varsayımdır (USD). Veri dosyası okumaz, kişisel ya da abone bilgisi yazmaz.
+Tesisler ortak listeden (data/lab_tesisler.json) gelir: GES gücü ve yıllık elektriği olan her tesis hesaplanır.
+GERÇEK olan: yıllık elektrik tüketimi (enerji etüdü raporu, data/etut.json), planlanan GES ve batarya gücü, GES'in yıllık verimi
+(belediye santrallerinin gerçekleşen kWh/kWp ortancası; pvlib yalnız saatlik şekli verir).
+VARSAYIM olan: tüketimin saatlik ŞEKLİ (ABD DOE referans bina profilleri, listedeki "profil" karışımı; "Duz" = gün boyu sabit),
+birim fiyatlar ve maliyetler (USD). Gerçek saatlik tüketim (OSOS) şifrelidir; kullanılırsa sonuç da şifreli yazılmalıdır.
 
 Kullanım:
   python3 collector/lab_mikro_sebeke.py hazirla --reopt-veri <REopt paket klasörü>/data [--isinim-sentetik]
@@ -27,26 +28,34 @@ import os
 import sys
 from datetime import datetime, timezone
 
-KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-OUT = os.path.join(KOK, "lab", "mikro_sebeke.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_ortak  # noqa: E402
+
+OUT = os.path.join(lab_ortak.cikti_dizini(), "mikro_sebeke.json")
 ARA = os.environ.get("MIKRO_SEBEKE_ARA", "/tmp/mikro_sebeke")
 
-TESIS = {
-    "ad": "Buca Sosyal Yaşam Kampüsü",
-    "lat": 38.40205, "lon": 27.15111,       # data/planlanan_ges.json (yaklaşık)
-    "ges_kwp": 835.0,                        # planlanan 835 kWe; kWp ile kWe ayrımı bilinmediği için 835 kWp alındı
-    "batarya_kwh": 200.0,                    # Geriatri Merkezi mikro şebeke pilotu (yaklaşık)
-    "batarya_kw": 100.0,                     # varsayım: 0,5C
-    "egim": 30, "yon": 0,                    # pvlib aracıyla aynı varsayılan (30°, güney)
-}
+EGIM, YON = 30, 0                            # pvlib aracıyla aynı varsayılan (30°, güney)
 
 YUK = {
-    "yillik_kwh": 1_500_000.0,               # VARSAYIM: planlanan GES yıllık üretimine (1.503 MWh) yakın alındı
     "sehir": "LosAngeles",                   # DOE referans profili iklim bölgesi (Akdeniz iklimine en yakın)
-    "karisim": [("Hospital", 0.40), ("SmallHotel", 0.30), ("MediumOffice", 0.30)],  # bakım merkezi, konaklama, idari
-    "kritik_oran": 0.30,                     # kesintide beslenmesi gereken pay (Geriatri Merkezi ve acil yükler)
+    "kritik_oran": 0.30,                     # kesintide beslenmesi gereken pay (acil yükler), varsayım
     "profil_yili": 2017,                     # DOE profilleri 2017 takvimine göre (Pazar başlar)
 }
+
+
+def tesis_listesi():
+    liste = []
+    for t in lab_ortak.tesisler():
+        kwh, kaynak = lab_ortak.elektrik_yillik(t)
+        g = t.get("ges")
+        if not g or not kwh:
+            continue
+        liste.append({"id": t["id"], "ad": t["ad"], "kisa": t["kisa"], "lat": t["konum"][0], "lon": t["konum"][1],
+                      "ges_kwp": float(g["kwp"]), "batarya_kwh": float(g.get("batarya_kwh") or 0), "batarya_kw": float(g.get("batarya_kw") or 0),
+                      "egim": EGIM, "yon": YON, "yillik_kwh": kwh, "yuk_kaynak": kaynak,
+                      "karisim": [(a, float(p)) for a, p in t["elektrik"].get("profil") or [["MediumOffice", 1.0]]]})
+    return liste
+
 
 FIYAT = {
     "alis_usd_kwh": 0.10,                    # şebekeden alış (tek zamanlı, vergiler dahil; jeotermal aracıyla aynı)
@@ -72,11 +81,14 @@ SENARYOLAR = [
 
 # ---------------- hazırlık ----------------
 
-def yuk_profili(reopt_veri):
+def yuk_profili(reopt_veri, tesis):
     """DOE referans profillerinin (her biri yıllık toplamı 1 olan 8760 değer) karışımı × yıllık kWh."""
     klasor = os.path.join(reopt_veri, "load_profiles", "electric")
     toplam = [0.0] * 8760
-    for ad, pay in YUK["karisim"]:
+    for ad, pay in tesis["karisim"]:
+        if ad == "Duz":
+            toplam = [x + pay / 8760 for x in toplam]
+            continue
         yol = os.path.join(klasor, f"crb8760_norm_{YUK['sehir']}_{ad}.dat")
         with open(yol) as f:
             d = [float(x) for x in f.read().split()]
@@ -85,11 +97,12 @@ def yuk_profili(reopt_veri):
         s = sum(d)
         for i, v in enumerate(d):
             toplam[i] += pay * v / s
-    return [round(v * YUK["yillik_kwh"], 3) for v in toplam]
+    return [round(v * tesis["yillik_kwh"], 3) for v in toplam]
 
 
-def ges_katsayisi(sentetik=False):
-    """1 kWp için saatlik AC üretim (kW/kWp), 8760 değer. Model pvlib_beklenen.py ile aynıdır."""
+def ges_katsayisi(TESIS, ozgul, sentetik=False):
+    """1 kWp için saatlik AC üretim (kW/kWp), 8760 değer. Şekil pvlib_beklenen.py modelinden; yıllık toplam belediye
+    santrallerinin gerçekleşen ortancasına (ozgul, kWh/kWp) ölçeklenir."""
     import pandas as pd
     import pvlib
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -111,10 +124,11 @@ def ges_katsayisi(sentetik=False):
     e = [max(0.0, float(x)) for x in m["e"].values][:8760]
     if len(e) != 8760:
         raise SystemExit(f"GES katsayısı 8760 saat olmalı, {len(e)} geldi")
-    return [round(x, 5) for x in e], kaynak
+    model = sum(e)
+    return [round(x * ozgul / model, 5) for x in e], kaynak, round(model)
 
 
-def senaryo(ad, yuk, katsayi):
+def senaryo(ad, TESIS, yuk, katsayi):
     f = FIYAT
     d = {
         "Site": {"latitude": TESIS["lat"], "longitude": TESIS["lon"]},
@@ -160,17 +174,27 @@ def senaryo(ad, yuk, katsayi):
 
 
 def hazirla(args):
-    yuk = yuk_profili(args.reopt_veri)
-    katsayi, kaynak = ges_katsayisi(args.isinim_sentetik)
+    import glob
     os.makedirs(ARA, exist_ok=True)
-    for s in SENARYOLAR:
-        with open(os.path.join(ARA, f"senaryo_{s['ad']}.json"), "w") as f:
-            json.dump(senaryo(s["ad"], yuk, katsayi), f)
-    meta = {"senaryolar": SENARYOLAR, "isinim_kaynak": kaynak}
+    for f in glob.glob(os.path.join(ARA, "*.json")):      # önceki çalıştırmanın dosyası yeni sonuç sanılmasın
+        os.remove(f)
+    ozgul = lab_ortak.ges_ozgul()
+    meta = {"senaryolar": [], "tesisler": [], "ozgul": ozgul}
+    for t in tesis_listesi():
+        yuk = yuk_profili(args.reopt_veri, t)
+        katsayi, kaynak, model = ges_katsayisi(t, ozgul["kwh_kwp"], args.isinim_sentetik)
+        for s in SENARYOLAR:
+            # Julia tarafı "ad" alanını dosya adı olarak kullanır: <tesis>__<senaryo>
+            meta["senaryolar"].append({**s, "ad": f"{t['id']}__{s['ad']}"})
+            with open(os.path.join(ARA, f"senaryo_{t['id']}__{s['ad']}.json"), "w") as f:
+                json.dump(senaryo(s["ad"], t, yuk, katsayi), f)
+        meta["tesisler"].append({**t, "isinim_kaynak": kaynak, "model_kwh_kwp": model})
+        print(f"Hazır: {t['id']}; yük {sum(yuk) / 1000:.0f} MWh, tepe {max(yuk):.0f} kW; GES {sum(katsayi):.0f} kWh/kWp "
+              f"(pvlib modeli {model}; {kaynak})", flush=True)
+    if not meta["tesisler"]:
+        raise SystemExit("Tesis listesinde GES gücü ve yıllık elektriği olan tesis yok")
     with open(os.path.join(ARA, "meta.json"), "w") as f:
         json.dump(meta, f, ensure_ascii=False)
-    print(f"Hazır: {len(SENARYOLAR)} senaryo; yük {sum(yuk) / 1000:.0f} MWh, tepe {max(yuk):.0f} kW; "
-          f"GES özgül üretim {sum(katsayi):.0f} kWh/kWp ({kaynak})", flush=True)
 
 
 # ---------------- sonuç ----------------
@@ -270,12 +294,10 @@ def kesinti(r):
             "doluluk": [round(x, 3) for x in soc]}
 
 
-def sonuc(args):
-    with open(os.path.join(ARA, "meta.json")) as f:
-        meta = json.load(f)
+def tesis_sonucu(t, ozgul):
     R, hatalar = {}, []
-    for s in meta["senaryolar"]:
-        yol = os.path.join(ARA, f"sonuc_{s['ad']}.json")
+    for s in SENARYOLAR:
+        yol = os.path.join(ARA, f"sonuc_{t['id']}__{s['ad']}.json")
         if not os.path.exists(yol):
             hatalar.append(f"{s['ad']}: sonuç dosyası yok")
             continue
@@ -287,24 +309,21 @@ def sonuc(args):
             continue
         R[s["ad"]] = r
     for h in hatalar:
-        print("HATA", h, flush=True)
+        print(f"HATA {t['id']} {h}", flush=True)
     if "planlanan" not in R:
-        raise SystemExit("Planlanan senaryo çözülemedi; sonuç yazılmadı")
+        return None
     lcc_bau = g(R.get("optimum", R["planlanan"]), "Financial", "lcc_bau")
-    cikti = {
-        "guncelleme": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "arac": {"kaynak": "NREL REopt.jl", "surum": os.environ.get("REOPT_SURUM", "?"), "lisans": "BSD-3-Clause",
-                 "cozucu": "HiGHS"},
-        "tesis": {k: TESIS[k] for k in ("ad", "ges_kwp", "batarya_kwh", "batarya_kw", "egim", "yon")},
+    out = {
+        "id": t["id"], "kisa": t["kisa"],
+        "tesis": {k: t[k] for k in ("ad", "ges_kwp", "batarya_kwh", "batarya_kw", "egim", "yon")},
         "varsayim": {
-            "yillik_kwh": YUK["yillik_kwh"], "sehir": YUK["sehir"],
-            "karisim": [{"tur": t, "pay": p} for t, p in YUK["karisim"]], "kritik_oran": YUK["kritik_oran"],
-            **FIYAT, "isinim_kaynak": meta.get("isinim_kaynak"),
+            "yillik_kwh": t["yillik_kwh"], "yuk_kaynak": t["yuk_kaynak"], "sehir": YUK["sehir"],
+            "karisim": [{"tur": x, "pay": p} for x, p in t["karisim"]], "kritik_oran": YUK["kritik_oran"],
+            **FIYAT, "isinim_kaynak": t["isinim_kaynak"], "model_kwh_kwp": t["model_kwh_kwp"], "ozgul": ozgul,
         },
-        "senaryolar": [],
-        "hatalar": hatalar,
+        "senaryolar": [], "hatalar": hatalar,
     }
-    for s in meta["senaryolar"]:
+    for s in SENARYOLAR:
         if s["ad"] not in R:
             continue
         r = R[s["ad"]]
@@ -314,13 +333,29 @@ def sonuc(args):
             o["aylik"] = aylik(r)
         if s["ad"] == "dayaniklilik":
             o["kesinti"] = kesinti(r)
-        cikti["senaryolar"].append(o)
+        out["senaryolar"].append(o)
+        print(f"{t['id']} {o['ad']}: GES {o['ges_kwp']} kWp, batarya {o['batarya_kwh']} kWh/{o['batarya_kw']} kW, "
+              f"yatırım {o['yatirim_usd']} USD, NBD {o['nbd_usd']} USD, geri ödeme {o['geri_odeme_yil']} yıl", flush=True)
+    return out
+
+
+def sonuc(args):
+    with open(os.path.join(ARA, "meta.json")) as f:
+        meta = json.load(f)
+    sonuclar = [(t, tesis_sonucu(t, meta["ozgul"])) for t in meta["tesisler"]]
+    tamam = [r for _, r in sonuclar if r]
+    if not tamam:
+        raise SystemExit("Hiçbir tesiste planlanan senaryo çözülemedi; sonuç yazılmadı")
+    cikti = {
+        "guncelleme": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "arac": {"kaynak": "NREL REopt.jl", "surum": os.environ.get("REOPT_SURUM", "?"), "lisans": "BSD-3-Clause",
+                 "cozucu": "HiGHS"},
+        "tesisler": tamam,
+        "cozulemeyen": [t["ad"] for t, r in sonuclar if not r],
+    }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
         json.dump(cikti, f, ensure_ascii=False, indent=1)
-    for o in cikti["senaryolar"]:
-        print(f"{o['ad']}: GES {o['ges_kwp']} kWp, batarya {o['batarya_kwh']} kWh/{o['batarya_kw']} kW, "
-              f"yatırım {o['yatirim_usd']} USD, NBD {o['nbd_usd']} USD, geri ödeme {o['geri_odeme_yil']} yıl", flush=True)
 
 
 def main(argv=None):
