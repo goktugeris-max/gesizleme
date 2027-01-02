@@ -41,12 +41,16 @@
  "bornova-havuz": {
   "lat": 38.468861,
   "lon": 27.212064,
-  "ilce": "Bornova"
+  "ilce": "Bornova",
+  "kwp": 121.73,
+  "kwac": 100
  },
  "cesme-itfaiye": {
   "lat": 38.337483,
   "lon": 26.302528,
-  "ilce": "Çeşme"
+  "ilce": "Çeşme",
+  "kwp": 25.9,
+  "kwac": 20
  },
  "caybasi-itfaiye": {
   "lat": 38.130306,
@@ -56,7 +60,9 @@
  "konak-tuneller": {
   "lat": 38.401283,
   "lon": 27.14028,
-  "ilce": "Konak"
+  "ilce": "Konak",
+  "kwp": 76.96,
+  "kwac": 60
  },
  "bergama-itfaiye": {
   "lat": 39.108111,

@@ -3,6 +3,7 @@
 Kullanım: python3 collector/konum_to_json.py "<GES_CBS.xlsx>"
 Yalnızca koordinat ve ilçe yazılır; adres, maliyet ve tasarruf tutarı bilerek yazılmaz (site herkese açık).
 Excel satır numarası (A sütunu) → performans.json santral id eşlemesi aşağıdadır.
+Elle eklenen model alanları (egim, yon, kwp = DC kWp, kwac = AC kWe; pvlib ve hava betikleri kullanır) mevcut dosyadan korunur.
 """
 import json
 import re
@@ -22,10 +23,17 @@ ID = {
 GIZLI = {'cigli-aile-danisma'}
 # Adres sütunu boş/koordinat olan satırlar için ilçe elle
 ILCE_ELLE = {21: 'Menderes'}
+# Excel'de olmayan, elle yazılan alanlar: yeniden üretimde silinmesin
+ELLE_ALANLAR = ('egim', 'yon', 'kwp', 'kwac')
 
 
 def main(yol):
     ws = openpyxl.load_workbook(yol, data_only=True).active
+    try:
+        with open('data/santral_konumlari.json', encoding='utf-8') as f:
+            eski = json.load(f)
+    except FileNotFoundError:
+        eski = {}
     cikti = {}
     for r in ws.iter_rows(min_row=2, values_only=True):
         no = r[0]
@@ -40,6 +48,8 @@ def main(yol):
             cikti[ID[no]] = {'ilce': ilce, 'gizli': True}
             continue
         cikti[ID[no]] = {'lat': round(lat, 6), 'lon': round(lon, 6), 'ilce': ilce}
+    for sid, d in cikti.items():
+        d.update({a: eski[sid][a] for a in ELLE_ALANLAR if a in eski.get(sid, {})})
     with open('data/santral_konumlari.json', 'w', encoding='utf-8') as f:
         json.dump(cikti, f, ensure_ascii=False, indent=1)
     print(len(cikti), 'santral yazıldı')
