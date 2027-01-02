@@ -67,7 +67,9 @@
  "bergama-itfaiye": {
   "lat": 39.108111,
   "lon": 27.193533,
-  "ilce": "Bergama"
+  "ilce": "Bergama",
+  "kwp": 54,
+  "kwac": 60
  },
  "seyrek-itfaiye": {
   "lat": 38.588529,
