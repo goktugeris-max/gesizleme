@@ -36,8 +36,10 @@
       const y7 = ort(T.slice(0, 7).map(x => x.v)), g7 = ort(G.slice(-7).map(x => x.v));
       return [['Önümüzdeki 7 gün ortalaması', `${sayi(y7)} TL/MWh`, `Son 7 gün ${sayi(g7)} TL/MWh`]];
     }
-    const y12 = top(T.map(x => x.v)), g12 = top(G.slice(-12).map(x => x.v));
-    return [['Önümüzdeki 12 ay', `${sayi(y12 / 1000)} bin m³`, `Son 12 ay ${sayi(g12 / 1000)} bin m³`]];
+    // Aylık seriler: tahmin edilen aylar, geçen yılın aynı aylarıyla kıyaslanır
+    const n = T.length, y = top(T.map(x => x.v)), g = top(G.slice(-12, n < 12 ? n - 12 : undefined).map(x => x.v));
+    const yaz = v => (s.birim === 'm³' ? `${sayi(v / 1000)} bin m³` : `${sayi(v)} ${s.birim}`);
+    return [[`Önümüzdeki ${n} ay`, yaz(y), `Geçen yılın aynı ayları ${yaz(g)}`]];
   }
   const hesap = { sayi, etiket, ozet };
   if (typeof document === 'undefined') return hesap;

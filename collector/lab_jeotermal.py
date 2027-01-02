@@ -8,7 +8,9 @@ Ne yapar:
 
 Maliyetler GEOPHIRES-X'in ABD maliyet bağıntılarıyla ve USD'dir; Türkiye koşulları için yalnız büyüklük fikri verir.
 Gerçek değerler (rezervuar sıcaklığı, debi, derinlik, maliyet) İzmir Jeotermal A.Ş. ve MTA sondaj raporlarından alınmalıdır.
-Veri dosyası kullanmaz; yalnız aşağıdaki varsayımlarla çalışır (girdiler değişirse iş akışı yeniden hesaplar).
+Saha varsayımsaldır ama TALEP GERÇEKTİR: ortak tesis listesindeki (data/lab_tesisler.json) binaların ve belediyenin tamamının
+son tam yıl doğalgazından ısı ihtiyacı çıkarılır; sahanın bunun ne kadarını karşılayacağı ve tek kuyu çiftinin gerçek talebe göre
+(düşük kullanım oranında) ısı maliyeti hesaplanır.
 Kullanım: python3 collector/lab_jeotermal.py
 """
 import json
@@ -25,8 +27,11 @@ logging.disable(logging.WARNING)
 from geophires_x_client import GeophiresXClient  # noqa: E402
 from geophires_x_client.geophires_input_parameters import GeophiresInputParameters  # noqa: E402
 
-KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-OUT = os.path.join(KOK, "lab", "jeotermal.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_ortak  # noqa: E402
+
+KOK = lab_ortak.KOK
+OUT = os.path.join(lab_ortak.cikti_dizini(), "jeotermal.json")
 MMBTU_MWH = 0.293071                     # 1 MMBTU = 0,293071 MWh
 GAZ_KWH_M3 = 9.59 * 0.90                 # doğalgaz alt ısıl değeri × kazan verimi (kuyu aracıyla aynı)
 GAZ_CO2_KG_M3 = 1.994                    # panelin Ekran sayfasındaki doğalgaz katsayısı
@@ -148,6 +153,32 @@ def kurum_gazi():
     return None
 
 
+def talep(temel, kurum):
+    """Listedeki tesislerin gerçek ısı ihtiyacı ve belediye toplamına göre boyutlanan tek kuyu çifti."""
+    satir = []
+    for t in lab_ortak.tesisler():
+        seri = lab_ortak.gaz_serisi(t)
+        yillar = lab_ortak.tam_yillar(seri)
+        if yillar:
+            m3 = sum(v for k, v in seri.items() if k[:4] == str(yillar[-1]))
+            satir.append({"id": t["id"], "ad": t["kisa"], "yil": yillar[-1], "gaz_m3": round(m3),
+                          "isi_gwh": round(m3 * GAZ_KWH_M3 / 1e6, 2),
+                          "saha_payi_yuzde": round(m3 * GAZ_KWH_M3 / 1e4 / temel["yillik_isi_gwh"], 1)})
+    out = {"tesisler": satir}
+    if kurum:
+        ihtiyac = kurum["m3"] * GAZ_KWH_M3 / 1e6
+        s = dict(TEMEL, uretim_kuyu=1, enjeksiyon_kuyu=1)
+        cift = calistir(s)
+        tam_yuk = cift["yillik_isi_gwh"] / s["kullanim_orani"]         # kuyu çifti yıl boyu tam yükte çalışsa
+        oran = round(ihtiyac / tam_yuk, 3)
+        out["kurum_isi_gwh"] = round(ihtiyac, 1)
+        if 0.1 <= oran <= 1:                                          # GEOPHIRES-X alt sınırı %10
+            r = calistir(dict(s, kullanim_orani=oran))
+            out["cift"] = {"kullanim_orani": oran, "lcoh_usd_mwh": r["lcoh_usd_mwh"], "yatirim_musd": r["yatirim_musd"],
+                           "yillik_isi_gwh": r["yillik_isi_gwh"], "isi_ort_mw": r["isi_ort_mw"]}
+    return out
+
+
 def main():
     try:
         temel = calistir(TEMEL)
@@ -169,13 +200,21 @@ def main():
                 satirlar.append({"deger": v, "hata": type(e).__name__})
         duy.append({"anahtar": anahtar, "ad": ad, "birim": birim, "satirlar": satirlar})
         print(f"  duyarlılık {anahtar}: {[r.get('lcoh_usd_mwh') for r in satirlar]}", flush=True)
+    kurum = kurum_gazi()
+    try:
+        ihtiyac = talep(temel, kurum)
+        print(f"  talep: {ihtiyac}", flush=True)
+    except Exception as e:      # talep bölümü düşse de temel senaryo yazılsın
+        ihtiyac = None
+        print(f"  talep hesaplanamadı: {type(e).__name__}: {e}", flush=True)
     cikti = {
         "guncelleme": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "arac": {"ad": "GEOPHIRES-X", "surum": _surum(), "lisans": "MIT",
                  "kaynak": "NREL GEOPHIRES-X (github.com/NatLabRockies/GEOPHIRES-X)"},
         "varsayim": dict(TEMEL, gaz_kwh_m3=round(GAZ_KWH_M3, 3), gaz_co2_kg_m3=GAZ_CO2_KG_M3),
         "temel": temel,
-        "kurum_gazi": kurum_gazi(),
+        "kurum_gazi": kurum,
+        "talep": ihtiyac,
         "duyarlilik": duy,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

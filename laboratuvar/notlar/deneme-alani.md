@@ -7,4 +7,4 @@ Amaç: panelin gerçek (açık) verisiyle yeni araç denemek; yayındaki siteye 
 3. **Deneme:** `python3 scripts/lab_dene.py <kimlik>` hesabı geçici klasöre yazar (depoya yazmaz), sayfa testini çalıştırır ve `laboratuvar/*.js` sözdizimini denetler. `--hepsi` kurulu tüm araçları dener (eski araçlarda mevcut `data/lab/*.json` ile yalnız sayfa denenir).
 4. **Yayın:** ayrı dal, PR, birleştirme; sonuç dosyasını Actions üretir (elle commit edilmez). Kütüphane sürümü iş akışında sabitlenir, lisansı nota yazılır.
 
-Kurallar: yalnız şifresiz veri; çıktıda kişi, abone, tesisat numarası yok; araç karar için değil fikir içindir.
+Tesis listesi için `tesisler.md`. Kurallar: yalnız şifresiz veri; çıktıda kişi, abone, tesisat numarası yok; araç karar için değil fikir içindir.

@@ -31,6 +31,9 @@ import numpy as np
 import pandas as pd
 import requests
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_ortak  # noqa: E402
+
 warnings.filterwarnings("ignore")
 import logging  # noqa: E402
 
@@ -41,30 +44,31 @@ import opendsm.eemeter as em  # noqa: E402
 
 ARSIV_URL = "https://archive-api.open-meteo.com/v1/archive"
 TZ = "Europe/Istanbul"
-KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-OUT = os.path.join(KOK, "lab", "referans_cizgisi.json")
+OUT = os.path.join(lab_ortak.cikti_dizini(), "referans_cizgisi.json")
 GECIKME_GUN = 6          # ERA5 verisi birkaç gün gecikmeli gelir
 CVRMSE_ESIK, NMBE_ESIK = 15.0, 5.0   # ASHRAE Guideline 14, aylık veri
 
-# Analiz listesi. Yeni tesis = yeni satır. "abone": data/dogalgaz.json'daki anonim abone kimliği (SHA-256 ilk 8 hane).
-# Konum: isoharita.js KONUM listesindeki kamuya açık nokta. "bazlar": 12 aylık baz dönemler (ilk ve son ay dahil).
-ANALIZLER = [
-    {
-        "id": "aassm-dogalgaz",
-        "ad": "Ahmed Adnan Saygun Sanat Merkezi",
-        "kisa": "AASSM",
-        "enerji": "Doğalgaz",
-        "birim": "m³",
-        "kaynak": "dogalgaz",
-        "abone": "8072ac95",
-        "konum": (38.39694, 27.07833),
-        # Birden çok baz yılı denenir (ISO EnRÇ baz dönemi 2022–2023); sayfa hepsini gösterir, uyumu en iyi olan önerilir
-        "bazlar": [("2022-01", "2022-12"), ("2023-01", "2023-12")],
-        "iso_tesis": "aassm",
-        "neden": "ISO 50001 kapsamındaki tek binalı tesis; doğalgaz yalnız ısıtmada, yazın sıfır. Veri herkese açık "
-                 "(data/dogalgaz.json) ve 2022'den beri kesintisiz; ISO'daki EnRÇ (derece-gün regresyonu) ile kıyaslanabilir.",
-    },
-]
+
+
+def analiz_listesi():
+    """Ortak tesis listesinden (data/lab_tesisler.json) ısı amaçlı doğalgazı olan tesisler. Baz: ilk iki tam yıl;
+    sayfa ikisini de gösterir, uyumu en iyi olan önerilir."""
+    liste = []
+    for t in lab_ortak.tesisler():
+        seri = lab_ortak.gaz_serisi(t)
+        yillar = lab_ortak.tam_yillar(seri)
+        if not yillar:
+            continue
+        g = [x for x in t["gaz"] if x["kullanim"] != "mutfak"]
+        liste.append({
+            "id": f"{t['id']}-dogalgaz", "ad": t["ad"], "kisa": t["kisa"], "enerji": "Doğalgaz", "birim": "m³",
+            "kaynak": "dogalgaz", "abone": ", ".join(x["abone"] for x in g), "seri": seri, "konum": t["konum"],
+            "bazlar": [(f"{y}-01", f"{y}-12") for y in yillar[:2]], "iso_tesis": t.get("iso_tesis"),
+            "neden": "Kapsam: " + ", ".join(f"{x['ad']} ({lab_ortak.KULLANIM[x['kullanim']]})" for x in g) + "."
+                     + (" Mutfak gazı havaya bağlı olmadığı için katılmadı." if len(g) < len(t["gaz"]) else "")
+                     + (" Hava, ilçe merkezinden alındı." if t["konum_yaklasik"] else ""),
+        })
+    return liste
 
 
 def yuvar(v, n=0):
@@ -99,28 +103,20 @@ def sonraki_ay(ay):
     return f"{y + (a == 12):04d}-{1 if a == 12 else a + 1:02d}"
 
 
-def aylik_dogalgaz(abone):
-    with open(os.path.join(KOK, "dogalgaz.json"), encoding="utf-8") as f:
-        d = json.load(f)
-    seri = {}
-    for yil, aboneler in d["m3"].items():
-        for i, v in enumerate(aboneler.get(abone) or []):
-            if v is not None:
-                seri[f"{int(yil):04d}-{i + 1:02d}"] = float(v)
-    son = d.get("son_donem") or {}
-    if son:
-        sinir = f"{son['yil']:04d}-{son['ay']:02d}"
-        seri = {k: v for k, v in seri.items() if k <= sinir}
-    return dict(sorted(seri.items())), d.get("olusturma")
-
-
 def sicaklik_cek(lat, lon, bas, bit):
     """Saatlik 2 m sıcaklık (°C), yerel saat. 429'da bekleyip yeniden dener."""
-    for _ in range(4):
-        r = requests.get(ARSIV_URL, params={
+    for deneme in range(4):
+        try:
+            r = requests.get(ARSIV_URL, params={
             "latitude": lat, "longitude": lon, "start_date": bas.isoformat(), "end_date": bit.isoformat(),
             "hourly": "temperature_2m", "timezone": TZ,
-        }, timeout=180)
+        }, timeout=90)
+        except (requests.Timeout, requests.ConnectionError) as e:   # servis ara sıra yanıt vermiyor
+            if deneme == 3:
+                raise
+            print(f"  {type(e).__name__}; 20 sn beklenip yeniden denenecek", flush=True)
+            time.sleep(20)
+            continue
         if r.status_code == 200:
             js = r.json()["hourly"]
             s = pd.Series(js["temperature_2m"], index=pd.to_datetime(js["time"]), dtype="float64")
@@ -322,7 +318,7 @@ def baz_hesapla(seri, baz_aylar, rap_aylar, temp_f):
 def analiz_et(a, sicaklik_kaynagi, bugun):
     if a["kaynak"] != "dogalgaz":
         raise ValueError(f"bilinmeyen kaynak: {a['kaynak']}")
-    seri, kaynak_tarih = aylik_dogalgaz(a["abone"])
+    seri, kaynak_tarih = a["seri"], lab_ortak.veri("dogalgaz.json").get("olusturma")
     if not seri:
         raise ValueError("tüketim verisi yok")
     ilk_ay, son_ay = min(seri), max(seri)
@@ -396,7 +392,7 @@ def main():
     eski_analiz = {x["id"]: x for x in eski.get("analizler", [])}
 
     analizler, hata_var = [], False
-    for a in ANALIZLER:
+    for a in analiz_listesi():
         print(f"[{a['id']}] hesaplanıyor", flush=True)
         try:
             s = analiz_et(a, kaynak, bugun)

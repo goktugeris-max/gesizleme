@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   const ARACLAR = [
+    { id: 'tesisler', dosya: 'tesisler.js', ad: 'Tesisler ve veriler', alt: 'Araçların kullandığı tesisler; yeni tesis buradan eklenir' },
     { id: 'referans', dosya: 'referans-cizgisi.js', ad: 'Enerji referans çizgisi', alt: 'Havaya göre düzeltilmiş referans ve tasarruf doğrulama (opendsm)' },
     { id: 'iklim', dosya: 'iklim-gostergeleri.js', ad: 'İzmir iklim göstergeleri', alt: 'Derece-gün, sıcak gün, tropik gece eğilimleri (xclim)' },
     { id: 'ghetool', dosya: 'kuyu-boyutlandirma.js', ad: 'Isı pompası kuyu boyutlandırma', alt: 'Toprak kaynaklı ısı pompası sondaj boyu (GHEtool)' },
@@ -54,6 +55,6 @@
   ciz();   // dosyalar yüklenirken liste görünsün
   Promise.all(ARACLAR.map(yukle)).then(() => {
     const ilk = (location.hash || '').slice(1);
-    ac(kayit(ilk) ? ilk : 'referans');
+    ac(kayit(ilk) ? ilk : 'tesisler');
   });
 })();

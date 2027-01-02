@@ -1,7 +1,7 @@
 """Laboratuvar: toprak kaynaklı ısı pompası için sondaj alanı boyutlandırma (GHEtool) → data/lab/kuyu_boyutlandirma.json.
 
 Ne yapar (her analiz için):
-  1) Binanın aylık ısı ihtiyacını panelin doğalgaz verisinden türetir (pilot: AASSM, data/dogalgaz.json, herkese açık):
+  1) Binanın aylık ısı ihtiyacını panelin doğalgaz verisinden türetir (ortak tesis listesi data/lab_tesisler.json; mutfak gazı katılmaz):
      ısı (kWh) = gaz (Sm³) × alt ısıl değer × kazan verimi.
   2) Tepe ısı yükünü tasarım dış sıcaklığında (İzmir 0 °C) Laboratuvar referans çizgisi modelinin günlük tüketiminden
      hesaplar (data/lab/referans_cizgisi.json); yoksa en soğuk ayın ortalamasından. Günlük ısı, çalışma saatine bölünür.
@@ -28,8 +28,11 @@ logging.disable(logging.WARNING)
 import GHEtool  # noqa: E402
 from GHEtool import Borefield, GroundConstantTemperature, MonthlyBuildingLoadAbsolute, SCOP  # noqa: E402
 
-KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-OUT = os.path.join(KOK, "lab", "kuyu_boyutlandirma.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_ortak  # noqa: E402
+
+OUT = os.path.join(lab_ortak.cikti_dizini(), "kuyu_boyutlandirma.json")
+EN_COK_KUYU = 576                        # 24 × 24; daha büyük ihtiyaç tek sahada gerçekçi değil
 GUN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 # Varsayımlar (sayfada gösterilir)
@@ -50,48 +53,45 @@ VARSAYIM = {
     "hibrit_tepe_payi": 0.5,            # hibrit senaryoda ısı pompasının karşıladığı tepe yük oranı
 }
 
-ANALIZLER = [
-    {
-        "id": "aassm",
-        "ad": "Ahmed Adnan Saygun Sanat Merkezi",
-        "kisa": "AASSM",
-        "abone": "8072ac95",
-        "yil": 2025,
-        "referans_id": "aassm-dogalgaz",
-        "neden": "Laboratuvar'ın referans çizgisi pilotuyla aynı bina: doğalgaz yalnız ısıtmada, veri herkese açık. "
-                 "Soğutma yükü bilinmediği için yalnız ısıtma hesaplandı.",
-    },
-]
-
-
-def aylik_gaz(abone, yil):
-    with open(os.path.join(KOK, "dogalgaz.json"), encoding="utf-8") as f:
-        d = json.load(f)
-    seri = (d["m3"].get(str(yil)) or {}).get(abone)
-    if not seri or any(v is None for v in seri):
-        raise ValueError(f"{yil} yılı tam değil")
-    return [float(v) for v in seri]
+def analiz_listesi():
+    """Isı amaçlı doğalgazı ve tam yılı olan tesisler; son tam yıl kullanılır."""
+    liste = []
+    for t in lab_ortak.tesisler():
+        seri = lab_ortak.gaz_serisi(t)
+        yillar = lab_ortak.tam_yillar(seri)
+        if yillar:
+            y = yillar[-1]
+            liste.append({"id": t["id"], "ad": t["ad"], "kisa": t["kisa"], "yil": y,
+                          "abone": ", ".join(lab_ortak.isi_aboneleri(t)), "referans_id": f"{t['id']}-dogalgaz",
+                          "gaz": [seri[f"{y}-{m:02d}"] for m in range(1, 13)],
+                          "neden": "Soğutma yükü bilinmediği için yalnız ısı ihtiyacı hesaplandı."
+                                   + (" Mutfak gazı katılmadı." if any(g["kullanim"] == "mutfak" for g in t["gaz"]) else "")})
+    return liste
 
 
 def tepe_gunluk_gaz(referans_id, sicaklik):
     """Referans çizgisi modelinin verilen sıcaklıktaki günlük tüketimi (önerilen baz yılı)."""
     try:
-        with open(os.path.join(KOK, "lab", "referans_cizgisi.json"), encoding="utf-8") as f:
-            r = json.load(f)
+        r = None
+        for dizin in (lab_ortak.cikti_dizini(), os.path.join(lab_ortak.KOK, "lab")):   # deneme klasörü önce
+            yol = os.path.join(dizin, "referans_cizgisi.json")
+            if r is None and os.path.exists(yol):
+                with open(yol, encoding="utf-8") as f:
+                    r = json.load(f)
         a = next(x for x in r["analizler"] if x["id"] == referans_id)
         s = next(x for x in a["sonuclar"] if x["baz"]["bas"][:4] == a["onerilen_baz"])
         t = min(s["tepki"], key=lambda z: abs(z["c"] - sicaklik))
         if abs(t["c"] - sicaklik) > 0.5:
             return None, None
         return float(t["gunluk"]), f"referans çizgisi modeli ({a['onerilen_baz']} bazı), {t['c']:.0f} °C"
-    except (OSError, StopIteration, KeyError, ValueError):
+    except (OSError, StopIteration, KeyError, ValueError, TypeError):
         return None, None
 
 
-def izgaralar(en_cok=144):
+def izgaralar(en_cok=EN_COK_KUYU):
     """Artan kuyu sayısıyla kareye yakın dikdörtgen yerleşimler."""
     out, gorulen = [], set()
-    for k in range(1, 13):
+    for k in range(1, 25):
         for a, b in ((k, k), (k + 1, k)):
             if a * b <= en_cok and (a * b) not in gorulen:
                 gorulen.add(a * b)
@@ -104,7 +104,8 @@ def boyutla(isi, tepe, iletkenlik, v):
     yuk = MonthlyBuildingLoadAbsolute(baseload_heating=isi, baseload_cooling=[0.0] * 12,
                                       peak_heating=tepe, peak_cooling=[0.0] * 12,
                                       simulation_period=v["sure_yil"], efficiency_heating=SCOP(v["scop"]))
-    for n1, n2 in izgaralar():
+
+    def dene(n1, n2):
         b = Borefield(load=yuk, ground_data=GroundConstantTemperature(iletkenlik, v["zemin_sicaklik_c"]))
         b.set_Rb(v["rb_mk_w"])
         b.set_min_avg_fluid_temperature(v["akiskan_min_c"])
@@ -112,17 +113,26 @@ def boyutla(isi, tepe, iletkenlik, v):
         b.create_rectangular_borefield(n1, n2, v["kuyu_araligi_m"], v["kuyu_araligi_m"], v["hedef_kuyu_boyu_m"], 1, 0.075)
         try:
             boy = float(b.size())
-        except Exception:   # çok küçük alanda boyutlama yakınsamayabilir; bir sonraki yerleşime geç
-            continue
-        if boy <= v["hedef_kuyu_boyu_m"] + 0.5:
-            return n1, n2, boy, b
-    return None
+        except Exception:   # çok küçük alanda boyutlama yakınsamayabilir; sığmadı sayılır
+            return None
+        return (n1, n2, boy, b) if boy <= v["hedef_kuyu_boyu_m"] + 0.5 else None
+
+    # Kuyu sayısı arttıkça gereken boy kısalır: ikili arama (en büyük yerleşimden başlayan doğrusal aramaya göre çok hızlı)
+    g, alt, ust, bulunan = izgaralar(), 0, len(izgaralar()) - 1, None
+    while alt <= ust:
+        orta = (alt + ust) // 2
+        r = dene(*g[orta])
+        if r:
+            bulunan, ust = r, orta - 1
+        else:
+            alt = orta + 1
+    return bulunan
 
 
 def senaryo(ad, isi, tepe, v):
     r = boyutla(isi, tepe, v["zemin_iletkenlik_w_mk"], v)
     if not r:
-        return {"ad": ad, "hata": "144 kuyuya kadar sığmadı"}
+        return {"ad": ad, "hata": f"{EN_COK_KUYU} kuyuya kadar sığmadı"}
     n1, n2, boy, b = r
     res = b.results
     tf = [float(x) for x in res.peak_extraction]      # aylık tepe çekişte ortalama akışkan sıcaklığı
@@ -149,7 +159,7 @@ def senaryo(ad, isi, tepe, v):
 
 
 def analiz_et(a, v):
-    gaz = aylik_gaz(a["abone"], a["yil"])
+    gaz = a["gaz"]
     carpan = v["alt_isil_deger_kwh_m3"] * v["kazan_verimi"]
     isi = [g * carpan for g in gaz]
     gunluk, kaynak = tepe_gunluk_gaz(a["referans_id"], v["tasarim_dis_sicaklik_c"])
@@ -180,7 +190,7 @@ def analiz_et(a, v):
 def main():
     v = dict(VARSAYIM)
     analizler, hata = [], False
-    for a in ANALIZLER:
+    for a in analiz_listesi():
         print(f"[{a['id']}] hesaplanıyor", flush=True)
         try:
             s = analiz_et(a, v)

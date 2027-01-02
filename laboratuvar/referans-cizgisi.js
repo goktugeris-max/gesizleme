@@ -138,7 +138,7 @@
       <section class="panel">
         <details><summary>Nasıl hesaplandı, neye dikkat edilmeli</summary>
           <ol>
-            <li>Tüketim: ${esc(A.kaynak.dosya)} (abone ${esc(A.kaynak.abone)}), ${ayAdi(A.kaynak.ilk_ay)} – ${ayAdi(A.kaynak.son_ay)}, aylık ${esc(b)}. Pilot seçimi: ${esc(A.neden)}</li>
+            <li>Tüketim: ${esc(A.kaynak.dosya)} (abone ${esc(A.kaynak.abone)}), ${ayAdi(A.kaynak.ilk_ay)} – ${ayAdi(A.kaynak.son_ay)}, aylık ${esc(b)}. ${esc(A.neden)}</li>
             <li>Hava: ${esc(V.hava.kaynak)}, ${esc(V.hava.degisken)} (${sayi(A.konum.lat, 3)}, ${sayi(A.konum.lon, 3)}); son gün ${esc(tarih(A.hava_son_gun))}. Havası tam gelmemiş ay hesaba girmez.</li>
             <li>Model: ${esc(V.arac.kaynak)}, sürüm ${esc(V.arac.surum)}, ${esc(V.arac.lisans)}; ${esc(V.arac.model)}. Denge sıcaklığı ve eğim veriden seçilir.</li>
             <li>Alt modeller: <ul>${alt}</ul></li>
