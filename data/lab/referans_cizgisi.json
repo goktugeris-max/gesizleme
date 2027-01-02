@@ -1,5 +1,5 @@
 {
- "guncelleme": "2027-01-01T11:25:49Z",
+ "guncelleme": "2027-01-02T09:27:42Z",
  "arac": {
   "ad": "opendsm",
   "surum": "1.2.7",
@@ -24,7 +24,7 @@
    "enerji": "Doğalgaz",
    "birim": "m³",
    "iso_tesis": "aassm",
-   "neden": "ISO 50001 kapsamındaki tek binalı tesis; doğalgaz yalnız ısıtmada, yazın sıfır. Veri herkese açık (data/dogalgaz.json) ve 2022'den beri kesintisiz; ISO'daki EnRÇ (derece-gün regresyonu) ile kıyaslanabilir.",
+   "neden": "Kapsam: Ana bina (ısıtma).",
    "kaynak": {
     "dosya": "data/dogalgaz.json",
     "abone": "8072ac95",
@@ -1364,6 +1364,5265 @@
        "tasarruf": 5013,
        "yuzde": 12.0,
        "belirsizlik": 3089
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "buz-dogalgaz",
+   "ad": "Buz Sporları Salonu ve Havuz",
+   "kisa": "Buz Sporları",
+   "enerji": "Doğalgaz",
+   "birim": "m³",
+   "iso_tesis": "buz",
+   "neden": "Kapsam: Buz pateni salonu (ısıtma ve sıcak su), Yarı olimpik yüzme havuzu (ısıtma ve sıcak su).",
+   "kaynak": {
+    "dosya": "data/dogalgaz.json",
+    "abone": "78052038, cf4ad2ab",
+    "olusturma": "2026-12-08",
+    "ilk_ay": "2022-01",
+    "son_ay": "2026-11"
+   },
+   "konum": {
+    "lat": 38.46802,
+    "lon": 27.2126
+   },
+   "hava_son_gun": "2026-12-01",
+   "onerilen_baz": "2024",
+   "hesaplanamayan": [],
+   "sonuclar": [
+    {
+     "baz": {
+      "bas": "2022-01",
+      "bit": "2022-12",
+      "toplam": 178523
+     },
+     "raporlama": {
+      "bas": "2023-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 28.2,
+      "nmbe": -0.0,
+      "r2": 0.782,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 161.01,
+        "isitma_denge_c": 30.9,
+        "isitma_egim": 25.61,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.707,
+      "gunluk_cvrmse": 28.6
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 1080.0
+      },
+      {
+       "c": -4.0,
+       "gunluk": 1054.4
+      },
+      {
+       "c": -3.0,
+       "gunluk": 1028.8
+      },
+      {
+       "c": -2.0,
+       "gunluk": 1003.2
+      },
+      {
+       "c": -1.0,
+       "gunluk": 977.6
+      },
+      {
+       "c": 0.0,
+       "gunluk": 952.0
+      },
+      {
+       "c": 1.0,
+       "gunluk": 926.3
+      },
+      {
+       "c": 2.0,
+       "gunluk": 900.7
+      },
+      {
+       "c": 3.0,
+       "gunluk": 875.1
+      },
+      {
+       "c": 4.0,
+       "gunluk": 849.5
+      },
+      {
+       "c": 5.0,
+       "gunluk": 823.9
+      },
+      {
+       "c": 6.0,
+       "gunluk": 798.3
+      },
+      {
+       "c": 7.0,
+       "gunluk": 772.7
+      },
+      {
+       "c": 8.0,
+       "gunluk": 747.1
+      },
+      {
+       "c": 9.0,
+       "gunluk": 721.5
+      },
+      {
+       "c": 10.0,
+       "gunluk": 695.8
+      },
+      {
+       "c": 11.0,
+       "gunluk": 670.2
+      },
+      {
+       "c": 12.0,
+       "gunluk": 644.6
+      },
+      {
+       "c": 13.0,
+       "gunluk": 619.0
+      },
+      {
+       "c": 14.0,
+       "gunluk": 593.4
+      },
+      {
+       "c": 15.0,
+       "gunluk": 567.8
+      },
+      {
+       "c": 16.0,
+       "gunluk": 542.2
+      },
+      {
+       "c": 17.0,
+       "gunluk": 516.6
+      },
+      {
+       "c": 18.0,
+       "gunluk": 491.0
+      },
+      {
+       "c": 19.0,
+       "gunluk": 465.4
+      },
+      {
+       "c": 20.0,
+       "gunluk": 439.7
+      },
+      {
+       "c": 21.0,
+       "gunluk": 414.1
+      },
+      {
+       "c": 22.0,
+       "gunluk": 388.5
+      },
+      {
+       "c": 23.0,
+       "gunluk": 362.9
+      },
+      {
+       "c": 24.0,
+       "gunluk": 337.3
+      },
+      {
+       "c": 25.0,
+       "gunluk": 311.7
+      },
+      {
+       "c": 26.0,
+       "gunluk": 286.1
+      },
+      {
+       "c": 27.0,
+       "gunluk": 260.5
+      },
+      {
+       "c": 28.0,
+       "gunluk": 234.9
+      },
+      {
+       "c": 29.0,
+       "gunluk": 209.3
+      },
+      {
+       "c": 30.0,
+       "gunluk": 183.6
+      },
+      {
+       "c": 31.0,
+       "gunluk": 161.0
+      },
+      {
+       "c": 32.0,
+       "gunluk": 161.0
+      },
+      {
+       "c": 33.0,
+       "gunluk": 161.0
+      },
+      {
+       "c": 34.0,
+       "gunluk": 161.0
+      },
+      {
+       "c": 35.0,
+       "gunluk": 161.0
+      }
+     ],
+     "uyarilar": [
+      "eemeter.sufficiency_criteria.offcycle_reads_in_billing_monthly_data"
+     ],
+     "aylar": [
+      {
+       "ay": "2022-01",
+       "donem": "baz",
+       "gercek": 25277.0,
+       "tahmin": 24203.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 6.7
+      },
+      {
+       "ay": "2022-02",
+       "donem": "baz",
+       "gercek": 22613.0,
+       "tahmin": 20198.0,
+       "belirsizlik": 1792.0,
+       "sicaklik_c": 9.0
+      },
+      {
+       "ay": "2022-03",
+       "donem": "baz",
+       "gercek": 20971.0,
+       "tahmin": 23691.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 7.3
+      },
+      {
+       "ay": "2022-04",
+       "donem": "baz",
+       "gercek": 20270.0,
+       "tahmin": 16067.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 16.3
+      },
+      {
+       "ay": "2022-05",
+       "donem": "baz",
+       "gercek": 18692.0,
+       "tahmin": 12195.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 21.8
+      },
+      {
+       "ay": "2022-06",
+       "donem": "baz",
+       "gercek": 11391.0,
+       "tahmin": 8164.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 26.5
+      },
+      {
+       "ay": "2022-07",
+       "donem": "baz",
+       "gercek": 4527.0,
+       "tahmin": 6384.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 29.2
+      },
+      {
+       "ay": "2022-08",
+       "donem": "baz",
+       "gercek": 494.0,
+       "tahmin": 6734.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 28.7
+      },
+      {
+       "ay": "2022-09",
+       "donem": "baz",
+       "gercek": 5493.0,
+       "tahmin": 9900.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 24.3
+      },
+      {
+       "ay": "2022-10",
+       "donem": "baz",
+       "gercek": 11416.0,
+       "tahmin": 13840.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 19.7
+      },
+      {
+       "ay": "2022-11",
+       "donem": "baz",
+       "gercek": 15472.0,
+       "tahmin": 17032.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 15.0
+      },
+      {
+       "ay": "2022-12",
+       "donem": "baz",
+       "gercek": 21907.0,
+       "tahmin": 20123.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 11.8
+      },
+      {
+       "ay": "2023-01",
+       "donem": "raporlama",
+       "gercek": 17010.0,
+       "tahmin": 21698.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 9.8
+      },
+      {
+       "ay": "2023-02",
+       "donem": "raporlama",
+       "gercek": 18771.0,
+       "tahmin": 21071.0,
+       "belirsizlik": 1792.0,
+       "sicaklik_c": 7.8
+      },
+      {
+       "ay": "2023-03",
+       "donem": "raporlama",
+       "gercek": 18179.0,
+       "tahmin": 19819.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 12.2
+      },
+      {
+       "ay": "2023-04",
+       "donem": "raporlama",
+       "gercek": 19468.0,
+       "tahmin": 17351.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 14.6
+      },
+      {
+       "ay": "2023-05",
+       "donem": "raporlama",
+       "gercek": 15913.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 19.1
+      },
+      {
+       "ay": "2023-07",
+       "donem": "raporlama",
+       "gercek": 5485.0,
+       "tahmin": 5868.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 30.6
+      },
+      {
+       "ay": "2023-08",
+       "donem": "raporlama",
+       "gercek": 484.0,
+       "tahmin": 6201.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 29.6
+      },
+      {
+       "ay": "2023-09",
+       "donem": "raporlama",
+       "gercek": 1590.0,
+       "tahmin": 8541.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 26.1
+      },
+      {
+       "ay": "2023-10",
+       "donem": "raporlama",
+       "gercek": 11580.0,
+       "tahmin": 12860.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 21.0
+      },
+      {
+       "ay": "2023-11",
+       "donem": "raporlama",
+       "gercek": 13906.0,
+       "tahmin": 16406.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2023-12",
+       "donem": "raporlama",
+       "gercek": 20693.0,
+       "tahmin": 19555.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 12.5
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 25237.0,
+       "tahmin": 22195.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 9.2
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 23125.0,
+       "tahmin": 19376.0,
+       "belirsizlik": 1824.0,
+       "sicaklik_c": 11.1
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 23777.0,
+       "tahmin": 19135.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 13.1
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 15162.0,
+       "tahmin": 13863.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 19.1
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 16504.0,
+       "tahmin": 12962.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 20.8
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 7876.0,
+       "tahmin": 5818.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 30.0
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 1037.0,
+       "tahmin": 5471.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 31.4
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 2928.0,
+       "tahmin": 5847.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 30.2
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 2950.0,
+       "tahmin": 9432.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 24.9
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 20615.0,
+       "tahmin": 13740.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 19.9
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 18883.0,
+       "tahmin": 18481.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 13.1
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 23963.0,
+       "tahmin": 21032.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 10.7
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 26632.0,
+       "tahmin": 20830.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 10.9
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 25237.0,
+       "tahmin": 21787.0,
+       "belirsizlik": 1792.0,
+       "sicaklik_c": 6.8
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 21200.0,
+       "tahmin": 17909.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 14.6
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 17014.0,
+       "tahmin": 16633.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 15.5
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 11007.0,
+       "tahmin": 12292.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 21.7
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 3162.0,
+       "tahmin": 6701.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 28.8
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 3644.0,
+       "tahmin": 5218.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 31.9
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 2319.0,
+       "tahmin": 6132.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 29.8
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 4084.0,
+       "tahmin": 8918.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 25.6
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 20549.0,
+       "tahmin": 15403.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 17.8
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 23665.0,
+       "tahmin": 16026.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 16.3
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 31707.0,
+       "tahmin": 21671.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 9.9
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 26918.0,
+       "tahmin": 22052.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 9.4
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 24634.0,
+       "tahmin": 18818.0,
+       "belirsizlik": 1792.0,
+       "sicaklik_c": 10.9
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 25598.0,
+       "tahmin": 20377.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 11.5
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 24040.0,
+       "tahmin": 16379.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 15.9
+      },
+      {
+       "ay": "2026-05",
+       "donem": "raporlama",
+       "gercek": 16863.0,
+       "tahmin": 13465.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 20.2
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 8286.0,
+       "tahmin": 7395.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 27.6
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 4934.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 29.4
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 11702.0,
+       "tahmin": 9311.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 25.1
+      },
+      {
+       "ay": "2026-10",
+       "donem": "raporlama",
+       "gercek": 21898.0,
+       "tahmin": 14973.0,
+       "belirsizlik": 1886.0,
+       "sicaklik_c": 18.3
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 24829.0,
+       "tahmin": 17370.0,
+       "belirsizlik": 1855.0,
+       "sicaklik_c": 14.6
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2023,
+       "ay_sayisi": 10,
+       "gercek": 127166,
+       "tahmin": 149370,
+       "tasarruf": 22204,
+       "yuzde": 14.9,
+       "belirsizlik": 5906
+      },
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 182057,
+       "tahmin": 167352,
+       "tasarruf": -14705,
+       "yuzde": -8.8,
+       "belirsizlik": 6480
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 190220,
+       "tahmin": 169520,
+       "tasarruf": -20700,
+       "yuzde": -12.2,
+       "belirsizlik": 6471
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 9,
+       "gercek": 184768,
+       "tahmin": 140140,
+       "tasarruf": -44628,
+       "yuzde": -31.8,
+       "belirsizlik": 5586
+      }
+     ]
+    },
+    {
+     "baz": {
+      "bas": "2024-01",
+      "bit": "2024-12",
+      "toplam": 182057
+     },
+     "raporlama": {
+      "bas": "2025-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 23.8,
+      "nmbe": 0.0,
+      "r2": 0.871,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 102.93,
+        "isitma_denge_c": 32.0,
+        "isitma_egim": 31.24,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.795,
+      "gunluk_cvrmse": 26.0
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 1260.1
+      },
+      {
+       "c": -4.0,
+       "gunluk": 1228.9
+      },
+      {
+       "c": -3.0,
+       "gunluk": 1197.6
+      },
+      {
+       "c": -2.0,
+       "gunluk": 1166.4
+      },
+      {
+       "c": -1.0,
+       "gunluk": 1135.2
+      },
+      {
+       "c": 0.0,
+       "gunluk": 1103.9
+      },
+      {
+       "c": 1.0,
+       "gunluk": 1072.7
+      },
+      {
+       "c": 2.0,
+       "gunluk": 1041.5
+      },
+      {
+       "c": 3.0,
+       "gunluk": 1010.2
+      },
+      {
+       "c": 4.0,
+       "gunluk": 979.0
+      },
+      {
+       "c": 5.0,
+       "gunluk": 947.7
+      },
+      {
+       "c": 6.0,
+       "gunluk": 916.5
+      },
+      {
+       "c": 7.0,
+       "gunluk": 885.3
+      },
+      {
+       "c": 8.0,
+       "gunluk": 854.0
+      },
+      {
+       "c": 9.0,
+       "gunluk": 822.8
+      },
+      {
+       "c": 10.0,
+       "gunluk": 791.6
+      },
+      {
+       "c": 11.0,
+       "gunluk": 760.3
+      },
+      {
+       "c": 12.0,
+       "gunluk": 729.1
+      },
+      {
+       "c": 13.0,
+       "gunluk": 697.8
+      },
+      {
+       "c": 14.0,
+       "gunluk": 666.6
+      },
+      {
+       "c": 15.0,
+       "gunluk": 635.4
+      },
+      {
+       "c": 16.0,
+       "gunluk": 604.1
+      },
+      {
+       "c": 17.0,
+       "gunluk": 572.9
+      },
+      {
+       "c": 18.0,
+       "gunluk": 541.7
+      },
+      {
+       "c": 19.0,
+       "gunluk": 510.4
+      },
+      {
+       "c": 20.0,
+       "gunluk": 479.2
+      },
+      {
+       "c": 21.0,
+       "gunluk": 447.9
+      },
+      {
+       "c": 22.0,
+       "gunluk": 416.7
+      },
+      {
+       "c": 23.0,
+       "gunluk": 385.5
+      },
+      {
+       "c": 24.0,
+       "gunluk": 354.2
+      },
+      {
+       "c": 25.0,
+       "gunluk": 323.0
+      },
+      {
+       "c": 26.0,
+       "gunluk": 291.8
+      },
+      {
+       "c": 27.0,
+       "gunluk": 260.5
+      },
+      {
+       "c": 28.0,
+       "gunluk": 229.3
+      },
+      {
+       "c": 29.0,
+       "gunluk": 198.0
+      },
+      {
+       "c": 30.0,
+       "gunluk": 166.8
+      },
+      {
+       "c": 31.0,
+       "gunluk": 135.6
+      },
+      {
+       "c": 32.0,
+       "gunluk": 104.3
+      },
+      {
+       "c": 33.0,
+       "gunluk": 102.9
+      },
+      {
+       "c": 34.0,
+       "gunluk": 102.9
+      },
+      {
+       "c": 35.0,
+       "gunluk": 102.9
+      }
+     ],
+     "uyarilar": [
+      "eemeter.sufficiency_criteria.offcycle_reads_in_billing_monthly_data"
+     ],
+     "aylar": [
+      {
+       "ay": "2024-01",
+       "donem": "baz",
+       "gercek": 25237.0,
+       "tahmin": 25300.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 9.2
+      },
+      {
+       "ay": "2024-02",
+       "donem": "baz",
+       "gercek": 23125.0,
+       "tahmin": 21975.0,
+       "belirsizlik": 1504.0,
+       "sicaklik_c": 11.1
+      },
+      {
+       "ay": "2024-03",
+       "donem": "baz",
+       "gercek": 23777.0,
+       "tahmin": 21566.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 13.1
+      },
+      {
+       "ay": "2024-04",
+       "donem": "baz",
+       "gercek": 15162.0,
+       "tahmin": 15193.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 19.1
+      },
+      {
+       "ay": "2024-05",
+       "donem": "baz",
+       "gercek": 16504.0,
+       "tahmin": 14038.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 20.8
+      },
+      {
+       "ay": "2024-06",
+       "donem": "baz",
+       "gercek": 7876.0,
+       "tahmin": 5106.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 30.0
+      },
+      {
+       "ay": "2024-07",
+       "donem": "baz",
+       "gercek": 1037.0,
+       "tahmin": 4290.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 31.4
+      },
+      {
+       "ay": "2024-08",
+       "donem": "baz",
+       "gercek": 2928.0,
+       "tahmin": 5107.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 30.2
+      },
+      {
+       "ay": "2024-09",
+       "donem": "baz",
+       "gercek": 2950.0,
+       "tahmin": 9789.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 24.9
+      },
+      {
+       "ay": "2024-10",
+       "donem": "baz",
+       "gercek": 20615.0,
+       "tahmin": 14986.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 19.9
+      },
+      {
+       "ay": "2024-11",
+       "donem": "baz",
+       "gercek": 18883.0,
+       "tahmin": 20827.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 13.1
+      },
+      {
+       "ay": "2024-12",
+       "donem": "baz",
+       "gercek": 23963.0,
+       "tahmin": 23880.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 10.7
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 26632.0,
+       "tahmin": 23634.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 10.9
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 25237.0,
+       "tahmin": 24972.0,
+       "belirsizlik": 1478.0,
+       "sicaklik_c": 6.8
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 21200.0,
+       "tahmin": 20072.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 14.6
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 17014.0,
+       "tahmin": 18572.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 15.5
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 11007.0,
+       "tahmin": 13221.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 21.7
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 3162.0,
+       "tahmin": 6309.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 28.8
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 3644.0,
+       "tahmin": 3965.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 31.9
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 2319.0,
+       "tahmin": 5498.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 29.8
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 4084.0,
+       "tahmin": 9162.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 25.6
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 20549.0,
+       "tahmin": 17015.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 17.8
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 23665.0,
+       "tahmin": 17831.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 16.3
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 31707.0,
+       "tahmin": 24659.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 9.9
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 26918.0,
+       "tahmin": 25124.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 9.4
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 24634.0,
+       "tahmin": 21351.0,
+       "belirsizlik": 1478.0,
+       "sicaklik_c": 10.9
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 25598.0,
+       "tahmin": 23082.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 11.5
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 24040.0,
+       "tahmin": 18262.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 15.9
+      },
+      {
+       "ay": "2026-05",
+       "donem": "raporlama",
+       "gercek": 16863.0,
+       "tahmin": 14651.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 20.2
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 8286.0,
+       "tahmin": 7233.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 27.6
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 4934.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 29.4
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 11702.0,
+       "tahmin": 9640.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 25.1
+      },
+      {
+       "ay": "2026-10",
+       "donem": "raporlama",
+       "gercek": 21898.0,
+       "tahmin": 16490.0,
+       "belirsizlik": 1555.0,
+       "sicaklik_c": 18.3
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 24829.0,
+       "tahmin": 19472.0,
+       "belirsizlik": 1530.0,
+       "sicaklik_c": 14.6
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 190220,
+       "tahmin": 184910,
+       "tasarruf": -5310,
+       "yuzde": -2.9,
+       "belirsizlik": 5336
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 9,
+       "gercek": 184768,
+       "tahmin": 155305,
+       "tasarruf": -29463,
+       "yuzde": -19.0,
+       "belirsizlik": 4607
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "buca-dogalgaz",
+   "ad": "Buca Sosyal Yaşam Kampüsü",
+   "kisa": "Buca SYK",
+   "enerji": "Doğalgaz",
+   "birim": "m³",
+   "iso_tesis": "buca",
+   "neden": "Kapsam: Huzurevi (ısıtma), Huzurevi sıcak su kazanı (sıcak su), Kapalı spor salonu (ısıtma ve sıcak su), Aşevi kazanı (ısıtma ve sıcak su), Rehabilitasyon merkezi (ısıtma ve sıcak su), Çocuk gençlik merkezi (ısıtma ve sıcak su). Mutfak gazı havaya bağlı olmadığı için katılmadı.",
+   "kaynak": {
+    "dosya": "data/dogalgaz.json",
+    "abone": "913e5439, 4c700963, b0fc1b07, c492fa01, 63f794b4, 79172426",
+    "olusturma": "2026-12-08",
+    "ilk_ay": "2022-01",
+    "son_ay": "2026-11"
+   },
+   "konum": {
+    "lat": 38.40205,
+    "lon": 27.15111
+   },
+   "hava_son_gun": "2026-12-01",
+   "onerilen_baz": "2022",
+   "hesaplanamayan": [],
+   "sonuclar": [
+    {
+     "baz": {
+      "bas": "2022-01",
+      "bit": "2022-12",
+      "toplam": 580425
+     },
+     "raporlama": {
+      "bas": "2023-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 20.5,
+      "nmbe": 0.4,
+      "r2": 0.936,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 501.48,
+        "isitma_denge_c": 23.8,
+        "isitma_egim": 150.69,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.832,
+      "gunluk_cvrmse": 29.1
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 4836.6
+      },
+      {
+       "c": -4.0,
+       "gunluk": 4685.9
+      },
+      {
+       "c": -3.0,
+       "gunluk": 4535.2
+      },
+      {
+       "c": -2.0,
+       "gunluk": 4384.5
+      },
+      {
+       "c": -1.0,
+       "gunluk": 4233.8
+      },
+      {
+       "c": 0.0,
+       "gunluk": 4083.1
+      },
+      {
+       "c": 1.0,
+       "gunluk": 3932.4
+      },
+      {
+       "c": 2.0,
+       "gunluk": 3781.8
+      },
+      {
+       "c": 3.0,
+       "gunluk": 3631.1
+      },
+      {
+       "c": 4.0,
+       "gunluk": 3480.4
+      },
+      {
+       "c": 5.0,
+       "gunluk": 3329.7
+      },
+      {
+       "c": 6.0,
+       "gunluk": 3179.0
+      },
+      {
+       "c": 7.0,
+       "gunluk": 3028.3
+      },
+      {
+       "c": 8.0,
+       "gunluk": 2877.6
+      },
+      {
+       "c": 9.0,
+       "gunluk": 2726.9
+      },
+      {
+       "c": 10.0,
+       "gunluk": 2576.3
+      },
+      {
+       "c": 11.0,
+       "gunluk": 2425.6
+      },
+      {
+       "c": 12.0,
+       "gunluk": 2274.9
+      },
+      {
+       "c": 13.0,
+       "gunluk": 2124.2
+      },
+      {
+       "c": 14.0,
+       "gunluk": 1973.5
+      },
+      {
+       "c": 15.0,
+       "gunluk": 1822.8
+      },
+      {
+       "c": 16.0,
+       "gunluk": 1672.1
+      },
+      {
+       "c": 17.0,
+       "gunluk": 1521.5
+      },
+      {
+       "c": 18.0,
+       "gunluk": 1370.8
+      },
+      {
+       "c": 19.0,
+       "gunluk": 1220.1
+      },
+      {
+       "c": 20.0,
+       "gunluk": 1069.4
+      },
+      {
+       "c": 21.0,
+       "gunluk": 918.7
+      },
+      {
+       "c": 22.0,
+       "gunluk": 768.0
+      },
+      {
+       "c": 23.0,
+       "gunluk": 617.3
+      },
+      {
+       "c": 24.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 25.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 26.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 27.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 28.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 29.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 30.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 31.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 32.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 33.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 34.0,
+       "gunluk": 501.5
+      },
+      {
+       "c": 35.0,
+       "gunluk": 501.5
+      }
+     ],
+     "uyarilar": [
+      "eemeter.sufficiency_criteria.offcycle_reads_in_billing_monthly_data"
+     ],
+     "aylar": [
+      {
+       "ay": "2022-01",
+       "donem": "baz",
+       "gercek": 101067.0,
+       "tahmin": 96280.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 6.5
+      },
+      {
+       "ay": "2022-02",
+       "donem": "baz",
+       "gercek": 91628.0,
+       "tahmin": 77060.0,
+       "belirsizlik": 5034.0,
+       "sicaklik_c": 8.8
+      },
+      {
+       "ay": "2022-03",
+       "donem": "baz",
+       "gercek": 96034.0,
+       "tahmin": 93481.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 7.1
+      },
+      {
+       "ay": "2022-04",
+       "donem": "baz",
+       "gercek": 65600.0,
+       "tahmin": 50222.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 16.0
+      },
+      {
+       "ay": "2022-05",
+       "donem": "baz",
+       "gercek": 25349.0,
+       "tahmin": 29909.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 21.4
+      },
+      {
+       "ay": "2022-06",
+       "donem": "baz",
+       "gercek": 13983.0,
+       "tahmin": 15740.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 26.2
+      },
+      {
+       "ay": "2022-07",
+       "donem": "baz",
+       "gercek": 15282.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 28.8
+      },
+      {
+       "ay": "2022-08",
+       "donem": "baz",
+       "gercek": 14346.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 28.4
+      },
+      {
+       "ay": "2022-09",
+       "donem": "baz",
+       "gercek": 13798.0,
+       "tahmin": 19828.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 24.0
+      },
+      {
+       "ay": "2022-10",
+       "donem": "baz",
+       "gercek": 21633.0,
+       "tahmin": 36194.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 19.5
+      },
+      {
+       "ay": "2022-11",
+       "donem": "baz",
+       "gercek": 45601.0,
+       "tahmin": 56600.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 14.6
+      },
+      {
+       "ay": "2022-12",
+       "donem": "baz",
+       "gercek": 76104.0,
+       "tahmin": 72319.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 11.6
+      },
+      {
+       "ay": "2023-01",
+       "donem": "raporlama",
+       "gercek": 71129.0,
+       "tahmin": 80897.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 9.8
+      },
+      {
+       "ay": "2023-02",
+       "donem": "raporlama",
+       "gercek": 80210.0,
+       "tahmin": 83314.0,
+       "belirsizlik": 5034.0,
+       "sicaklik_c": 7.4
+      },
+      {
+       "ay": "2023-03",
+       "donem": "raporlama",
+       "gercek": 80601.0,
+       "tahmin": 71052.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 11.9
+      },
+      {
+       "ay": "2023-04",
+       "donem": "raporlama",
+       "gercek": 75128.0,
+       "tahmin": 57900.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 14.3
+      },
+      {
+       "ay": "2023-05",
+       "donem": "raporlama",
+       "gercek": 57844.0,
+       "tahmin": 38557.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 18.9
+      },
+      {
+       "ay": "2023-06",
+       "donem": "raporlama",
+       "gercek": 27480.0,
+       "tahmin": 19799.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 23.8
+      },
+      {
+       "ay": "2023-07",
+       "donem": "raporlama",
+       "gercek": 15085.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 30.1
+      },
+      {
+       "ay": "2023-08",
+       "donem": "raporlama",
+       "gercek": 14479.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2023-09",
+       "donem": "raporlama",
+       "gercek": 14354.0,
+       "tahmin": 15530.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 25.7
+      },
+      {
+       "ay": "2023-10",
+       "donem": "raporlama",
+       "gercek": 13080.0,
+       "tahmin": 30989.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 20.5
+      },
+      {
+       "ay": "2023-11",
+       "donem": "raporlama",
+       "gercek": 15115.0,
+       "tahmin": 52539.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 15.5
+      },
+      {
+       "ay": "2023-12",
+       "donem": "raporlama",
+       "gercek": 45310.0,
+       "tahmin": 70476.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 12.0
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 72209.0,
+       "tahmin": 84761.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 9.0
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 92147.0,
+       "tahmin": 71323.0,
+       "belirsizlik": 5123.0,
+       "sicaklik_c": 10.8
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 74730.0,
+       "tahmin": 67250.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 12.7
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 63907.0,
+       "tahmin": 37383.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 18.8
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 38900.0,
+       "tahmin": 31207.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 20.6
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 31453.0,
+       "tahmin": 15044.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 29.6
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 13344.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 31.1
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 11427.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 29.7
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 11175.0,
+       "tahmin": 17014.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 24.7
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 34666.0,
+       "tahmin": 35781.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 19.5
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 66104.0,
+       "tahmin": 64571.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 12.8
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 76965.0,
+       "tahmin": 78571.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 10.3
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 86428.0,
+       "tahmin": 77854.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 10.4
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 90207.0,
+       "tahmin": 86777.0,
+       "belirsizlik": 5034.0,
+       "sicaklik_c": 6.5
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 68493.0,
+       "tahmin": 62002.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 13.8
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 61384.0,
+       "tahmin": 54405.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 15.1
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 29094.0,
+       "tahmin": 29406.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 21.1
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 12643.0,
+       "tahmin": 15517.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 28.4
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 12179.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 31.3
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 10500.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 29.4
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 12401.0,
+       "tahmin": 17850.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 25.1
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 30860.0,
+       "tahmin": 45381.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 17.4
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 47021.0,
+       "tahmin": 51289.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 73021.0,
+       "tahmin": 82462.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 9.4
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 85367.0,
+       "tahmin": 84539.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 9.0
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 67245.0,
+       "tahmin": 69658.0,
+       "belirsizlik": 5034.0,
+       "sicaklik_c": 10.6
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 69928.0,
+       "tahmin": 75092.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 11.0
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 44343.0,
+       "tahmin": 53207.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 15.3
+      },
+      {
+       "ay": "2026-05",
+       "donem": "raporlama",
+       "gercek": 20759.0,
+       "tahmin": 35302.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 19.6
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 14747.0,
+       "tahmin": 15284.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 27.0
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 13473.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 29.0
+      },
+      {
+       "ay": "2026-08",
+       "donem": "raporlama",
+       "gercek": 11973.0,
+       "tahmin": 15546.0,
+       "belirsizlik": 5297.0,
+       "sicaklik_c": 29.6
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 15052.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 24.5
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 59634.0,
+       "tahmin": 58528.0,
+       "belirsizlik": 5211.0,
+       "sicaklik_c": 14.1
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2023,
+       "ay_sayisi": 12,
+       "gercek": 509815,
+       "tahmin": 552145,
+       "tasarruf": 42330,
+       "yuzde": 7.7,
+       "belirsizlik": 18176
+      },
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 587027,
+       "tahmin": 533997,
+       "tasarruf": -53030,
+       "yuzde": -9.9,
+       "belirsizlik": 18201
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 534231,
+       "tahmin": 554035,
+       "tasarruf": 19804,
+       "yuzde": 3.6,
+       "belirsizlik": 18176
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 9,
+       "gercek": 387469,
+       "tahmin": 422702,
+       "tasarruf": 35233,
+       "yuzde": 8.3,
+       "belirsizlik": 15719
+      }
+     ]
+    },
+    {
+     "baz": {
+      "bas": "2023-01",
+      "bit": "2023-12",
+      "toplam": 509815
+     },
+     "raporlama": {
+      "bas": "2024-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 44.1,
+      "nmbe": 0.0,
+      "r2": 0.655,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 523.66,
+        "isitma_denge_c": 25.6,
+        "isitma_egim": 108.33,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.6,
+      "gunluk_cvrmse": 41.9
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 3837.1
+      },
+      {
+       "c": -4.0,
+       "gunluk": 3728.8
+      },
+      {
+       "c": -3.0,
+       "gunluk": 3620.4
+      },
+      {
+       "c": -2.0,
+       "gunluk": 3512.1
+      },
+      {
+       "c": -1.0,
+       "gunluk": 3403.8
+      },
+      {
+       "c": 0.0,
+       "gunluk": 3295.5
+      },
+      {
+       "c": 1.0,
+       "gunluk": 3187.1
+      },
+      {
+       "c": 2.0,
+       "gunluk": 3078.8
+      },
+      {
+       "c": 3.0,
+       "gunluk": 2970.5
+      },
+      {
+       "c": 4.0,
+       "gunluk": 2862.1
+      },
+      {
+       "c": 5.0,
+       "gunluk": 2753.8
+      },
+      {
+       "c": 6.0,
+       "gunluk": 2645.5
+      },
+      {
+       "c": 7.0,
+       "gunluk": 2537.2
+      },
+      {
+       "c": 8.0,
+       "gunluk": 2428.8
+      },
+      {
+       "c": 9.0,
+       "gunluk": 2320.5
+      },
+      {
+       "c": 10.0,
+       "gunluk": 2212.2
+      },
+      {
+       "c": 11.0,
+       "gunluk": 2103.9
+      },
+      {
+       "c": 12.0,
+       "gunluk": 1995.5
+      },
+      {
+       "c": 13.0,
+       "gunluk": 1887.2
+      },
+      {
+       "c": 14.0,
+       "gunluk": 1778.9
+      },
+      {
+       "c": 15.0,
+       "gunluk": 1670.5
+      },
+      {
+       "c": 16.0,
+       "gunluk": 1562.2
+      },
+      {
+       "c": 17.0,
+       "gunluk": 1453.9
+      },
+      {
+       "c": 18.0,
+       "gunluk": 1345.6
+      },
+      {
+       "c": 19.0,
+       "gunluk": 1237.2
+      },
+      {
+       "c": 20.0,
+       "gunluk": 1128.9
+      },
+      {
+       "c": 21.0,
+       "gunluk": 1020.6
+      },
+      {
+       "c": 22.0,
+       "gunluk": 912.2
+      },
+      {
+       "c": 23.0,
+       "gunluk": 803.9
+      },
+      {
+       "c": 24.0,
+       "gunluk": 695.6
+      },
+      {
+       "c": 25.0,
+       "gunluk": 587.3
+      },
+      {
+       "c": 26.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 27.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 28.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 29.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 30.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 31.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 32.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 33.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 34.0,
+       "gunluk": 523.7
+      },
+      {
+       "c": 35.0,
+       "gunluk": 523.7
+      }
+     ],
+     "uyarilar": [
+      "eemeter.sufficiency_criteria.offcycle_reads_in_billing_monthly_data"
+     ],
+     "aylar": [
+      {
+       "ay": "2023-01",
+       "donem": "baz",
+       "gercek": 71129.0,
+       "tahmin": 69320.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 9.8
+      },
+      {
+       "ay": "2023-02",
+       "donem": "baz",
+       "gercek": 80210.0,
+       "tahmin": 69977.0,
+       "belirsizlik": 9223.0,
+       "sicaklik_c": 7.4
+      },
+      {
+       "ay": "2023-03",
+       "donem": "baz",
+       "gercek": 80601.0,
+       "tahmin": 62243.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 11.9
+      },
+      {
+       "ay": "2023-04",
+       "donem": "baz",
+       "gercek": 75128.0,
+       "tahmin": 52428.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 14.3
+      },
+      {
+       "ay": "2023-05",
+       "donem": "baz",
+       "gercek": 57844.0,
+       "tahmin": 38825.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 18.9
+      },
+      {
+       "ay": "2023-06",
+       "donem": "baz",
+       "gercek": 27480.0,
+       "tahmin": 22975.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 23.8
+      },
+      {
+       "ay": "2023-07",
+       "donem": "baz",
+       "gercek": 15085.0,
+       "tahmin": 16233.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 30.1
+      },
+      {
+       "ay": "2023-08",
+       "donem": "baz",
+       "gercek": 14479.0,
+       "tahmin": 16233.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2023-09",
+       "donem": "baz",
+       "gercek": 14354.0,
+       "tahmin": 17670.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 25.7
+      },
+      {
+       "ay": "2023-10",
+       "donem": "baz",
+       "gercek": 13080.0,
+       "tahmin": 33441.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 20.5
+      },
+      {
+       "ay": "2023-11",
+       "donem": "baz",
+       "gercek": 15115.0,
+       "tahmin": 48574.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 15.5
+      },
+      {
+       "ay": "2023-12",
+       "donem": "baz",
+       "gercek": 45310.0,
+       "tahmin": 61828.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 12.0
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 72209.0,
+       "tahmin": 72098.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 9.0
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 92147.0,
+       "tahmin": 61717.0,
+       "belirsizlik": 9386.0,
+       "sicaklik_c": 10.8
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 74730.0,
+       "tahmin": 59509.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 12.7
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 63907.0,
+       "tahmin": 37678.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 18.8
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 38900.0,
+       "tahmin": 33168.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 20.6
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 31453.0,
+       "tahmin": 15787.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 29.6
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 13344.0,
+       "tahmin": 16288.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 31.1
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 11427.0,
+       "tahmin": 16233.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 29.7
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 11175.0,
+       "tahmin": 20450.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 24.7
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 34666.0,
+       "tahmin": 36687.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 19.5
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 66104.0,
+       "tahmin": 57223.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 12.8
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 76965.0,
+       "tahmin": 67648.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 10.3
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 86428.0,
+       "tahmin": 67132.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 10.4
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 90207.0,
+       "tahmin": 72467.0,
+       "belirsizlik": 9223.0,
+       "sicaklik_c": 6.5
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 68493.0,
+       "tahmin": 55737.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 13.8
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 61384.0,
+       "tahmin": 49915.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 15.1
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 29094.0,
+       "tahmin": 31467.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 21.1
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 12643.0,
+       "tahmin": 16535.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 28.4
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 12179.0,
+       "tahmin": 16233.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 31.3
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 10500.0,
+       "tahmin": 16233.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 29.4
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 12401.0,
+       "tahmin": 20100.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 25.1
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 30860.0,
+       "tahmin": 43788.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 17.4
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 47021.0,
+       "tahmin": 47675.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 73021.0,
+       "tahmin": 70445.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 9.4
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 85367.0,
+       "tahmin": 71938.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 9.0
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 67245.0,
+       "tahmin": 60160.0,
+       "belirsizlik": 9223.0,
+       "sicaklik_c": 10.6
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 69928.0,
+       "tahmin": 65147.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 11.0
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 44343.0,
+       "tahmin": 49054.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 15.3
+      },
+      {
+       "ay": "2026-05",
+       "donem": "raporlama",
+       "gercek": 20759.0,
+       "tahmin": 36372.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 19.6
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 14747.0,
+       "tahmin": 16990.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 27.0
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 13473.0,
+       "tahmin": 16348.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 29.0
+      },
+      {
+       "ay": "2026-08",
+       "donem": "raporlama",
+       "gercek": 11973.0,
+       "tahmin": 16233.0,
+       "belirsizlik": 9705.0,
+       "sicaklik_c": 29.6
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 15052.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 24.5
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 59634.0,
+       "tahmin": 52879.0,
+       "belirsizlik": 9547.0,
+       "sicaklik_c": 14.1
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 587027,
+       "tahmin": 494486,
+       "tasarruf": -92541,
+       "yuzde": -18.7,
+       "belirsizlik": 33346
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 534231,
+       "tahmin": 507727,
+       "tasarruf": -26504,
+       "yuzde": -5.2,
+       "belirsizlik": 33301
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 9,
+       "gercek": 387469,
+       "tahmin": 385121,
+       "tasarruf": -2348,
+       "yuzde": -0.6,
+       "belirsizlik": 28800
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "esrefpasa-dogalgaz",
+   "ad": "Eşrefpaşa Hastanesi",
+   "kisa": "Eşrefpaşa",
+   "enerji": "Doğalgaz",
+   "birim": "m³",
+   "iso_tesis": null,
+   "neden": "Kapsam: Hastane (ısıtma). Hava, ilçe merkezinden alındı.",
+   "kaynak": {
+    "dosya": "data/dogalgaz.json",
+    "abone": "e3eaeb94",
+    "olusturma": "2026-12-08",
+    "ilk_ay": "2022-01",
+    "son_ay": "2026-11"
+   },
+   "konum": {
+    "lat": 38.42,
+    "lon": 27.142
+   },
+   "hava_son_gun": "2026-12-01",
+   "onerilen_baz": "2023",
+   "hesaplanamayan": [],
+   "sonuclar": [
+    {
+     "baz": {
+      "bas": "2022-01",
+      "bit": "2022-12",
+      "toplam": 96565
+     },
+     "raporlama": {
+      "bas": "2023-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 74.5,
+      "nmbe": 0.0,
+      "r2": 0.737,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 7.92,
+        "isitma_denge_c": 22.1,
+        "isitma_egim": 44.46,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.644,
+      "gunluk_cvrmse": 76.5
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 1214.4
+      },
+      {
+       "c": -4.0,
+       "gunluk": 1170.0
+      },
+      {
+       "c": -3.0,
+       "gunluk": 1125.5
+      },
+      {
+       "c": -2.0,
+       "gunluk": 1081.0
+      },
+      {
+       "c": -1.0,
+       "gunluk": 1036.6
+      },
+      {
+       "c": 0.0,
+       "gunluk": 992.1
+      },
+      {
+       "c": 1.0,
+       "gunluk": 947.6
+      },
+      {
+       "c": 2.0,
+       "gunluk": 903.2
+      },
+      {
+       "c": 3.0,
+       "gunluk": 858.7
+      },
+      {
+       "c": 4.0,
+       "gunluk": 814.2
+      },
+      {
+       "c": 5.0,
+       "gunluk": 769.8
+      },
+      {
+       "c": 6.0,
+       "gunluk": 725.3
+      },
+      {
+       "c": 7.0,
+       "gunluk": 680.9
+      },
+      {
+       "c": 8.0,
+       "gunluk": 636.4
+      },
+      {
+       "c": 9.0,
+       "gunluk": 591.9
+      },
+      {
+       "c": 10.0,
+       "gunluk": 547.5
+      },
+      {
+       "c": 11.0,
+       "gunluk": 503.0
+      },
+      {
+       "c": 12.0,
+       "gunluk": 458.5
+      },
+      {
+       "c": 13.0,
+       "gunluk": 414.1
+      },
+      {
+       "c": 14.0,
+       "gunluk": 369.6
+      },
+      {
+       "c": 15.0,
+       "gunluk": 325.1
+      },
+      {
+       "c": 16.0,
+       "gunluk": 280.7
+      },
+      {
+       "c": 17.0,
+       "gunluk": 236.2
+      },
+      {
+       "c": 18.0,
+       "gunluk": 191.8
+      },
+      {
+       "c": 19.0,
+       "gunluk": 147.3
+      },
+      {
+       "c": 20.0,
+       "gunluk": 102.8
+      },
+      {
+       "c": 21.0,
+       "gunluk": 58.4
+      },
+      {
+       "c": 22.0,
+       "gunluk": 13.9
+      },
+      {
+       "c": 23.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 24.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 25.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 26.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 27.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 28.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 29.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 30.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 31.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 32.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 33.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 34.0,
+       "gunluk": 7.9
+      },
+      {
+       "c": 35.0,
+       "gunluk": 7.9
+      }
+     ],
+     "uyarilar": [],
+     "aylar": [
+      {
+       "ay": "2022-01",
+       "donem": "baz",
+       "gercek": 22858.0,
+       "tahmin": 20881.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 7.2
+      },
+      {
+       "ay": "2022-02",
+       "donem": "baz",
+       "gercek": 26487.0,
+       "tahmin": 16155.0,
+       "belirsizlik": 2612.0,
+       "sicaklik_c": 9.3
+      },
+      {
+       "ay": "2022-03",
+       "donem": "baz",
+       "gercek": 21772.0,
+       "tahmin": 20195.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 7.7
+      },
+      {
+       "ay": "2022-04",
+       "donem": "baz",
+       "gercek": 16023.0,
+       "tahmin": 7994.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 16.3
+      },
+      {
+       "ay": "2022-05",
+       "donem": "baz",
+       "gercek": 2220.0,
+       "tahmin": 2785.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 21.7
+      },
+      {
+       "ay": "2022-06",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 257.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 26.5
+      },
+      {
+       "ay": "2022-07",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2022-08",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 28.7
+      },
+      {
+       "ay": "2022-09",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 864.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 24.4
+      },
+      {
+       "ay": "2022-10",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 3693.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 19.8
+      },
+      {
+       "ay": "2022-11",
+       "donem": "baz",
+       "gercek": 147.0,
+       "tahmin": 9372.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 15.3
+      },
+      {
+       "ay": "2022-12",
+       "donem": "baz",
+       "gercek": 7058.0,
+       "tahmin": 13855.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 12.3
+      },
+      {
+       "ay": "2023-01",
+       "donem": "raporlama",
+       "gercek": 14001.0,
+       "tahmin": 16411.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 10.4
+      },
+      {
+       "ay": "2023-02",
+       "donem": "raporlama",
+       "gercek": 18932.0,
+       "tahmin": 17442.0,
+       "belirsizlik": 2612.0,
+       "sicaklik_c": 8.3
+      },
+      {
+       "ay": "2023-03",
+       "donem": "raporlama",
+       "gercek": 12731.0,
+       "tahmin": 13465.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 12.5
+      },
+      {
+       "ay": "2023-04",
+       "donem": "raporlama",
+       "gercek": 9126.0,
+       "tahmin": 9787.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 15.0
+      },
+      {
+       "ay": "2023-05",
+       "donem": "raporlama",
+       "gercek": 272.0,
+       "tahmin": 4325.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 19.3
+      },
+      {
+       "ay": "2023-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 594.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 24.1
+      },
+      {
+       "ay": "2023-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 30.2
+      },
+      {
+       "ay": "2023-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2023-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 238.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 26.0
+      },
+      {
+       "ay": "2023-10",
+       "donem": "raporlama",
+       "gercek": 8.0,
+       "tahmin": 1789.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 21.1
+      },
+      {
+       "ay": "2023-11",
+       "donem": "raporlama",
+       "gercek": 215.0,
+       "tahmin": 8207.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 16.2
+      },
+      {
+       "ay": "2023-12",
+       "donem": "raporlama",
+       "gercek": 10972.0,
+       "tahmin": 12961.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 12.9
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 15299.0,
+       "tahmin": 17499.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 9.6
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 15926.0,
+       "tahmin": 14022.0,
+       "belirsizlik": 2658.0,
+       "sicaklik_c": 11.4
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 10783.0,
+       "tahmin": 12366.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 13.3
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 1815.0,
+       "tahmin": 4209.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 19.2
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 2638.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 20.9
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 238.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 29.7
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 31.4
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 30.1
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 276.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 24.9
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 69.0,
+       "tahmin": 3770.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 20.1
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 8982.0,
+       "tahmin": 11817.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 13.5
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 16200.0,
+       "tahmin": 15482.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 11.1
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 17266.0,
+       "tahmin": 15319.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 11.2
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 20365.0,
+       "tahmin": 18930.0,
+       "belirsizlik": 2612.0,
+       "sicaklik_c": 7.1
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 12072.0,
+       "tahmin": 10348.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 14.8
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 6752.0,
+       "tahmin": 9226.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 15.4
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 2242.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 21.8
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 238.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 28.5
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 31.3
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 576.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 25.5
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 5794.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 18.1
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 4187.0,
+       "tahmin": 7617.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 16.6
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 16164.0,
+       "tahmin": 16628.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 10.2
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 20405.0,
+       "tahmin": 17033.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 10.0
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 15123.0,
+       "tahmin": 13687.0,
+       "belirsizlik": 2612.0,
+       "sicaklik_c": 11.3
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 15436.0,
+       "tahmin": 14687.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 11.7
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 2468.0,
+       "tahmin": 8695.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2026-05",
+       "donem": "raporlama",
+       "gercek": 1.0,
+       "tahmin": 3578.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 20.1
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 238.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 27.3
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2026-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 246.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 29.8
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 1036.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 25.0
+      },
+      {
+       "ay": "2026-10",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 5363.0,
+       "belirsizlik": 2748.0,
+       "sicaklik_c": 18.4
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 6948.0,
+       "tahmin": 9776.0,
+       "belirsizlik": 2704.0,
+       "sicaklik_c": 15.0
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2023,
+       "ay_sayisi": 12,
+       "gercek": 66257,
+       "tahmin": 85711,
+       "tasarruf": 19454,
+       "yuzde": 22.7,
+       "belirsizlik": 9430
+      },
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 69074,
+       "tahmin": 82809,
+       "tasarruf": 13735,
+       "yuzde": 16.6,
+       "belirsizlik": 9443
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 76806,
+       "tahmin": 87410,
+       "tasarruf": 10604,
+       "yuzde": 12.1,
+       "belirsizlik": 9430
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 11,
+       "gercek": 60381,
+       "tahmin": 74585,
+       "tasarruf": 14204,
+       "yuzde": 19.0,
+       "belirsizlik": 9021
+      }
+     ]
+    },
+    {
+     "baz": {
+      "bas": "2023-01",
+      "bit": "2023-12",
+      "toplam": 66257
+     },
+     "raporlama": {
+      "bas": "2024-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 51.1,
+      "nmbe": 0.1,
+      "r2": 0.871,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 0.0,
+        "isitma_denge_c": 21.4,
+        "isitma_egim": 38.92,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.741,
+      "gunluk_cvrmse": 64.2
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 1029.1
+      },
+      {
+       "c": -4.0,
+       "gunluk": 990.2
+      },
+      {
+       "c": -3.0,
+       "gunluk": 951.3
+      },
+      {
+       "c": -2.0,
+       "gunluk": 912.4
+      },
+      {
+       "c": -1.0,
+       "gunluk": 873.5
+      },
+      {
+       "c": 0.0,
+       "gunluk": 834.5
+      },
+      {
+       "c": 1.0,
+       "gunluk": 795.6
+      },
+      {
+       "c": 2.0,
+       "gunluk": 756.7
+      },
+      {
+       "c": 3.0,
+       "gunluk": 717.8
+      },
+      {
+       "c": 4.0,
+       "gunluk": 678.9
+      },
+      {
+       "c": 5.0,
+       "gunluk": 639.9
+      },
+      {
+       "c": 6.0,
+       "gunluk": 601.0
+      },
+      {
+       "c": 7.0,
+       "gunluk": 562.1
+      },
+      {
+       "c": 8.0,
+       "gunluk": 523.2
+      },
+      {
+       "c": 9.0,
+       "gunluk": 484.3
+      },
+      {
+       "c": 10.0,
+       "gunluk": 445.3
+      },
+      {
+       "c": 11.0,
+       "gunluk": 406.4
+      },
+      {
+       "c": 12.0,
+       "gunluk": 367.5
+      },
+      {
+       "c": 13.0,
+       "gunluk": 328.6
+      },
+      {
+       "c": 14.0,
+       "gunluk": 289.7
+      },
+      {
+       "c": 15.0,
+       "gunluk": 250.7
+      },
+      {
+       "c": 16.0,
+       "gunluk": 211.8
+      },
+      {
+       "c": 17.0,
+       "gunluk": 172.9
+      },
+      {
+       "c": 18.0,
+       "gunluk": 134.0
+      },
+      {
+       "c": 19.0,
+       "gunluk": 95.0
+      },
+      {
+       "c": 20.0,
+       "gunluk": 56.1
+      },
+      {
+       "c": 21.0,
+       "gunluk": 17.2
+      },
+      {
+       "c": 22.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 23.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 24.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 25.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 26.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 27.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 28.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 29.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 30.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 31.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 32.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 33.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 34.0,
+       "gunluk": 0.0
+      },
+      {
+       "c": 35.0,
+       "gunluk": 0.0
+      }
+     ],
+     "uyarilar": [],
+     "aylar": [
+      {
+       "ay": "2023-01",
+       "donem": "baz",
+       "gercek": 14001.0,
+       "tahmin": 13315.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 10.4
+      },
+      {
+       "ay": "2023-02",
+       "donem": "baz",
+       "gercek": 18932.0,
+       "tahmin": 14319.0,
+       "belirsizlik": 1287.0,
+       "sicaklik_c": 8.3
+      },
+      {
+       "ay": "2023-03",
+       "donem": "baz",
+       "gercek": 12731.0,
+       "tahmin": 10736.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 12.5
+      },
+      {
+       "ay": "2023-04",
+       "donem": "baz",
+       "gercek": 9126.0,
+       "tahmin": 7550.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 15.0
+      },
+      {
+       "ay": "2023-05",
+       "donem": "baz",
+       "gercek": 272.0,
+       "tahmin": 2817.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 19.3
+      },
+      {
+       "ay": "2023-06",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 150.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 24.1
+      },
+      {
+       "ay": "2023-07",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 30.2
+      },
+      {
+       "ay": "2023-08",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2023-09",
+       "donem": "baz",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 26.0
+      },
+      {
+       "ay": "2023-10",
+       "donem": "baz",
+       "gercek": 8.0,
+       "tahmin": 837.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 21.1
+      },
+      {
+       "ay": "2023-11",
+       "donem": "baz",
+       "gercek": 215.0,
+       "tahmin": 6198.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 16.2
+      },
+      {
+       "ay": "2023-12",
+       "donem": "baz",
+       "gercek": 10972.0,
+       "tahmin": 10295.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 12.9
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 15299.0,
+       "tahmin": 14268.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 9.6
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 15926.0,
+       "tahmin": 11291.0,
+       "belirsizlik": 1309.0,
+       "sicaklik_c": 11.4
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 10783.0,
+       "tahmin": 9774.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 13.3
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 1815.0,
+       "tahmin": 2748.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 19.2
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 1574.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 20.9
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 29.7
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 31.4
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 30.1
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 7.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 24.9
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 69.0,
+       "tahmin": 2546.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 20.1
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 8982.0,
+       "tahmin": 9327.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 13.5
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 16200.0,
+       "tahmin": 12502.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 11.1
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 17266.0,
+       "tahmin": 12359.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 11.2
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 20365.0,
+       "tahmin": 15622.0,
+       "belirsizlik": 1287.0,
+       "sicaklik_c": 7.1
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 12072.0,
+       "tahmin": 8040.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 14.8
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 6752.0,
+       "tahmin": 7059.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 15.4
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 1340.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 21.8
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 28.5
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 31.3
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 215.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 25.5
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 4021.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 18.1
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 4187.0,
+       "tahmin": 5651.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 16.6
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 16164.0,
+       "tahmin": 13505.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 10.2
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 20405.0,
+       "tahmin": 13859.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 10.0
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 15123.0,
+       "tahmin": 11032.0,
+       "belirsizlik": 1287.0,
+       "sicaklik_c": 11.3
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 15436.0,
+       "tahmin": 11806.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 11.7
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 2468.0,
+       "tahmin": 6595.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2026-05",
+       "donem": "raporlama",
+       "gercek": 1.0,
+       "tahmin": 2358.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 20.1
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 27.3
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2026-08",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 0.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 29.8
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 483.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 25.0
+      },
+      {
+       "ay": "2026-10",
+       "donem": "raporlama",
+       "gercek": 0.0,
+       "tahmin": 3696.0,
+       "belirsizlik": 1354.0,
+       "sicaklik_c": 18.4
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 6948.0,
+       "tahmin": 7541.0,
+       "belirsizlik": 1332.0,
+       "sicaklik_c": 15.0
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 69074,
+       "tahmin": 64037,
+       "tasarruf": -5037,
+       "yuzde": -7.9,
+       "belirsizlik": 4652
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 76806,
+       "tahmin": 67812,
+       "tasarruf": -8994,
+       "yuzde": -13.3,
+       "belirsizlik": 4646
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 11,
+       "gercek": 60381,
+       "tahmin": 57370,
+       "tasarruf": -3011,
+       "yuzde": -5.2,
+       "belirsizlik": 4444
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "itfaiye-merkez-dogalgaz",
+   "ad": "İtfaiye Merkez Grup",
+   "kisa": "İtfaiye Merkez",
+   "enerji": "Doğalgaz",
+   "birim": "m³",
+   "iso_tesis": null,
+   "neden": "Kapsam: AKS istasyonu (ısıtma ve sıcak su). Hava, ilçe merkezinden alındı.",
+   "kaynak": {
+    "dosya": "data/dogalgaz.json",
+    "abone": "d36dc88a",
+    "olusturma": "2026-12-08",
+    "ilk_ay": "2022-01",
+    "son_ay": "2026-11"
+   },
+   "konum": {
+    "lat": 38.42,
+    "lon": 27.142
+   },
+   "hava_son_gun": "2026-12-01",
+   "onerilen_baz": "2022",
+   "hesaplanamayan": [],
+   "sonuclar": [
+    {
+     "baz": {
+      "bas": "2022-01",
+      "bit": "2022-12",
+      "toplam": 34485
+     },
+     "raporlama": {
+      "bas": "2023-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 35.4,
+      "nmbe": 0.0,
+      "r2": 0.854,
+      "ay_sayisi": 12,
+      "parametre": 3,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd",
+        "sabit_gunluk": 24.05,
+        "isitma_denge_c": 24.3,
+        "isitma_egim": 9.77,
+        "sogutma_denge_c": null,
+        "sogutma_egim": null,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 3,
+      "gunluk_r2": 0.756,
+      "gunluk_cvrmse": 40.2
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 310.4
+      },
+      {
+       "c": -4.0,
+       "gunluk": 300.6
+      },
+      {
+       "c": -3.0,
+       "gunluk": 290.9
+      },
+      {
+       "c": -2.0,
+       "gunluk": 281.1
+      },
+      {
+       "c": -1.0,
+       "gunluk": 271.3
+      },
+      {
+       "c": 0.0,
+       "gunluk": 261.6
+      },
+      {
+       "c": 1.0,
+       "gunluk": 251.8
+      },
+      {
+       "c": 2.0,
+       "gunluk": 242.0
+      },
+      {
+       "c": 3.0,
+       "gunluk": 232.2
+      },
+      {
+       "c": 4.0,
+       "gunluk": 222.5
+      },
+      {
+       "c": 5.0,
+       "gunluk": 212.7
+      },
+      {
+       "c": 6.0,
+       "gunluk": 202.9
+      },
+      {
+       "c": 7.0,
+       "gunluk": 193.2
+      },
+      {
+       "c": 8.0,
+       "gunluk": 183.4
+      },
+      {
+       "c": 9.0,
+       "gunluk": 173.6
+      },
+      {
+       "c": 10.0,
+       "gunluk": 163.9
+      },
+      {
+       "c": 11.0,
+       "gunluk": 154.1
+      },
+      {
+       "c": 12.0,
+       "gunluk": 144.3
+      },
+      {
+       "c": 13.0,
+       "gunluk": 134.5
+      },
+      {
+       "c": 14.0,
+       "gunluk": 124.8
+      },
+      {
+       "c": 15.0,
+       "gunluk": 115.0
+      },
+      {
+       "c": 16.0,
+       "gunluk": 105.2
+      },
+      {
+       "c": 17.0,
+       "gunluk": 95.5
+      },
+      {
+       "c": 18.0,
+       "gunluk": 85.7
+      },
+      {
+       "c": 19.0,
+       "gunluk": 75.9
+      },
+      {
+       "c": 20.0,
+       "gunluk": 66.1
+      },
+      {
+       "c": 21.0,
+       "gunluk": 56.4
+      },
+      {
+       "c": 22.0,
+       "gunluk": 46.6
+      },
+      {
+       "c": 23.0,
+       "gunluk": 36.8
+      },
+      {
+       "c": 24.0,
+       "gunluk": 27.1
+      },
+      {
+       "c": 25.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 26.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 27.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 28.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 29.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 30.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 31.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 32.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 33.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 34.0,
+       "gunluk": 24.1
+      },
+      {
+       "c": 35.0,
+       "gunluk": 24.1
+      }
+     ],
+     "uyarilar": [
+      "eemeter.sufficiency_criteria.offcycle_reads_in_billing_monthly_data"
+     ],
+     "aylar": [
+      {
+       "ay": "2022-01",
+       "donem": "baz",
+       "gercek": 5796.0,
+       "tahmin": 5939.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 7.2
+      },
+      {
+       "ay": "2022-02",
+       "donem": "baz",
+       "gercek": 6068.0,
+       "tahmin": 4769.0,
+       "belirsizlik": 441.0,
+       "sicaklik_c": 9.3
+      },
+      {
+       "ay": "2022-03",
+       "donem": "baz",
+       "gercek": 6173.0,
+       "tahmin": 5788.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 7.7
+      },
+      {
+       "ay": "2022-04",
+       "donem": "baz",
+       "gercek": 4620.0,
+       "tahmin": 3063.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 16.3
+      },
+      {
+       "ay": "2022-05",
+       "donem": "baz",
+       "gercek": 1824.0,
+       "tahmin": 1727.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 21.7
+      },
+      {
+       "ay": "2022-06",
+       "donem": "baz",
+       "gercek": 719.0,
+       "tahmin": 771.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 26.5
+      },
+      {
+       "ay": "2022-07",
+       "donem": "baz",
+       "gercek": 745.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2022-08",
+       "donem": "baz",
+       "gercek": 557.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 28.7
+      },
+      {
+       "ay": "2022-09",
+       "donem": "baz",
+       "gercek": 572.0,
+       "tahmin": 1056.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 24.4
+      },
+      {
+       "ay": "2022-10",
+       "donem": "baz",
+       "gercek": 578.0,
+       "tahmin": 2119.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 19.8
+      },
+      {
+       "ay": "2022-11",
+       "donem": "baz",
+       "gercek": 1910.0,
+       "tahmin": 3366.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 15.3
+      },
+      {
+       "ay": "2022-12",
+       "donem": "baz",
+       "gercek": 4923.0,
+       "tahmin": 4395.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 12.3
+      },
+      {
+       "ay": "2023-01",
+       "donem": "raporlama",
+       "gercek": 5595.0,
+       "tahmin": 4956.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 10.4
+      },
+      {
+       "ay": "2023-02",
+       "donem": "raporlama",
+       "gercek": 6214.0,
+       "tahmin": 5052.0,
+       "belirsizlik": 441.0,
+       "sicaklik_c": 8.3
+      },
+      {
+       "ay": "2023-03",
+       "donem": "raporlama",
+       "gercek": 4790.0,
+       "tahmin": 4309.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 12.5
+      },
+      {
+       "ay": "2023-04",
+       "donem": "raporlama",
+       "gercek": 4401.0,
+       "tahmin": 3457.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 15.0
+      },
+      {
+       "ay": "2023-05",
+       "donem": "raporlama",
+       "gercek": 1791.0,
+       "tahmin": 2273.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 19.3
+      },
+      {
+       "ay": "2023-06",
+       "donem": "raporlama",
+       "gercek": 760.0,
+       "tahmin": 1049.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 24.1
+      },
+      {
+       "ay": "2023-07",
+       "donem": "raporlama",
+       "gercek": 737.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 30.2
+      },
+      {
+       "ay": "2023-08",
+       "donem": "raporlama",
+       "gercek": 594.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2023-09",
+       "donem": "raporlama",
+       "gercek": 552.0,
+       "tahmin": 754.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 26.0
+      },
+      {
+       "ay": "2023-10",
+       "donem": "raporlama",
+       "gercek": 661.0,
+       "tahmin": 1704.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 21.1
+      },
+      {
+       "ay": "2023-11",
+       "donem": "raporlama",
+       "gercek": 645.0,
+       "tahmin": 3097.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 16.2
+      },
+      {
+       "ay": "2023-12",
+       "donem": "raporlama",
+       "gercek": 4540.0,
+       "tahmin": 4198.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 12.9
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 6768.0,
+       "tahmin": 5195.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 9.6
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 5710.0,
+       "tahmin": 4344.0,
+       "belirsizlik": 449.0,
+       "sicaklik_c": 11.4
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 5124.0,
+       "tahmin": 4067.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 13.3
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 2499.0,
+       "tahmin": 2206.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 19.2
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 973.0,
+       "tahmin": 1801.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 20.9
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 940.0,
+       "tahmin": 722.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 29.7
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 622.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 31.4
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 717.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 30.1
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 764.0,
+       "tahmin": 887.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 24.9
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 762.0,
+       "tahmin": 2047.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 20.1
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 1363.0,
+       "tahmin": 3903.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 13.5
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 10104.0,
+       "tahmin": 4752.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 11.1
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 6343.0,
+       "tahmin": 4716.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 11.2
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 5950.0,
+       "tahmin": 5379.0,
+       "belirsizlik": 441.0,
+       "sicaklik_c": 7.1
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 3489.0,
+       "tahmin": 3621.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 14.8
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 2122.0,
+       "tahmin": 3334.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 15.4
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 1778.0,
+       "tahmin": 1648.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 21.8
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 740.0,
+       "tahmin": 748.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 28.5
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 688.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 31.3
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 605.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 723.0,
+       "tahmin": 924.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 25.5
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 1035.0,
+       "tahmin": 2623.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 18.1
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 2104.0,
+       "tahmin": 2980.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 16.6
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 4647.0,
+       "tahmin": 5004.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 10.2
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 4530.0,
+       "tahmin": 5093.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 10.0
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 3831.0,
+       "tahmin": 4227.0,
+       "belirsizlik": 441.0,
+       "sicaklik_c": 11.3
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 4667.0,
+       "tahmin": 4578.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 11.7
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 2469.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 931.0,
+       "tahmin": 740.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 27.3
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 237.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2026-08",
+       "donem": "raporlama",
+       "gercek": 133.0,
+       "tahmin": 746.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 29.8
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 121.0,
+       "tahmin": 1084.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 25.0
+      },
+      {
+       "ay": "2026-10",
+       "donem": "raporlama",
+       "gercek": 1151.0,
+       "tahmin": 2523.0,
+       "belirsizlik": 464.0,
+       "sicaklik_c": 18.4
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 3434.0,
+       "tahmin": 3455.0,
+       "belirsizlik": 456.0,
+       "sicaklik_c": 15.0
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2023,
+       "ay_sayisi": 12,
+       "gercek": 31280,
+       "tahmin": 32341,
+       "tasarruf": 1061,
+       "yuzde": 3.3,
+       "belirsizlik": 1592
+      },
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 36346,
+       "tahmin": 31416,
+       "tasarruf": -4930,
+       "yuzde": -15.7,
+       "belirsizlik": 1594
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 30224,
+       "tahmin": 32469,
+       "tasarruf": 2245,
+       "yuzde": 6.9,
+       "belirsizlik": 1592
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 9,
+       "gercek": 19035,
+       "tahmin": 23192,
+       "tasarruf": 4157,
+       "yuzde": 17.9,
+       "belirsizlik": 1377
+      }
+     ]
+    },
+    {
+     "baz": {
+      "bas": "2023-01",
+      "bit": "2023-12",
+      "toplam": 31280
+     },
+     "raporlama": {
+      "bas": "2024-01",
+      "bit": "2026-11"
+     },
+     "uyum": {
+      "cvrmse": 42.0,
+      "nmbe": -0.0,
+      "r2": 0.854,
+      "ay_sayisi": 12,
+      "parametre": 5,
+      "uygun": false
+     },
+     "model": {
+      "alt_modeller": [
+       {
+        "ad": "fw-su_sh_wi",
+        "aciklama": "tüm günler, yaz + geçiş + kış",
+        "tip": "hdd_tidd_cdd",
+        "sabit_gunluk": 21.67,
+        "isitma_denge_c": 22.9,
+        "isitma_egim": 11.35,
+        "sogutma_denge_c": 28.9,
+        "sogutma_egim": 0.04,
+        "yumusatma": false
+       }
+      ],
+      "parametre_sayisi": 5,
+      "gunluk_r2": 0.743,
+      "gunluk_cvrmse": 43.2
+     },
+     "tepki": [
+      {
+       "c": -5.0,
+       "gunluk": 338.8
+      },
+      {
+       "c": -4.0,
+       "gunluk": 327.4
+      },
+      {
+       "c": -3.0,
+       "gunluk": 316.1
+      },
+      {
+       "c": -2.0,
+       "gunluk": 304.7
+      },
+      {
+       "c": -1.0,
+       "gunluk": 293.4
+      },
+      {
+       "c": 0.0,
+       "gunluk": 282.0
+      },
+      {
+       "c": 1.0,
+       "gunluk": 270.7
+      },
+      {
+       "c": 2.0,
+       "gunluk": 259.3
+      },
+      {
+       "c": 3.0,
+       "gunluk": 248.0
+      },
+      {
+       "c": 4.0,
+       "gunluk": 236.7
+      },
+      {
+       "c": 5.0,
+       "gunluk": 225.3
+      },
+      {
+       "c": 6.0,
+       "gunluk": 214.0
+      },
+      {
+       "c": 7.0,
+       "gunluk": 202.6
+      },
+      {
+       "c": 8.0,
+       "gunluk": 191.3
+      },
+      {
+       "c": 9.0,
+       "gunluk": 179.9
+      },
+      {
+       "c": 10.0,
+       "gunluk": 168.6
+      },
+      {
+       "c": 11.0,
+       "gunluk": 157.2
+      },
+      {
+       "c": 12.0,
+       "gunluk": 145.9
+      },
+      {
+       "c": 13.0,
+       "gunluk": 134.5
+      },
+      {
+       "c": 14.0,
+       "gunluk": 123.2
+      },
+      {
+       "c": 15.0,
+       "gunluk": 111.8
+      },
+      {
+       "c": 16.0,
+       "gunluk": 100.5
+      },
+      {
+       "c": 17.0,
+       "gunluk": 89.1
+      },
+      {
+       "c": 18.0,
+       "gunluk": 77.8
+      },
+      {
+       "c": 19.0,
+       "gunluk": 66.4
+      },
+      {
+       "c": 20.0,
+       "gunluk": 55.1
+      },
+      {
+       "c": 21.0,
+       "gunluk": 43.7
+      },
+      {
+       "c": 22.0,
+       "gunluk": 32.4
+      },
+      {
+       "c": 23.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 24.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 25.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 26.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 27.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 28.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 29.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 30.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 31.0,
+       "gunluk": 21.7
+      },
+      {
+       "c": 32.0,
+       "gunluk": 21.8
+      },
+      {
+       "c": 33.0,
+       "gunluk": 21.8
+      },
+      {
+       "c": 34.0,
+       "gunluk": 21.9
+      },
+      {
+       "c": 35.0,
+       "gunluk": 21.9
+      }
+     ],
+     "uyarilar": [
+      "eemeter.sufficiency_criteria.offcycle_reads_in_billing_monthly_data"
+     ],
+     "aylar": [
+      {
+       "ay": "2023-01",
+       "donem": "baz",
+       "gercek": 5595.0,
+       "tahmin": 5082.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 10.4
+      },
+      {
+       "ay": "2023-02",
+       "donem": "baz",
+       "gercek": 6214.0,
+       "tahmin": 5259.0,
+       "belirsizlik": 425.0,
+       "sicaklik_c": 8.3
+      },
+      {
+       "ay": "2023-03",
+       "donem": "baz",
+       "gercek": 4790.0,
+       "tahmin": 4330.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 12.5
+      },
+      {
+       "ay": "2023-04",
+       "donem": "baz",
+       "gercek": 4401.0,
+       "tahmin": 3363.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 15.0
+      },
+      {
+       "ay": "2023-05",
+       "donem": "baz",
+       "gercek": 1791.0,
+       "tahmin": 1982.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 19.3
+      },
+      {
+       "ay": "2023-06",
+       "donem": "baz",
+       "gercek": 760.0,
+       "tahmin": 812.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 24.1
+      },
+      {
+       "ay": "2023-07",
+       "donem": "baz",
+       "gercek": 737.0,
+       "tahmin": 674.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 30.2
+      },
+      {
+       "ay": "2023-08",
+       "donem": "baz",
+       "gercek": 594.0,
+       "tahmin": 673.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2023-09",
+       "donem": "baz",
+       "gercek": 552.0,
+       "tahmin": 650.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 26.0
+      },
+      {
+       "ay": "2023-10",
+       "donem": "baz",
+       "gercek": 661.0,
+       "tahmin": 1306.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 21.1
+      },
+      {
+       "ay": "2023-11",
+       "donem": "baz",
+       "gercek": 645.0,
+       "tahmin": 2951.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 16.2
+      },
+      {
+       "ay": "2023-12",
+       "donem": "baz",
+       "gercek": 4540.0,
+       "tahmin": 4202.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 12.9
+      },
+      {
+       "ay": "2024-01",
+       "donem": "raporlama",
+       "gercek": 6768.0,
+       "tahmin": 5360.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 9.6
+      },
+      {
+       "ay": "2024-02",
+       "donem": "raporlama",
+       "gercek": 5710.0,
+       "tahmin": 4415.0,
+       "belirsizlik": 433.0,
+       "sicaklik_c": 11.4
+      },
+      {
+       "ay": "2024-03",
+       "donem": "raporlama",
+       "gercek": 5124.0,
+       "tahmin": 4050.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 13.3
+      },
+      {
+       "ay": "2024-04",
+       "donem": "raporlama",
+       "gercek": 2499.0,
+       "tahmin": 1920.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 19.2
+      },
+      {
+       "ay": "2024-05",
+       "donem": "raporlama",
+       "gercek": 973.0,
+       "tahmin": 1488.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 20.9
+      },
+      {
+       "ay": "2024-06",
+       "donem": "raporlama",
+       "gercek": 940.0,
+       "tahmin": 651.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 29.7
+      },
+      {
+       "ay": "2024-07",
+       "donem": "raporlama",
+       "gercek": 622.0,
+       "tahmin": 675.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 31.4
+      },
+      {
+       "ay": "2024-08",
+       "donem": "raporlama",
+       "gercek": 717.0,
+       "tahmin": 673.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 30.1
+      },
+      {
+       "ay": "2024-09",
+       "donem": "raporlama",
+       "gercek": 764.0,
+       "tahmin": 689.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 24.9
+      },
+      {
+       "ay": "2024-10",
+       "donem": "raporlama",
+       "gercek": 762.0,
+       "tahmin": 1771.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 20.1
+      },
+      {
+       "ay": "2024-11",
+       "donem": "raporlama",
+       "gercek": 1363.0,
+       "tahmin": 3881.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 13.5
+      },
+      {
+       "ay": "2024-12",
+       "donem": "raporlama",
+       "gercek": 10104.0,
+       "tahmin": 4845.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 11.1
+      },
+      {
+       "ay": "2025-01",
+       "donem": "raporlama",
+       "gercek": 6343.0,
+       "tahmin": 4804.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 11.2
+      },
+      {
+       "ay": "2025-02",
+       "donem": "raporlama",
+       "gercek": 5950.0,
+       "tahmin": 5639.0,
+       "belirsizlik": 425.0,
+       "sicaklik_c": 7.1
+      },
+      {
+       "ay": "2025-03",
+       "donem": "raporlama",
+       "gercek": 3489.0,
+       "tahmin": 3531.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 14.8
+      },
+      {
+       "ay": "2025-04",
+       "donem": "raporlama",
+       "gercek": 2122.0,
+       "tahmin": 3220.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 15.4
+      },
+      {
+       "ay": "2025-05",
+       "donem": "raporlama",
+       "gercek": 1778.0,
+       "tahmin": 1360.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 21.8
+      },
+      {
+       "ay": "2025-06",
+       "donem": "raporlama",
+       "gercek": 740.0,
+       "tahmin": 656.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 28.5
+      },
+      {
+       "ay": "2025-07",
+       "donem": "raporlama",
+       "gercek": 688.0,
+       "tahmin": 675.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 31.3
+      },
+      {
+       "ay": "2025-08",
+       "donem": "raporlama",
+       "gercek": 605.0,
+       "tahmin": 673.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 29.5
+      },
+      {
+       "ay": "2025-09",
+       "donem": "raporlama",
+       "gercek": 723.0,
+       "tahmin": 767.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 25.5
+      },
+      {
+       "ay": "2025-10",
+       "donem": "raporlama",
+       "gercek": 1035.0,
+       "tahmin": 2373.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 18.1
+      },
+      {
+       "ay": "2025-11",
+       "donem": "raporlama",
+       "gercek": 2104.0,
+       "tahmin": 2809.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 16.6
+      },
+      {
+       "ay": "2025-12",
+       "donem": "raporlama",
+       "gercek": 4647.0,
+       "tahmin": 5138.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 10.2
+      },
+      {
+       "ay": "2026-01",
+       "donem": "raporlama",
+       "gercek": 4530.0,
+       "tahmin": 5241.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 10.0
+      },
+      {
+       "ay": "2026-02",
+       "donem": "raporlama",
+       "gercek": 3831.0,
+       "tahmin": 4301.0,
+       "belirsizlik": 425.0,
+       "sicaklik_c": 11.3
+      },
+      {
+       "ay": "2026-03",
+       "donem": "raporlama",
+       "gercek": 4667.0,
+       "tahmin": 4643.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 11.7
+      },
+      {
+       "ay": "2026-04",
+       "donem": "raporlama",
+       "gercek": 2469.0,
+       "tahmin": null,
+       "belirsizlik": null,
+       "sicaklik_c": 15.8
+      },
+      {
+       "ay": "2026-06",
+       "donem": "raporlama",
+       "gercek": 931.0,
+       "tahmin": 651.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 27.3
+      },
+      {
+       "ay": "2026-07",
+       "donem": "raporlama",
+       "gercek": 237.0,
+       "tahmin": 673.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 29.1
+      },
+      {
+       "ay": "2026-08",
+       "donem": "raporlama",
+       "gercek": 133.0,
+       "tahmin": 673.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 29.8
+      },
+      {
+       "ay": "2026-09",
+       "donem": "raporlama",
+       "gercek": 121.0,
+       "tahmin": 927.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 25.0
+      },
+      {
+       "ay": "2026-10",
+       "donem": "raporlama",
+       "gercek": 1151.0,
+       "tahmin": 2256.0,
+       "belirsizlik": 448.0,
+       "sicaklik_c": 18.4
+      },
+      {
+       "ay": "2026-11",
+       "donem": "raporlama",
+       "gercek": 3434.0,
+       "tahmin": 3360.0,
+       "belirsizlik": 440.0,
+       "sicaklik_c": 15.0
+      }
+     ],
+     "yillar": [
+      {
+       "yil": 2024,
+       "ay_sayisi": 12,
+       "gercek": 36346,
+       "tahmin": 30418,
+       "tasarruf": -5928,
+       "yuzde": -19.5,
+       "belirsizlik": 1538
+      },
+      {
+       "yil": 2025,
+       "ay_sayisi": 12,
+       "gercek": 30224,
+       "tahmin": 31645,
+       "tasarruf": 1421,
+       "yuzde": 4.5,
+       "belirsizlik": 1536
+      },
+      {
+       "yil": 2026,
+       "ay_sayisi": 9,
+       "gercek": 19035,
+       "tahmin": 22725,
+       "tasarruf": 3690,
+       "yuzde": 16.2,
+       "belirsizlik": 1329
       }
      ]
     }
