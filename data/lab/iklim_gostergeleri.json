@@ -1,0 +1,1285 @@
+{
+ "guncelleme": "2027-01-02T08:49:43Z",
+ "arac": {
+  "ad": "xclim",
+  "surum": "1.0.2",
+  "lisans": "Apache-2.0",
+  "kaynak": "Ouranos xclim (github.com/Ouranosinc/xclim)"
+ },
+ "hava": {
+  "kaynak": "Open-Meteo.com (ERA5 / ECMWF), CC BY 4.0",
+  "konum": {
+   "ad": "İzmir merkez (Konak)",
+   "lat": 38.42,
+   "lon": 27.14
+  },
+  "degisken": "günlük en yüksek, en düşük, ortalama sıcaklık ve yağış"
+ },
+ "yillar": {
+  "ilk": 1991,
+  "son": 2025,
+  "sayi": 35
+ },
+ "normal": {
+  "bas": 1991,
+  "bit": 2020
+ },
+ "gostergeler": [
+  {
+   "id": "isitma_dg",
+   "ad": "Isıtma derece-günü",
+   "birim": "°C·gün",
+   "aciklama": "Günlük ortalama 15 °C'nin altında kalan derecelerin toplamı; doğalgaz ihtiyacıyla orantılı.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 998.0
+    },
+    {
+     "yil": 1992,
+     "deger": 1190.0
+    },
+    {
+     "yil": 1993,
+     "deger": 1056.0
+    },
+    {
+     "yil": 1994,
+     "deger": 883.0
+    },
+    {
+     "yil": 1995,
+     "deger": 864.0
+    },
+    {
+     "yil": 1996,
+     "deger": 956.0
+    },
+    {
+     "yil": 1997,
+     "deger": 1016.0
+    },
+    {
+     "yil": 1998,
+     "deger": 891.0
+    },
+    {
+     "yil": 1999,
+     "deger": 690.0
+    },
+    {
+     "yil": 2000,
+     "deger": 996.0
+    },
+    {
+     "yil": 2001,
+     "deger": 809.0
+    },
+    {
+     "yil": 2002,
+     "deger": 865.0
+    },
+    {
+     "yil": 2003,
+     "deger": 1100.0
+    },
+    {
+     "yil": 2004,
+     "deger": 948.0
+    },
+    {
+     "yil": 2005,
+     "deger": 897.0
+    },
+    {
+     "yil": 2006,
+     "deger": 990.0
+    },
+    {
+     "yil": 2007,
+     "deger": 870.0
+    },
+    {
+     "yil": 2008,
+     "deger": 831.0
+    },
+    {
+     "yil": 2009,
+     "deger": 715.0
+    },
+    {
+     "yil": 2010,
+     "deger": 581.0
+    },
+    {
+     "yil": 2011,
+     "deger": 1106.0
+    },
+    {
+     "yil": 2012,
+     "deger": 950.0
+    },
+    {
+     "yil": 2013,
+     "deger": 766.0
+    },
+    {
+     "yil": 2014,
+     "deger": 565.0
+    },
+    {
+     "yil": 2015,
+     "deger": 885.0
+    },
+    {
+     "yil": 2016,
+     "deger": 821.0
+    },
+    {
+     "yil": 2017,
+     "deger": 711.0
+    },
+    {
+     "yil": 2018,
+     "deger": 546.0
+    },
+    {
+     "yil": 2019,
+     "deger": 610.0
+    },
+    {
+     "yil": 2020,
+     "deger": 618.0
+    },
+    {
+     "yil": 2021,
+     "deger": 620.0
+    },
+    {
+     "yil": 2022,
+     "deger": 763.0
+    },
+    {
+     "yil": 2023,
+     "deger": 537.0
+    },
+    {
+     "yil": 2024,
+     "deger": 518.0
+    },
+    {
+     "yil": 2025,
+     "deger": 590.0
+    }
+   ],
+   "normal": 858.0,
+   "son10": 633.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": -224.0,
+   "fark_yuzde": -26.1,
+   "egilim_on_yil": -131.1
+  },
+  {
+   "id": "sogutma_dg",
+   "ad": "Soğutma derece-günü",
+   "birim": "°C·gün",
+   "aciklama": "Günlük ortalama 22 °C'nin üstündeki derecelerin toplamı; klima yüküyle orantılı.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 461.0
+    },
+    {
+     "yil": 1992,
+     "deger": 459.0
+    },
+    {
+     "yil": 1993,
+     "deger": 496.0
+    },
+    {
+     "yil": 1994,
+     "deger": 674.0
+    },
+    {
+     "yil": 1995,
+     "deger": 518.0
+    },
+    {
+     "yil": 1996,
+     "deger": 492.0
+    },
+    {
+     "yil": 1997,
+     "deger": 414.0
+    },
+    {
+     "yil": 1998,
+     "deger": 552.0
+    },
+    {
+     "yil": 1999,
+     "deger": 622.0
+    },
+    {
+     "yil": 2000,
+     "deger": 653.0
+    },
+    {
+     "yil": 2001,
+     "deger": 649.0
+    },
+    {
+     "yil": 2002,
+     "deger": 542.0
+    },
+    {
+     "yil": 2003,
+     "deger": 631.0
+    },
+    {
+     "yil": 2004,
+     "deger": 542.0
+    },
+    {
+     "yil": 2005,
+     "deger": 536.0
+    },
+    {
+     "yil": 2006,
+     "deger": 622.0
+    },
+    {
+     "yil": 2007,
+     "deger": 748.0
+    },
+    {
+     "yil": 2008,
+     "deger": 701.0
+    },
+    {
+     "yil": 2009,
+     "deger": 579.0
+    },
+    {
+     "yil": 2010,
+     "deger": 679.0
+    },
+    {
+     "yil": 2011,
+     "deger": 609.0
+    },
+    {
+     "yil": 2012,
+     "deger": 780.0
+    },
+    {
+     "yil": 2013,
+     "deger": 652.0
+    },
+    {
+     "yil": 2014,
+     "deger": 563.0
+    },
+    {
+     "yil": 2015,
+     "deger": 673.0
+    },
+    {
+     "yil": 2016,
+     "deger": 711.0
+    },
+    {
+     "yil": 2017,
+     "deger": 650.0
+    },
+    {
+     "yil": 2018,
+     "deger": 711.0
+    },
+    {
+     "yil": 2019,
+     "deger": 686.0
+    },
+    {
+     "yil": 2020,
+     "deger": 721.0
+    },
+    {
+     "yil": 2021,
+     "deger": 687.0
+    },
+    {
+     "yil": 2022,
+     "deger": 706.0
+    },
+    {
+     "yil": 2023,
+     "deger": 695.0
+    },
+    {
+     "yil": 2024,
+     "deger": 907.0
+    },
+    {
+     "yil": 2025,
+     "deger": 869.0
+    }
+   ],
+   "normal": 611.0,
+   "son10": 734.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": 123.0,
+   "fark_yuzde": 20.2,
+   "egilim_on_yil": 82.0
+  },
+  {
+   "id": "sicak_gun",
+   "ad": "Çok sıcak gün (en yüksek > 35 °C)",
+   "birim": "gün",
+   "aciklama": "En yüksek sıcaklığın 35 °C'nin üstüne çıktığı gün sayısı.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 23.0
+    },
+    {
+     "yil": 1992,
+     "deger": 25.0
+    },
+    {
+     "yil": 1993,
+     "deger": 31.0
+    },
+    {
+     "yil": 1994,
+     "deger": 46.0
+    },
+    {
+     "yil": 1995,
+     "deger": 17.0
+    },
+    {
+     "yil": 1996,
+     "deger": 27.0
+    },
+    {
+     "yil": 1997,
+     "deger": 16.0
+    },
+    {
+     "yil": 1998,
+     "deger": 42.0
+    },
+    {
+     "yil": 1999,
+     "deger": 36.0
+    },
+    {
+     "yil": 2000,
+     "deger": 53.0
+    },
+    {
+     "yil": 2001,
+     "deger": 48.0
+    },
+    {
+     "yil": 2002,
+     "deger": 28.0
+    },
+    {
+     "yil": 2003,
+     "deger": 58.0
+    },
+    {
+     "yil": 2004,
+     "deger": 44.0
+    },
+    {
+     "yil": 2005,
+     "deger": 35.0
+    },
+    {
+     "yil": 2006,
+     "deger": 52.0
+    },
+    {
+     "yil": 2007,
+     "deger": 61.0
+    },
+    {
+     "yil": 2008,
+     "deger": 68.0
+    },
+    {
+     "yil": 2009,
+     "deger": 42.0
+    },
+    {
+     "yil": 2010,
+     "deger": 54.0
+    },
+    {
+     "yil": 2011,
+     "deger": 54.0
+    },
+    {
+     "yil": 2012,
+     "deger": 69.0
+    },
+    {
+     "yil": 2013,
+     "deger": 51.0
+    },
+    {
+     "yil": 2014,
+     "deger": 37.0
+    },
+    {
+     "yil": 2015,
+     "deger": 51.0
+    },
+    {
+     "yil": 2016,
+     "deger": 60.0
+    },
+    {
+     "yil": 2017,
+     "deger": 44.0
+    },
+    {
+     "yil": 2018,
+     "deger": 35.0
+    },
+    {
+     "yil": 2019,
+     "deger": 41.0
+    },
+    {
+     "yil": 2020,
+     "deger": 50.0
+    },
+    {
+     "yil": 2021,
+     "deger": 46.0
+    },
+    {
+     "yil": 2022,
+     "deger": 39.0
+    },
+    {
+     "yil": 2023,
+     "deger": 45.0
+    },
+    {
+     "yil": 2024,
+     "deger": 80.0
+    },
+    {
+     "yil": 2025,
+     "deger": 70.0
+    }
+   ],
+   "normal": 43.0,
+   "son10": 51.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": 8.0,
+   "fark_yuzde": 17.9,
+   "egilim_on_yil": 8.3
+  },
+  {
+   "id": "tropik_gece",
+   "ad": "Tropik gece (en düşük > 20 °C)",
+   "birim": "gün",
+   "aciklama": "Gece en düşük sıcaklığın 20 °C'nin üstünde kaldığı gün; binalar gece soğuyamaz.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 59.0
+    },
+    {
+     "yil": 1992,
+     "deger": 55.0
+    },
+    {
+     "yil": 1993,
+     "deger": 52.0
+    },
+    {
+     "yil": 1994,
+     "deger": 82.0
+    },
+    {
+     "yil": 1995,
+     "deger": 76.0
+    },
+    {
+     "yil": 1996,
+     "deger": 54.0
+    },
+    {
+     "yil": 1997,
+     "deger": 50.0
+    },
+    {
+     "yil": 1998,
+     "deger": 58.0
+    },
+    {
+     "yil": 1999,
+     "deger": 76.0
+    },
+    {
+     "yil": 2000,
+     "deger": 58.0
+    },
+    {
+     "yil": 2001,
+     "deger": 71.0
+    },
+    {
+     "yil": 2002,
+     "deger": 68.0
+    },
+    {
+     "yil": 2003,
+     "deger": 69.0
+    },
+    {
+     "yil": 2004,
+     "deger": 55.0
+    },
+    {
+     "yil": 2005,
+     "deger": 63.0
+    },
+    {
+     "yil": 2006,
+     "deger": 66.0
+    },
+    {
+     "yil": 2007,
+     "deger": 83.0
+    },
+    {
+     "yil": 2008,
+     "deger": 81.0
+    },
+    {
+     "yil": 2009,
+     "deger": 63.0
+    },
+    {
+     "yil": 2010,
+     "deger": 80.0
+    },
+    {
+     "yil": 2011,
+     "deger": 66.0
+    },
+    {
+     "yil": 2012,
+     "deger": 86.0
+    },
+    {
+     "yil": 2013,
+     "deger": 71.0
+    },
+    {
+     "yil": 2014,
+     "deger": 76.0
+    },
+    {
+     "yil": 2015,
+     "deger": 83.0
+    },
+    {
+     "yil": 2016,
+     "deger": 90.0
+    },
+    {
+     "yil": 2017,
+     "deger": 95.0
+    },
+    {
+     "yil": 2018,
+     "deger": 110.0
+    },
+    {
+     "yil": 2019,
+     "deger": 97.0
+    },
+    {
+     "yil": 2020,
+     "deger": 109.0
+    },
+    {
+     "yil": 2021,
+     "deger": 89.0
+    },
+    {
+     "yil": 2022,
+     "deger": 114.0
+    },
+    {
+     "yil": 2023,
+     "deger": 91.0
+    },
+    {
+     "yil": 2024,
+     "deger": 110.0
+    },
+    {
+     "yil": 2025,
+     "deger": 107.0
+    }
+   ],
+   "normal": 73.0,
+   "son10": 101.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": 28.0,
+   "fark_yuzde": 37.9,
+   "egilim_on_yil": 14.9
+  },
+  {
+   "id": "don_gunu",
+   "ad": "Don günü (en düşük < 0 °C)",
+   "birim": "gün",
+   "aciklama": "En düşük sıcaklığın 0 °C'nin altına indiği gün sayısı.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 25.0
+    },
+    {
+     "yil": 1992,
+     "deger": 44.0
+    },
+    {
+     "yil": 1993,
+     "deger": 26.0
+    },
+    {
+     "yil": 1994,
+     "deger": 8.0
+    },
+    {
+     "yil": 1995,
+     "deger": 7.0
+    },
+    {
+     "yil": 1996,
+     "deger": 15.0
+    },
+    {
+     "yil": 1997,
+     "deger": 13.0
+    },
+    {
+     "yil": 1998,
+     "deger": 9.0
+    },
+    {
+     "yil": 1999,
+     "deger": 3.0
+    },
+    {
+     "yil": 2000,
+     "deger": 24.0
+    },
+    {
+     "yil": 2001,
+     "deger": 13.0
+    },
+    {
+     "yil": 2002,
+     "deger": 21.0
+    },
+    {
+     "yil": 2003,
+     "deger": 19.0
+    },
+    {
+     "yil": 2004,
+     "deger": 24.0
+    },
+    {
+     "yil": 2005,
+     "deger": 17.0
+    },
+    {
+     "yil": 2006,
+     "deger": 26.0
+    },
+    {
+     "yil": 2007,
+     "deger": 13.0
+    },
+    {
+     "yil": 2008,
+     "deger": 22.0
+    },
+    {
+     "yil": 2009,
+     "deger": 7.0
+    },
+    {
+     "yil": 2010,
+     "deger": 10.0
+    },
+    {
+     "yil": 2011,
+     "deger": 12.0
+    },
+    {
+     "yil": 2012,
+     "deger": 24.0
+    },
+    {
+     "yil": 2013,
+     "deger": 11.0
+    },
+    {
+     "yil": 2014,
+     "deger": 0.0
+    },
+    {
+     "yil": 2015,
+     "deger": 9.0
+    },
+    {
+     "yil": 2016,
+     "deger": 21.0
+    },
+    {
+     "yil": 2017,
+     "deger": 11.0
+    },
+    {
+     "yil": 2018,
+     "deger": 0.0
+    },
+    {
+     "yil": 2019,
+     "deger": 2.0
+    },
+    {
+     "yil": 2020,
+     "deger": 1.0
+    },
+    {
+     "yil": 2021,
+     "deger": 5.0
+    },
+    {
+     "yil": 2022,
+     "deger": 10.0
+    },
+    {
+     "yil": 2023,
+     "deger": 2.0
+    },
+    {
+     "yil": 2024,
+     "deger": 0.0
+    },
+    {
+     "yil": 2025,
+     "deger": 4.0
+    }
+   ],
+   "normal": 15.0,
+   "son10": 6.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": -9.0,
+   "fark_yuzde": -61.6,
+   "egilim_on_yil": -5.6
+  },
+  {
+   "id": "yagis",
+   "ad": "Yıllık toplam yağış",
+   "birim": "mm",
+   "aciklama": "Yıl içindeki toplam yağış.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 512.0
+    },
+    {
+     "yil": 1992,
+     "deger": 429.0
+    },
+    {
+     "yil": 1993,
+     "deger": 638.0
+    },
+    {
+     "yil": 1994,
+     "deger": 652.0
+    },
+    {
+     "yil": 1995,
+     "deger": 837.0
+    },
+    {
+     "yil": 1996,
+     "deger": 748.0
+    },
+    {
+     "yil": 1997,
+     "deger": 724.0
+    },
+    {
+     "yil": 1998,
+     "deger": 888.0
+    },
+    {
+     "yil": 1999,
+     "deger": 743.0
+    },
+    {
+     "yil": 2000,
+     "deger": 511.0
+    },
+    {
+     "yil": 2001,
+     "deger": 882.0
+    },
+    {
+     "yil": 2002,
+     "deger": 655.0
+    },
+    {
+     "yil": 2003,
+     "deger": 745.0
+    },
+    {
+     "yil": 2004,
+     "deger": 556.0
+    },
+    {
+     "yil": 2005,
+     "deger": 939.0
+    },
+    {
+     "yil": 2006,
+     "deger": 579.0
+    },
+    {
+     "yil": 2007,
+     "deger": 671.0
+    },
+    {
+     "yil": 2008,
+     "deger": 453.0
+    },
+    {
+     "yil": 2009,
+     "deger": 1057.0
+    },
+    {
+     "yil": 2010,
+     "deger": 960.0
+    },
+    {
+     "yil": 2011,
+     "deger": 684.0
+    },
+    {
+     "yil": 2012,
+     "deger": 772.0
+    },
+    {
+     "yil": 2013,
+     "deger": 807.0
+    },
+    {
+     "yil": 2014,
+     "deger": 866.0
+    },
+    {
+     "yil": 2015,
+     "deger": 747.0
+    },
+    {
+     "yil": 2016,
+     "deger": 721.0
+    },
+    {
+     "yil": 2017,
+     "deger": 654.0
+    },
+    {
+     "yil": 2018,
+     "deger": 554.0
+    },
+    {
+     "yil": 2019,
+     "deger": 656.0
+    },
+    {
+     "yil": 2020,
+     "deger": 558.0
+    },
+    {
+     "yil": 2021,
+     "deger": 894.0
+    },
+    {
+     "yil": 2022,
+     "deger": 418.0
+    },
+    {
+     "yil": 2023,
+     "deger": 880.0
+    },
+    {
+     "yil": 2024,
+     "deger": 614.0
+    },
+    {
+     "yil": 2025,
+     "deger": 524.0
+    }
+   ],
+   "normal": 707.0,
+   "son10": 647.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": -59.0,
+   "fark_yuzde": -8.4,
+   "egilim_on_yil": 1.8
+  },
+  {
+   "id": "kurak_donem",
+   "ad": "En uzun kurak dönem",
+   "birim": "gün",
+   "aciklama": "Günlük yağışın 1 mm'nin altında kaldığı en uzun kesintisiz dönem.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 60.0
+    },
+    {
+     "yil": 1992,
+     "deger": 41.0
+    },
+    {
+     "yil": 1993,
+     "deger": 82.0
+    },
+    {
+     "yil": 1994,
+     "deger": 69.0
+    },
+    {
+     "yil": 1995,
+     "deger": 58.0
+    },
+    {
+     "yil": 1996,
+     "deger": 33.0
+    },
+    {
+     "yil": 1997,
+     "deger": 48.0
+    },
+    {
+     "yil": 1998,
+     "deger": 67.0
+    },
+    {
+     "yil": 1999,
+     "deger": 47.0
+    },
+    {
+     "yil": 2000,
+     "deger": 83.0
+    },
+    {
+     "yil": 2001,
+     "deger": 40.0
+    },
+    {
+     "yil": 2002,
+     "deger": 38.0
+    },
+    {
+     "yil": 2003,
+     "deger": 105.0
+    },
+    {
+     "yil": 2004,
+     "deger": 69.0
+    },
+    {
+     "yil": 2005,
+     "deger": 39.0
+    },
+    {
+     "yil": 2006,
+     "deger": 58.0
+    },
+    {
+     "yil": 2007,
+     "deger": 77.0
+    },
+    {
+     "yil": 2008,
+     "deger": 79.0
+    },
+    {
+     "yil": 2009,
+     "deger": 37.0
+    },
+    {
+     "yil": 2010,
+     "deger": 23.0
+    },
+    {
+     "yil": 2011,
+     "deger": 96.0
+    },
+    {
+     "yil": 2012,
+     "deger": 66.0
+    },
+    {
+     "yil": 2013,
+     "deger": 47.0
+    },
+    {
+     "yil": 2014,
+     "deger": 26.0
+    },
+    {
+     "yil": 2015,
+     "deger": 39.0
+    },
+    {
+     "yil": 2016,
+     "deger": 41.0
+    },
+    {
+     "yil": 2017,
+     "deger": 39.0
+    },
+    {
+     "yil": 2018,
+     "deger": 59.0
+    },
+    {
+     "yil": 2019,
+     "deger": 60.0
+    },
+    {
+     "yil": 2020,
+     "deger": 50.0
+    },
+    {
+     "yil": 2021,
+     "deger": 97.0
+    },
+    {
+     "yil": 2022,
+     "deger": 73.0
+    },
+    {
+     "yil": 2023,
+     "deger": 55.0
+    },
+    {
+     "yil": 2024,
+     "deger": 47.0
+    },
+    {
+     "yil": 2025,
+     "deger": 125.0
+    }
+   ],
+   "normal": 56.0,
+   "son10": 65.0,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": 9.0,
+   "fark_yuzde": 15.6,
+   "egilim_on_yil": 2.5
+  },
+  {
+   "id": "ort_sicaklik",
+   "ad": "Yıllık ortalama sıcaklık",
+   "birim": "°C",
+   "aciklama": "Günlük ortalama sıcaklıkların yıllık ortalaması.",
+   "yillar": [
+    {
+     "yil": 1991,
+     "deger": 16.5
+    },
+    {
+     "yil": 1992,
+     "deger": 16.2
+    },
+    {
+     "yil": 1993,
+     "deger": 16.7
+    },
+    {
+     "yil": 1994,
+     "deger": 17.7
+    },
+    {
+     "yil": 1995,
+     "deger": 16.9
+    },
+    {
+     "yil": 1996,
+     "deger": 16.7
+    },
+    {
+     "yil": 1997,
+     "deger": 16.2
+    },
+    {
+     "yil": 1998,
+     "deger": 17.2
+    },
+    {
+     "yil": 1999,
+     "deger": 18.2
+    },
+    {
+     "yil": 2000,
+     "deger": 17.2
+    },
+    {
+     "yil": 2001,
+     "deger": 17.8
+    },
+    {
+     "yil": 2002,
+     "deger": 17.1
+    },
+    {
+     "yil": 2003,
+     "deger": 17.0
+    },
+    {
+     "yil": 2004,
+     "deger": 17.3
+    },
+    {
+     "yil": 2005,
+     "deger": 17.1
+    },
+    {
+     "yil": 2006,
+     "deger": 17.0
+    },
+    {
+     "yil": 2007,
+     "deger": 17.9
+    },
+    {
+     "yil": 2008,
+     "deger": 17.8
+    },
+    {
+     "yil": 2009,
+     "deger": 17.9
+    },
+    {
+     "yil": 2010,
+     "deger": 18.6
+    },
+    {
+     "yil": 2011,
+     "deger": 16.5
+    },
+    {
+     "yil": 2012,
+     "deger": 18.0
+    },
+    {
+     "yil": 2013,
+     "deger": 17.9
+    },
+    {
+     "yil": 2014,
+     "deger": 18.1
+    },
+    {
+     "yil": 2015,
+     "deger": 17.7
+    },
+    {
+     "yil": 2016,
+     "deger": 18.0
+    },
+    {
+     "yil": 2017,
+     "deger": 18.1
+    },
+    {
+     "yil": 2018,
+     "deger": 19.1
+    },
+    {
+     "yil": 2019,
+     "deger": 18.7
+    },
+    {
+     "yil": 2020,
+     "deger": 18.5
+    },
+    {
+     "yil": 2021,
+     "deger": 18.5
+    },
+    {
+     "yil": 2022,
+     "deger": 18.3
+    },
+    {
+     "yil": 2023,
+     "deger": 18.9
+    },
+    {
+     "yil": 2024,
+     "deger": 19.7
+    },
+    {
+     "yil": 2025,
+     "deger": 19.3
+    }
+   ],
+   "normal": 17.5,
+   "son10": 18.7,
+   "son10_aralik": [
+    2016,
+    2025
+   ],
+   "fark": 1.2,
+   "fark_yuzde": null,
+   "egilim_on_yil": 0.72
+  }
+ ]
+}
