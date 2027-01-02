@@ -1,5 +1,5 @@
 {
- "guncelleme": "2027-01-02T09:25:25Z",
+ "guncelleme": "2027-01-02T11:13:13Z",
  "arac": {
   "ad": "GEOPHIRES-X",
   "surum": "3.9.8",
@@ -189,6 +189,14 @@
     "gaz_m3": 30224,
     "isi_gwh": 0.26,
     "saha_payi_yuzde": 0.4
+   },
+   {
+    "id": "kulturpark",
+    "ad": "Kültürpark",
+    "yil": 2025,
+    "gaz_m3": 216743,
+    "isi_gwh": 1.87,
+    "saha_payi_yuzde": 3.0
    }
   ],
   "kurum_isi_gwh": 12.9,
