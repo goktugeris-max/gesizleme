@@ -40,6 +40,10 @@ GECIKME_GUN = 6                       # ERA5 gecikmesi
 ILK_YIL = int(os.environ.get("PVLIB_ILK_YIL", "2022"))   # API yükünü sınırlamak için aylık geçmiş bu yıldan başlar
 GUNLUK_SAKLA = 400
 GUNLUK_EN_ERKEN_SAAT = 15             # okuması bu saatten önce olan gün kaydedilmez (gün yarım kalmış olur)
+# Aylık çekim süre bütçesi (dk): iş akışındaki 45 dk adım sınırına takılmadan düzgün durur, kalan aylar sonraki gece.
+# 2.1.2027 gecesi arşiv API'si isteklerin yaklaşık üçte birinde 120 sn yanıt vermedi ve adım 45 dk'da kesildi.
+SURE_BUTCE_DK = float(os.environ.get("PVLIB_SURE_DK", "38"))
+TEKRAR_BEKLE_SN = 60                  # zaman aşımına uğrayan istekler çalıştırma sonunda bu kadar beklenip bir kez daha denenir
 
 VARSAYILAN_EGIM, VARSAYILAN_YON = 30, 0
 ALBEDO = 0.2
@@ -207,8 +211,10 @@ def eksik_aylar(kayit, yil0, son_tam):
 
 # ---------------- İşler ----------------
 
-def aylik_guncelle(veri, liste, bugun, cek=arsiv_cek, bekle=True, ara_kayit=None):
+def aylik_guncelle(veri, liste, bugun, cek=arsiv_cek, bekle=True, ara_kayit=None, butce_sn=None, saat=time.monotonic):
     son_tam = son_tam_ay(bugun)
+    butce_sn = SURE_BUTCE_DK * 60 if butce_sn is None else butce_sn
+    t0 = saat()
     aylik, prm = veri.setdefault("aylik", {}), veri.setdefault("parametre", {})
     gorevler = []
     for s in liste:
@@ -220,29 +226,57 @@ def aylik_guncelle(veri, liste, bugun, cek=arsiv_cek, bekle=True, ara_kayit=None
         for yil in sorted({y for y, _ in eksik}, reverse=True):
             gorevler.append((yil, s, kayit, [a for y, a in eksik if y == yil]))
     gorevler.sort(key=lambda g: -g[0])              # önce en yeni yıllar
+    yeni, basarisiz = 0, []
+    for tur in (1, 2):                                # 2. tur: 1. turda hata veren istekler bir kez daha
+        if tur == 2:
+            if not basarisiz:
+                break
+            if saat() - t0 + TEKRAR_BEKLE_SN > butce_sn:
+                print(f"UYARI: süre bütçesi doldu, {len(basarisiz)} istek sonraki çalıştırmada", flush=True)
+                return yeni, True
+            print(f"{len(basarisiz)} istek hata verdi; {TEKRAR_BEKLE_SN} sn sonra bir kez daha denenecek", flush=True)
+            if bekle:
+                time.sleep(TEKRAR_BEKLE_SN)
+            gorevler, basarisiz = basarisiz, []
+        for g in gorevler:
+            if saat() - t0 > butce_sn:
+                print("UYARI: süre bütçesi doldu, kalan aylar sonraki çalıştırmada", flush=True)
+                return yeni, True
+            n, durdu = _aylik_gorev(veri, g, son_tam, cek, bekle, ara_kayit)
+            if durdu:
+                return yeni + n, True
+            if n is None:
+                basarisiz.append(g)
+            else:
+                yeni += n
+    return yeni, False
+
+
+def _aylik_gorev(veri, gorev, son_tam, cek, bekle, ara_kayit):
+    """Tek santral-yıl isteği. Dönüş: (yeni ay sayısı ya da hata ise None, API sınırı mı)."""
+    yil, s, kayit, aylar = gorev
     yeni = 0
-    for yil, s, kayit, aylar in gorevler:
-        bas = date(yil, min(aylar), 1)
-        son = date(yil, 12, 31) if yil < son_tam[0] else (date(yil, son_tam[1], 28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-        print(f"{s['id']} {yil}: {bas} → {son}", flush=True)
-        try:
-            js = cek(s["lat"], s["lon"], bas, son)
-        except GunlukSinir as e:
-            print("UYARI: API sınırına ulaşıldı, kalan aylar sonraki çalıştırmada:", e, flush=True)
-            return yeni, True
-        except Exception as e:  # tek santralin hatası diğerlerini durdurmasın
-            print(f"  hata: {e}", flush=True)
-            continue
-        m = model_saatlik(json_to_df(js), s["lat"], s["lon"], js.get("elevation"), s["egim"], s["yon"], s["kwp"])
-        for (y, a), (e, poa) in aylara_topla(m).items():
-            if y == yil and a in aylar:
-                d = kayit.setdefault(str(y), {"e": [None] * 12, "poa": [None] * 12})
-                d["e"][a - 1], d["poa"][a - 1] = e, poa
-                yeni += 1
-        if ara_kayit:
-            ara_kayit(veri)                           # iş yarıda kalsa bile o ana kadarki aylar korunur
-        if bekle:
-            time.sleep(max(1.5, (son - bas).days / 14 / 9))
+    bas = date(yil, min(aylar), 1)
+    son = date(yil, 12, 31) if yil < son_tam[0] else (date(yil, son_tam[1], 28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    print(f"{s['id']} {yil}: {bas} → {son}", flush=True)
+    try:
+        js = cek(s["lat"], s["lon"], bas, son)
+    except GunlukSinir as e:
+        print("UYARI: API sınırına ulaşıldı, kalan aylar sonraki çalıştırmada:", e, flush=True)
+        return 0, True
+    except Exception as e:  # tek santralin hatası diğerlerini durdurmasın
+        print(f"  hata: {e}", flush=True)
+        return None, False
+    m = model_saatlik(json_to_df(js), s["lat"], s["lon"], js.get("elevation"), s["egim"], s["yon"], s["kwp"])
+    for (y, a), (e, poa) in aylara_topla(m).items():
+        if y == yil and a in aylar:
+            d = kayit.setdefault(str(y), {"e": [None] * 12, "poa": [None] * 12})
+            d["e"][a - 1], d["poa"][a - 1] = e, poa
+            yeni += 1
+    if ara_kayit:
+        ara_kayit(veri)                           # iş yarıda kalsa bile o ana kadarki aylar korunur
+    if bekle:
+        time.sleep(max(1.5, (son - bas).days / 14 / 9))
     return yeni, False
 
 
