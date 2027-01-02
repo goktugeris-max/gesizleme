@@ -36,6 +36,10 @@
   {
    "id": "itfaiye-merkez", "ad": "İtfaiye Merkez Grup", "kisa": "İtfaiye Merkez", "ilce": "Konak",
    "gaz": [{"abone": "d36dc88a", "ad": "AKS istasyonu", "kullanim": "karma"}]
+  },
+  {
+   "id": "kulturpark", "ad": "Kültürpark Ana Hizmet Binası (holler)", "kisa": "Kültürpark", "ilce": "Konak",
+   "gaz": [{"abone": "bbaa210c", "ad": "Ana hizmet binası", "kullanim": "isitma"}]
   }
  ]
 }
