@@ -44,11 +44,11 @@
       ? `<div><div class="et">${esc(baslik)}</div><div class="dg">–</div><div class="al">${esc(s.hata)}</div></div>`
       : `<div><div class="et">${esc(baslik)}</div><div class="dg">${sayi(s.toplam_sondaj_m)} <small>m sondaj</small></div>
          <div class="al">${s.kuyu_sayisi} kuyu × ${sayi(s.kuyu_boyu_m, 0)} m (${esc(s.yerlesim)}, yaklaşık ${sayi(s.alan_m2)} m² alan)</div></div>`;
-    const duy = T.duyarlilik ? T.duyarlilik.map((d, i) => {
-      const h = (H.duyarlilik || [])[i] || {};
-      return `<tr><td>${sayi(d.iletkenlik, 1)} W/mK${d.iletkenlik === v.zemin_iletkenlik_w_mk ? ' <span class="kucuk">(varsayılan)</span>' : ''}</td>
+    const duy = (T.duyarlilik || H.duyarlilik || []).map(({ iletkenlik }, i) => {
+      const d = (T.duyarlilik || [])[i] || {}, h = (H.duyarlilik || [])[i] || {};
+      return `<tr><td>${sayi(iletkenlik, 1)} W/mK${iletkenlik === v.zemin_iletkenlik_w_mk ? ' <span class="kucuk">(varsayılan)</span>' : ''}</td>
         <td>${d.kuyu ?? '–'}</td><td>${sayi(d.toplam_m)}</td><td>${h.kuyu ?? '–'}</td><td>${sayi(h.toplam_m)}</td></tr>`;
-    }).join('') : '';
+    }).join('');
 
     el.innerHTML = `
       <section class="panel">
@@ -77,7 +77,7 @@
       <section class="panel"><h3>Zemin ısıl iletkenliğine göre toplam sondaj</h3>
         <div class="kaydir"><table>
           <thead><tr><th>Zemin iletkenliği</th><th>Tam: kuyu</th><th>Tam: toplam m</th><th>Hibrit: kuyu</th><th>Hibrit: toplam m</th></tr></thead>
-          <tbody>${duy || '<tr><td colspan="5">Isının tamamı bu kuyu sınırına sığmadığı için duyarlılık hesaplanmadı</td></tr>'}</tbody></table></div>
+          <tbody>${duy || '<tr><td colspan="5">İhtiyaç bu kuyu sınırına sığmadığı için hesaplanmadı</td></tr>'}</tbody></table></div>
         <p class="kucuk">Zemin iletkenliği sahada ısıl tepki testiyle (TRT) ölçülmeden bilinmez; sonuç bu aralıkta değişir.</p>
       </section>
       <section class="panel">

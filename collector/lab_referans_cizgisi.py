@@ -105,11 +105,18 @@ def sonraki_ay(ay):
 
 def sicaklik_cek(lat, lon, bas, bit):
     """Saatlik 2 m sıcaklık (°C), yerel saat. 429'da bekleyip yeniden dener."""
-    for _ in range(4):
-        r = requests.get(ARSIV_URL, params={
+    for deneme in range(4):
+        try:
+            r = requests.get(ARSIV_URL, params={
             "latitude": lat, "longitude": lon, "start_date": bas.isoformat(), "end_date": bit.isoformat(),
             "hourly": "temperature_2m", "timezone": TZ,
-        }, timeout=180)
+        }, timeout=90)
+        except (requests.Timeout, requests.ConnectionError) as e:   # servis ara sıra yanıt vermiyor
+            if deneme == 3:
+                raise
+            print(f"  {type(e).__name__}; 20 sn beklenip yeniden denenecek", flush=True)
+            time.sleep(20)
+            continue
         if r.status_code == 200:
             js = r.json()["hourly"]
             s = pd.Series(js["temperature_2m"], index=pd.to_datetime(js["time"]), dtype="float64")

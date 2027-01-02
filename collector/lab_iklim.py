@@ -71,11 +71,18 @@ GOSTERGELER = [
 
 
 def gunluk_cek(lat, lon, bas, bit):
-    for _ in range(4):
-        r = requests.get(ARSIV_URL, params={
+    for deneme in range(4):
+        try:
+            r = requests.get(ARSIV_URL, params={
             "latitude": lat, "longitude": lon, "start_date": bas.isoformat(), "end_date": bit.isoformat(),
             "daily": "temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum", "timezone": TZ,
-        }, timeout=240)
+        }, timeout=90)
+        except (requests.Timeout, requests.ConnectionError) as e:   # servis ara sıra yanıt vermiyor
+            if deneme == 3:
+                raise
+            print(f"  {type(e).__name__}; 20 sn beklenip yeniden denenecek", flush=True)
+            time.sleep(20)
+            continue
         if r.status_code == 200:
             d = r.json()["daily"]
             return pd.DataFrame({"tmax": d["temperature_2m_max"], "tmin": d["temperature_2m_min"],
