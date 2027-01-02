@@ -35,6 +35,8 @@
 
   const aktAy = (s) => { const a = (s.aktivasyon || '').match(/^(\d{4})-(\d{2})/); return a ? Number(a[1]) * 12 + Number(a[2]) - 1 : null; };
   const pvKwp = (s) => (PV && PV.parametre && PV.parametre[s.id] && PV.parametre[s.id].kwp) || s.kw;
+  // AC güç (kWe): santral_konumlari.json'da kwac girilmişse pvlib.json parametresinde gelir; yoksa null
+  const pvKwac = (s) => (PV && PV.parametre && PV.parametre[s.id] && PV.parametre[s.id].kwac) || null;
 
   // pvlib modu: beklenen = model üretimi × yaş kaybı; PR = üretim / (kWp × eğik yüzey ışınımı)
   function pvAnaliz(s, p) {
@@ -161,9 +163,9 @@
         ${kart('Beklenen altı üretim', tr0(kayipEnerji / 1000) + ' <span class="text-sm font-medium text-slate-400">MWh</span>', `son ${p.n} ay, yalnız açığı olan santraller`, 'text-amber-300')}
         ${kart('Yaşa bağlı filo kaybı', yuzde(yasAgirlik, 1), `kW ağırlıklı, %${p.d.toLocaleString('tr-TR')}/yıl varsayımıyla`)}</section>
       <section class="glass-card rounded-xl overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-400 border-b border-slate-800">
-        ${bas('ad', 'Santral')}${bas('yas', 'Yaş (yıl)')}<th class="px-3 py-2 text-right">kW</th>${bas('pr0', p.mod === 'pvlib' ? `PR (son ${p.n} ay)` : 'Başlangıç PR')}<th class="px-3 py-2 text-right">Gerçek (MWh)</th><th class="px-3 py-2 text-right">Beklenen (MWh)</th>${bas('endeks', 'Endeks')}<th class="px-3 py-2 text-right">Yaş kaybı</th><th class="px-3 py-2 text-left">Durum</th></tr></thead><tbody>
+        ${bas('ad', 'Santral')}${bas('yas', 'Yaş (yıl)')}<th class="px-3 py-2 text-right">${p.mod === 'pvlib' ? 'kWp (DC)' : 'kW'}</th>${bas('pr0', p.mod === 'pvlib' ? `PR (son ${p.n} ay)` : 'Başlangıç PR')}<th class="px-3 py-2 text-right">Gerçek (MWh)</th><th class="px-3 py-2 text-right">Beklenen (MWh)</th>${bas('endeks', 'Endeks')}<th class="px-3 py-2 text-right">Yaş kaybı</th><th class="px-3 py-2 text-left">Durum</th></tr></thead><tbody>
         ${satirlar.map((a) => { const [renk, ad] = sinif(a.endeks); return `<tr class="border-t border-slate-800/70 hover:bg-slate-800/50 cursor-pointer ${secili === a.s.id ? 'bg-slate-800/60' : ''}" onclick="Analiz.sec('${a.s.id}')">
-          <td class="px-3 py-2 text-slate-200">${esc2(a.s.ad)}</td><td class="px-3 py-2 text-right font-mono">${tr1(a.yas)}</td><td class="px-3 py-2 text-right font-mono">${tr0(a.s.kw)}</td>
+          <td class="px-3 py-2 text-slate-200">${esc2(a.s.ad)}</td><td class="px-3 py-2 text-right font-mono">${tr1(a.yas)}</td>${p.mod === 'pvlib' ? `<td class="px-3 py-2 text-right font-mono" title="${pvKwac(a.s) ? `Panel (DC) ${tr1(pvKwp(a.s))} kWp, AC ${tr1(pvKwac(a.s))} kWe` : 'AC güç girilmedi; model DC/AC 1,1 varsayar'}">${tr1(pvKwp(a.s))}${pvKwac(a.s) ? `<span class="text-slate-500"> / ${tr0(pvKwac(a.s))} AC</span>` : ''}</td>` : `<td class="px-3 py-2 text-right font-mono">${tr0(a.s.kw)}</td>`}
           <td class="px-3 py-2 text-right font-mono ${a.uyari ? 'text-amber-300' : ''}" title="${esc2(a.uyari)}">${yuzde(a.pr0)}${a.uyari ? ' ⚠' : ''}</td>
           <td class="px-3 py-2 text-right font-mono">${tr1(a.gercek / 1000)}</td><td class="px-3 py-2 text-right font-mono">${tr1(a.beklenen / 1000)}</td>
           <td class="px-3 py-2 text-right font-mono font-semibold ${renk}">${yuzde(a.endeks)}</td><td class="px-3 py-2 text-right font-mono text-slate-400">${yuzde(a.yasKayip, 1)}</td><td class="px-3 py-2 ${renk}">${ad}</td></tr>`; }).join('')}
@@ -178,7 +180,7 @@
   function pvNot() {
     const m = PV.model || {};
     return `<p class="text-[11px] text-slate-500">Beklenen üretim: ${esc2(m.kutuphane || 'pvlib')} fiziksel modeli • ışınım ve sıcaklık: ${esc2(PV.kaynak || 'Open-Meteo')} •
-      varsayım: ${esc2(m.varsayilan_egim ?? 30)}° eğim, ${esc2(m.varsayilan_yon || 'güney')} (santrale özel değer yoksa), sistem kaybı %${esc2(String(m.kayip_yuzde ?? '').replace('.', ','))}, invertör verimi %${Math.round((m.invertor_verim || 0.96) * 100)} • güncelleme ${esc2(PV.guncelleme || '')}. Gölgelenme, gerçek eğim/yön ve panel özellikleri bilinmediği için oranlar yaklaşık; aynı santralin zaman içindeki değişimi daha güvenilirdir.</p>`;
+      varsayım: ${esc2(m.varsayilan_egim ?? 30)}° eğim, ${esc2(m.varsayilan_yon || 'güney')} (santrale özel değer yoksa), sistem kaybı %${esc2(String(m.kayip_yuzde ?? '').replace('.', ','))}, invertör verimi %${Math.round((m.invertor_verim || 0.96) * 100)}, kurulu güç panel (DC) kWp; AC gücü girilen santralde çıkış o değerde kırpılır, girilmeyende DC/AC 1,1 varsayılır • güncelleme ${esc2(PV.guncelleme || '')}. Gölgelenme, gerçek eğim/yön ve panel özellikleri bilinmediği için oranlar yaklaşık; aynı santralin zaman içindeki değişimi daha güvenilirdir.</p>`;
   }
 
   function gunlukBolum(p) {

@@ -13,7 +13,9 @@ dönüşümü (albedo 0,2), ASHRAE açı kaybı (doğrudan bileşen), SAPM hücr
 sistem kaybı pvwatts_losses (kullanılabilirlik ve yaşlanma HARİÇ, ≈ %11,4: kirlenme 2, gölge 3, uyumsuzluk 2, kablo 2,
 bağlantı 0,5, LID 1,5, etiket 1), PVWatts invertör (%96, DC/AC 1,1). Yaşa bağlı kayıp panelde uygulanır.
 Varsayılan yüzey 30° eğim, güney (hava_cek.py ile aynı); data/santral_konumlari.json'da santrale "egim", "yon"
-(0 = güney, −90 = doğu, 90 = batı) ve "kwp" yazılabilir. kwp yoksa performans.json'daki kw kullanılır.
+(0 = güney, −90 = doğu, 90 = batı), "kwp" ve "kwac" yazılabilir. kwp yoksa performans.json'daki kw kullanılır.
+İki güç (2.1.2027): "kwp" = panel (DC) gücü, kWp; "kwac" = AC güç, kWe (invertör/bağlantı sınırı). kwac verilirse
+invertör çıkışı bu değerde kırpılır (PVWatts pdc0 = kwac / %96); verilmezse eski davranış sürer (pdc0 = kWp / 1,1).
 
 Kaynak: Open-Meteo.com (CC BY 4.0, ücretsiz kullanım yalnız ticari olmayan amaçla). Anahtar gerekmez.
 Günlüğe yalnız santral kimliği ve sayılar yazılır (depo ve Actions günlükleri herkese açık).
@@ -79,8 +81,14 @@ def tr_norm(s):
 
 # ---------------- Model ----------------
 
-def model_saatlik(hava, lat, lon, yukseklik, egim, yon, kwp):
-    """hava: DataFrame (index = saat sonu, tz'li; sütunlar ghi, dni, dhi, temp, wind). Dönüş: DataFrame e (kWh), poa (kWh/m²)."""
+def invertor_pdc0(kwp, kwac=None):
+    """PVWatts invertör DC giriş sınırı (W). kwac (AC, kWe) verilirse AC çıkış en çok kwac olur; yoksa kWp / DC_AC."""
+    return kwac * 1000 / ETA_INV if kwac else kwp * 1000 / DC_AC
+
+
+def model_saatlik(hava, lat, lon, yukseklik, egim, yon, kwp, kwac=None):
+    """hava: DataFrame (index = saat sonu, tz'li; sütunlar ghi, dni, dhi, temp, wind). kwp: DC (kWp), kwac: AC (kWe, isteğe bağlı).
+    Dönüş: DataFrame e (kWh), poa (kWh/m²)."""
     orta = hava.index - pd.Timedelta(minutes=30)
     konum = pvlib.location.Location(lat, lon, tz=TZ, altitude=yukseklik or 0)
     gk = konum.get_solarposition(orta)
@@ -98,7 +106,7 @@ def model_saatlik(hava, lat, lon, yukseklik, egim, yon, kwp):
     etkin = poa_dir * pd.Series(iam, index=hava.index).fillna(0) + poa_dif
     tcell = pvlib.temperature.sapm_cell(poa_top, hava["temp"].fillna(15), hava["wind"].fillna(1), **SICAKLIK)
     pdc = pvlib.pvsystem.pvwatts_dc(etkin, tcell, pdc0=kwp * 1000, gamma_pdc=GAMMA_PDC) * (1 - KAYIP_YUZDE / 100)
-    pac = pvlib.inverter.pvwatts(pdc.clip(lower=0), pdc0=kwp * 1000 / DC_AC, eta_inv_nom=ETA_INV).clip(lower=0)
+    pac = pvlib.inverter.pvwatts(pdc.clip(lower=0), pdc0=invertor_pdc0(kwp, kwac), eta_inv_nom=ETA_INV).clip(lower=0)
     return pd.DataFrame({"e": pac.fillna(0) / 1000, "poa": poa_top / 1000}, index=hava.index)
 
 
@@ -167,7 +175,7 @@ def tahmin_cek(lat, lon):
 # ---------------- Santral listesi ----------------
 
 def santraller(perf, konum):
-    """Modellenebilir santraller: (id, lat, lon, egim, yon, kwp, başlangıç yılı, canlı eşleşme)."""
+    """Modellenebilir santraller: (id, lat, lon, egim, yon, kwp (DC), kwac (AC ya da None), başlangıç yılı, canlı eşleşme)."""
     out = []
     for s in perf.get("santraller", []):
         k = konum.get(s["id"])
@@ -182,13 +190,18 @@ def santraller(perf, konum):
             continue
         akt = (s.get("aktivasyon") or "")[:4]
         yil0 = int(akt) if akt.isdigit() else min((int(y) for y in s.get("aylik", {})), default=ILK_YIL)
+        kwac = k.get("kwac")
         out.append({"id": s["id"], "lat": k["lat"], "lon": k["lon"], "egim": k.get("egim", VARSAYILAN_EGIM),
-                    "yon": k.get("yon", VARSAYILAN_YON), "kwp": float(kwp), "yil0": max(yil0, ILK_YIL), "canli": s.get("canli")})
+                    "yon": k.get("yon", VARSAYILAN_YON), "kwp": float(kwp), "kwac": float(kwac) if kwac else None,
+                    "yil0": max(yil0, ILK_YIL), "canli": s.get("canli")})
     return out
 
 
 def parametre(s):
-    return {"egim": s["egim"], "yon": s["yon"], "kwp": s["kwp"], "surum": MODEL_SURUM}
+    p = {"egim": s["egim"], "yon": s["yon"], "kwp": s["kwp"], "surum": MODEL_SURUM}
+    if s.get("kwac"):                                 # yalnız girilmişse: diğer santraller yeniden hesaplanmasın
+        p["kwac"] = s["kwac"]
+    return p
 
 
 def son_tam_ay(bugun):
@@ -267,7 +280,7 @@ def _aylik_gorev(veri, gorev, son_tam, cek, bekle, ara_kayit):
     except Exception as e:  # tek santralin hatası diğerlerini durdurmasın
         print(f"  hata: {e}", flush=True)
         return None, False
-    m = model_saatlik(json_to_df(js), s["lat"], s["lon"], js.get("elevation"), s["egim"], s["yon"], s["kwp"])
+    m = model_saatlik(json_to_df(js), s["lat"], s["lon"], js.get("elevation"), s["egim"], s["yon"], s["kwp"], s.get("kwac"))
     for (y, a), (e, poa) in aylara_topla(m).items():
         if y == yil and a in aylar:
             d = kayit.setdefault(str(y), {"e": [None] * 12, "poa": [None] * 12})
@@ -318,7 +331,7 @@ def gunluk_guncelle(veri, liste, durum, cek=tahmin_cek, bugun=None):
         except Exception as e:
             print(f"  {s['id']} hata: {e}", flush=True)
             continue
-        m = model_saatlik(json_to_df(js), s["lat"], s["lon"], js.get("elevation"), s["egim"], s["yon"], s["kwp"])
+        m = model_saatlik(json_to_df(js), s["lat"], s["lon"], js.get("elevation"), s["egim"], s["yon"], s["kwp"], s.get("kwac"))
         beklenen = gun_kadar(m, zaman)
         gun = zaman.date().isoformat()
         kayitlar = [k for k in gunluk.get(s["id"], []) if k["t"] != gun]
@@ -337,7 +350,7 @@ def kaydet(veri, yol=OUT):
     veri["model"] = {
         "kutuphane": f"pvlib {pvlib.__version__}", "surum": MODEL_SURUM, "donusum": "Perez", "albedo": ALBEDO,
         "sicaklik": "SAPM açık raf (open_rack_glass_polymer)", "gamma_yuzde_c": GAMMA_PDC * 100, "kayip_yuzde": KAYIP_YUZDE,
-        "invertor_verim": ETA_INV, "dc_ac": DC_AC, "varsayilan_egim": VARSAYILAN_EGIM, "varsayilan_yon": "güney (0)",
+        "invertor_verim": ETA_INV, "dc_ac": DC_AC, "ac_guc": "santralde kwac varsa AC sınırı o (kWe), yoksa kWp / dc_ac", "varsayilan_egim": VARSAYILAN_EGIM, "varsayilan_yon": "güney (0)",
         "yaslanma": "dahil değil (panelde uygulanır)",
     }
     veri["esik_varsayilan"] = float(os.environ.get("PVLIB_ESIK", "0.70"))

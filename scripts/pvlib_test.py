@@ -36,9 +36,9 @@ def sentetik(lat, lon, bas, son, bulut=1.0):
     }
 
 
-def model(bas, son, egim=30, yon=0, kwp=100.0, bulut=1.0):
+def model(bas, son, egim=30, yon=0, kwp=100.0, bulut=1.0, kwac=None):
     js = sentetik(LAT, LON, bas, son, bulut)
-    return pb.model_saatlik(pb.json_to_df(js), LAT, LON, js["elevation"], egim, yon, kwp)
+    return pb.model_saatlik(pb.json_to_df(js), LAT, LON, js["elevation"], egim, yon, kwp, kwac)
 
 
 # 1) Ad eşleme (index.html norm ile aynı kurallar)
@@ -109,6 +109,21 @@ konum["a"]["egim"] = 15
 liste = pb.santraller(perf, konum)
 n, _ = pb.aylik_guncelle(veri, liste, date(2026, 3, 10), cek=sahte_arsiv, bekle=False)
 assert n == 14 and veri["parametre"]["a"]["egim"] == 15          # eğim değişti: A'nın tüm ayları yeniden
+
+# 5b) AC gücü (kwac): çıkış AC sınırında kırpılır, girilmezse eski davranış, girilince santral yeniden hesaplanır
+m_ac = model("2026-04-10", "2026-04-12", kwp=130.0, kwac=100.0)
+assert m_ac["e"].max() <= 100.0 + 1e-6, m_ac["e"].max()                  # saatlik AC en çok 100 kWh
+assert m_ac["e"].sum() > 0
+assert pb.invertor_pdc0(130.0) == 130.0 * 1000 / pb.DC_AC                 # kwac yok: eski davranış
+assert abs(pb.invertor_pdc0(130.0, 100.0) - 100.0 * 1000 / pb.ETA_INV) < 1e-9
+assert "kwac" not in veri["parametre"]["a"]                               # girilmeyen santralde anahtar yok
+konum["a"]["kwac"] = 40
+liste = pb.santraller(perf, konum)
+assert liste[0]["kwac"] == 40.0 and liste[1]["kwac"] is None
+n, _ = pb.aylik_guncelle(veri, liste, date(2026, 3, 10), cek=sahte_arsiv, bekle=False)
+assert n == 14 and veri["parametre"]["a"]["kwac"] == 40.0                # AC eklendi: A yeniden, diğeri değil
+del konum["a"]["kwac"]
+liste = pb.santraller(perf, konum)
 
 # 6) Günlük güncelleme: canlı okumaya kadar beklenen
 def sahte_tahmin(lat, lon):
