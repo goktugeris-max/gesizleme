@@ -1,0 +1,191 @@
+{
+ "guncelleme": "2027-01-02T08:51:02Z",
+ "arac": {
+  "ad": "GHEtool",
+  "surum": "2.4.2",
+  "lisans": "BSD-3-Clause",
+  "kaynak": "GHEtool (github.com/wouterpeere/GHEtool)"
+ },
+ "varsayim": {
+  "alt_isil_deger_kwh_m3": 9.59,
+  "kazan_verimi": 0.9,
+  "scop": 4.0,
+  "tasarim_dis_sicaklik_c": 0.0,
+  "calisma_saati": 12,
+  "zemin_iletkenlik_w_mk": 2.0,
+  "zemin_sicaklik_c": 18.0,
+  "rb_mk_w": 0.12,
+  "kuyu_araligi_m": 6.0,
+  "hedef_kuyu_boyu_m": 150.0,
+  "akiskan_min_c": 0.0,
+  "akiskan_maks_c": 35.0,
+  "sure_yil": 25,
+  "hibrit_tepe_payi": 0.5
+ },
+ "analizler": [
+  {
+   "id": "aassm",
+   "ad": "Ahmed Adnan Saygun Sanat Merkezi",
+   "kisa": "AASSM",
+   "neden": "Laboratuvar'ın referans çizgisi pilotuyla aynı bina: doğalgaz yalnız ısıtmada, veri herkese açık. Soğutma yükü bilinmediği için yalnız ısıtma hesaplandı.",
+   "kaynak": {
+    "dosya": "data/dogalgaz.json",
+    "abone": "8072ac95",
+    "yil": 2025
+   },
+   "gaz_m3": 45768,
+   "aylik_gaz_m3": [
+    8055,
+    12263,
+    7173,
+    4853,
+    786,
+    0,
+    0,
+    0,
+    0,
+    381,
+    1872,
+    10385
+   ],
+   "isi_kwh": 395024,
+   "aylik_isi_kwh": [
+    69523,
+    105842,
+    61910,
+    41886,
+    6784,
+    0,
+    0,
+    0,
+    0,
+    3288,
+    16157,
+    89633
+   ],
+   "tepe": {
+    "kw": 458.2,
+    "gunluk_gaz_m3": 637.0,
+    "kaynak": "referans çizgisi modeli (2022 bazı), 0 °C"
+   },
+   "senaryolar": [
+    {
+     "ad": "Isı pompası ısının tamamını karşılar",
+     "kuyu_sayisi": 64,
+     "yerlesim": "8 × 8",
+     "kuyu_boyu_m": 146.1,
+     "toplam_sondaj_m": 9352,
+     "alan_m2": 1764,
+     "isi_pompasi_isi_kwh": 395024,
+     "isi_pompasi_elektrik_kwh": 98756,
+     "zeminden_cekilen_kwh": 296268,
+     "tepe_kw": 458.2,
+     "akiskan_min_yillik": [
+      7.98,
+      7.14,
+      6.35,
+      5.67,
+      5.07,
+      4.56,
+      4.1,
+      3.69,
+      3.31,
+      2.96,
+      2.66,
+      2.36,
+      2.1,
+      1.84,
+      1.62,
+      1.41,
+      1.21,
+      1.03,
+      0.85,
+      0.7,
+      0.55,
+      0.4,
+      0.25,
+      0.12,
+      -0.0
+     ],
+     "akiskan_min_c": -0.0,
+     "duyarlilik": [
+      {
+       "iletkenlik": 1.5,
+       "kuyu": 81,
+       "toplam_m": 11156
+      },
+      {
+       "iletkenlik": 2.0,
+       "kuyu": 64,
+       "toplam_m": 9352
+      },
+      {
+       "iletkenlik": 2.5,
+       "kuyu": 56,
+       "toplam_m": 8130
+      }
+     ]
+    },
+    {
+     "ad": "Hibrit: ısı pompası tepe yükün %50'i, gerisi mevcut kazan",
+     "kuyu_sayisi": 42,
+     "yerlesim": "7 × 6",
+     "kuyu_boyu_m": 147.7,
+     "toplam_sondaj_m": 6203,
+     "alan_m2": 1080,
+     "isi_pompasi_isi_kwh": 361738,
+     "isi_pompasi_elektrik_kwh": 90435,
+     "zeminden_cekilen_kwh": 271304,
+     "tepe_kw": 229.1,
+     "akiskan_min_yillik": [
+      8.76,
+      7.69,
+      6.82,
+      6.09,
+      5.48,
+      4.94,
+      4.46,
+      4.03,
+      3.63,
+      3.27,
+      2.92,
+      2.59,
+      2.3,
+      2.02,
+      1.77,
+      1.54,
+      1.32,
+      1.12,
+      0.93,
+      0.76,
+      0.6,
+      0.43,
+      0.27,
+      0.13,
+      -0.0
+     ],
+     "akiskan_min_c": -0.0,
+     "duyarlilik": [
+      {
+       "iletkenlik": 1.5,
+       "kuyu": 56,
+       "toplam_m": 7706
+      },
+      {
+       "iletkenlik": 2.0,
+       "kuyu": 42,
+       "toplam_m": 6203
+      },
+      {
+       "iletkenlik": 2.5,
+       "kuyu": 36,
+       "toplam_m": 5225
+      }
+     ],
+     "isi_payi_yuzde": 91.6,
+     "kalan_gaz_m3": 3856
+    }
+   ]
+  }
+ ]
+}
