@@ -41,6 +41,14 @@ with tempfile.TemporaryDirectory() as d:
 
 a = js["analizler"][0]
 hatalar = []
+sys.path.insert(0, os.path.join(KOK, "collector"))
+import lab_ortak  # noqa: E402
+
+beklenen = [f"{t['id']}-dogalgaz" for t in lab_ortak.tesisler() if lab_ortak.tam_yillar(lab_ortak.gaz_serisi(t))]
+if [x["id"] for x in js["analizler"]] != beklenen:
+    hatalar.append(f"tesis listesiyle sonuç uyuşmuyor: {[x['id'] for x in js['analizler']]} / {beklenen}")
+for x in js["analizler"]:
+    print(x["id"], [(r["baz"]["bas"][:4], r["uyum"]["cvrmse"], r["uyum"]["r2"]) for r in x["sonuclar"]], x["hesaplanamayan"])
 if a.get("onerilen_baz") not in [r["baz"]["bas"][:4] for r in a["sonuclar"]]:
     hatalar.append("önerilen baz sonuçlarda yok")
 if len(a["sonuclar"]) != 2:

@@ -2,7 +2,7 @@
 
 REopt.jl bu sınamada ÇALIŞMAZ; basit bir kural tabanlı dağıtımla REopt'un sonuç anahtarları taklit edilir.
 Amaç Python tarafının (girdi biçimi, sonuç okuma, sayfa dosyası) bozulmadığını görmektir; sayılar anlamsızdır.
-Kullanım: python3 scripts/lab_mikro_sebeke_test.py <REopt.jl deposu>/data   (sonra: node scripts/lab_mikro_sebeke_sayfa_test.js data/lab/mikro_sebeke.json)
+Kullanım: python3 scripts/lab_mikro_sebeke_test.py <REopt.jl deposu>/data   (sonra: node scripts/lab_mikro_sebeke_sayfa_test.js /tmp/mikro_sebeke_test_cikti/mikro_sebeke.json)
 """
 import json
 import os
@@ -11,6 +11,7 @@ import sys
 
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 ARA = "/tmp/mikro_sebeke_test"
+CIKTI = os.environ.setdefault("LAB_CIKTI_DIZIN", "/tmp/mikro_sebeke_test_cikti")     # depoya yazmaz
 os.environ["MIKRO_SEBEKE_ARA"] = ARA
 BETIK = os.path.join(KOK, "collector", "lab_mikro_sebeke.py")
 
@@ -58,24 +59,31 @@ def sahte(d, pv_kw, es_kwh, es_kw, bau):
 def main():
     veri = sys.argv[1]
     subprocess.run([sys.executable, BETIK, "hazirla", "--reopt-veri", veri, "--isinim-sentetik"], check=True)
-    boy = {"planlanan": (835, 200, 100), "optimum": (700, 0, 0), "dayaniklilik": (700, 450, 80)}
     meta = json.load(open(os.path.join(ARA, "meta.json")))
+    T = {t["id"]: t for t in meta["tesisler"]}
     for s in meta["senaryolar"]:
+        tid, ad = s["ad"].split("__")
+        t = T[tid]
         d = json.load(open(os.path.join(ARA, f"senaryo_{s['ad']}.json")))
         assert len(d["ElectricLoad"]["loads_kw"]) == 8760 and len(d["PV"]["production_factor_series"]) == 8760
+        assert abs(sum(d["ElectricLoad"]["loads_kw"]) / t["yillik_kwh"] - 1) < 0.001, "yıllık tüketim tutmuyor"
+        assert abs(sum(d["PV"]["production_factor_series"]) / meta["ozgul"]["kwh_kwp"] - 1) < 0.001, "GES verimi tutmuyor"
         assert d["PV"]["federal_itc_fraction"] == 0 and d["Financial"]["offtaker_tax_rate_fraction"] == 0
-        if s["ad"] == "planlanan":
-            assert d["ElectricStorage"]["min_kwh"] == d["ElectricStorage"]["max_kwh"] == 200
-        if s["ad"] == "dayaniklilik":
+        if ad == "planlanan":
+            assert d["ElectricStorage"]["min_kwh"] == d["ElectricStorage"]["max_kwh"] == t["batarya_kwh"]
+        if ad == "dayaniklilik":
             u = d["ElectricUtility"]
             assert u["outage_end_time_step"] - u["outage_start_time_step"] == 7
-        json.dump(sahte(d, *boy[s["ad"]], s["bau"]), open(os.path.join(ARA, f"sonuc_{s['ad']}.json"), "w"))
+        boy = {"planlanan": (t["ges_kwp"], t["batarya_kwh"], t["batarya_kw"]), "optimum": (700, 0, 0), "dayaniklilik": (700, 450, 80)}[ad]
+        json.dump(sahte(d, *boy, s["bau"]), open(os.path.join(ARA, f"sonuc_{s['ad']}.json"), "w"))
     subprocess.run([sys.executable, BETIK, "sonuc"], check=True)
-    o = json.load(open(os.path.join(KOK, "data", "lab", "mikro_sebeke.json")))
-    assert [s["ad"] for s in o["senaryolar"]] == ["planlanan", "optimum", "dayaniklilik"], o["hatalar"]
-    p = o["senaryolar"][0]
-    assert len(p["tipik_gun"]["temmuz"]["yuk"]) == 24 and len(p["aylik"]) == 12
-    assert o["senaryolar"][2]["nbd_usd"] is not None and o["senaryolar"][2]["kesinti"]["sure_saat"] == 8
+    o = json.load(open(os.path.join(CIKTI, "mikro_sebeke.json")))
+    assert [x["id"] for x in o["tesisler"]] == list(T) and not o["cozulemeyen"]
+    for x in o["tesisler"]:
+        assert [s["ad"] for s in x["senaryolar"]] == ["planlanan", "optimum", "dayaniklilik"], x["hatalar"]
+        p = x["senaryolar"][0]
+        assert len(p["tipik_gun"]["temmuz"]["yuk"]) == 24 and len(p["aylik"]) == 12
+        assert x["senaryolar"][2]["nbd_usd"] is not None and x["senaryolar"][2]["kesinti"]["sure_saat"] == 8
     print("TAMAM")
 
 

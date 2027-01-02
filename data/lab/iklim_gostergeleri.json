@@ -1,5 +1,5 @@
 {
- "guncelleme": "2027-01-02T08:49:43Z",
+ "guncelleme": "2027-01-02T11:12:59Z",
  "arac": {
   "ad": "xclim",
   "surum": "1.0.2",
@@ -1280,6 +1280,62 @@
    "fark": 1.2,
    "fark_yuzde": null,
    "egilim_on_yil": 0.72
+  }
+ ],
+ "tesisler": [
+  {
+   "id": "aassm",
+   "ad": "AASSM",
+   "ay_sayisi": 59,
+   "m3_derece_gun": 65.5,
+   "r2": 0.82,
+   "yillik_m3": 50424,
+   "iklim_farki_m3": -14676
+  },
+  {
+   "id": "buz",
+   "ad": "Buz Sporları",
+   "ay_sayisi": 57,
+   "m3_derece_gun": 82.2,
+   "r2": 0.42,
+   "yillik_m3": 186017,
+   "iklim_farki_m3": -18414
+  },
+  {
+   "id": "buca",
+   "ad": "Buca SYK",
+   "ay_sayisi": 58,
+   "m3_derece_gun": 363.3,
+   "r2": 0.69,
+   "yillik_m3": 540832,
+   "iklim_farki_m3": -81379
+  },
+  {
+   "id": "esrefpasa",
+   "ad": "Eşrefpaşa",
+   "ay_sayisi": 59,
+   "m3_derece_gun": 107.8,
+   "r2": 0.85,
+   "yillik_m3": 75068,
+   "iklim_farki_m3": -24153
+  },
+  {
+   "id": "itfaiye-merkez",
+   "ad": "İtfaiye Merkez",
+   "ay_sayisi": 58,
+   "m3_derece_gun": 28.9,
+   "r2": 0.72,
+   "yillik_m3": 31829,
+   "iklim_farki_m3": -6477
+  },
+  {
+   "id": "kulturpark",
+   "ad": "Kültürpark",
+   "ay_sayisi": 59,
+   "m3_derece_gun": 281.3,
+   "r2": 0.8,
+   "yillik_m3": 202387,
+   "iklim_farki_m3": -63013
   }
  ]
 }

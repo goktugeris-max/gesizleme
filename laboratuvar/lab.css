@@ -70,10 +70,15 @@ details li { margin-bottom: 4px; }
 .iskelet { color: var(--yazi-3); font-size: 14px; }
 @media (max-width: 860px) {
   .olcum-seridi { grid-template-columns: repeat(2, 1fr); }
+  .olcum-seridi > div:last-child:nth-child(odd) { grid-column: span 2; }
   .iki { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   header.ust p { display: none; }
+  header.ust .kap { gap: 10px; }
+  header.ust img { height: 24px; max-width: 42vw; object-fit: contain; object-position: left; }
+  header.ust h1 { font-size: 16px; }
+  header.ust .dugme { padding: 6px 9px; font-size: 13px; }
   .olcum-seridi .dg { font-size: 19px; }
   .grafik { height: 260px; }
 }
@@ -88,3 +93,20 @@ details li { margin-bottom: 4px; }
 .rozet.uyari { border-color: var(--uyari); color: var(--uyari); }
 /* Uzun metin sütunu (ör. radar açıklamaları): sola dayalı ve satır kırılır */
 td.metin { text-align: left; white-space: normal; min-width: 16em; }
+
+/* Tesisler ve veriler (2.1.2027) */
+.lt-form input:not([type="checkbox"]), .lt-form select { font: inherit; font-size: 14px; color: var(--yazi); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 6px; padding: 7px 9px; width: 100%; min-width: 0; }
+.lt-form fieldset { border: 1px solid var(--cizgi); border-radius: 6px; margin: 12px 0; padding: 10px 12px; min-width: 0; }
+.lt-form legend { font-size: 13px; color: var(--yazi-3); padding: 0 4px; }
+.lt-alanlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.lt-alanlar label { font-size: 13px; color: var(--yazi-2); display: grid; gap: 4px; }
+.lt-liste { max-height: 300px; overflow-y: auto; margin-top: 8px; border-top: 1px solid var(--cizgi); }
+.lt-abone { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--cizgi); padding: 6px 2px; }
+.lt-abone[hidden] { display: none; }
+.lt-abone label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; min-width: 0; flex: 1; }
+.lt-abone input { margin-top: 4px; }
+.lt-abone > select { width: 170px; flex: none; }
+.lt-form .kucuk { margin: 4px 0; }
+.not ol { margin: 6px 0 0; padding-left: 20px; }
+@media (max-width: 560px) { .lt-abone { flex-direction: column; align-items: stretch; } .lt-abone > select { width: 100%; } }
+@media (pointer: coarse) { .lt-form input:not([type="checkbox"]), .lt-form select, .lt-abone label { min-height: 44px; } }

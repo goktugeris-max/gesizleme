@@ -4,8 +4,10 @@ name: 'Laboratuvar: Kuyu Boyutlandırma (GHEtool)'
 # → data/lab/kuyu_boyutlandirma.json (laboratuvar/ sayfası gösterir). Secret gerekmez; veri herkese açık.
 on:
   workflow_dispatch:         # Actions sekmesinden elle çalıştırma
-  schedule:
-    - cron: '0 7 11 * *'     # her ayın 11'i TR 10:00 (referans çizgisi 10'unda güncellenir, tepe yük oradan alınır)
+  workflow_run:              # referans çizgisi bitince (ayın 10'u, yeni doğalgaz ya da tesis listesi); tepe yük oradan alınır
+    workflows: ['Laboratuvar: Referans Çizgisi (opendsm)']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -20,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}   # referans çizgisinin az önce yazdığı sonuç da gelsin
 
       - uses: actions/setup-python@v6
         with:
@@ -34,6 +38,7 @@ jobs:
 
       - name: Sonucu kaydet
         id: kaydet
+        if: github.ref == 'refs/heads/main'     # dalda elle çalıştırma yalnız sınamadır
         run: |
           [ -f data/lab/kuyu_boyutlandirma.json ] || { echo "Sonuç dosyası oluşmadı"; exit 1; }
           git config user.name "ges-bot"
@@ -41,8 +46,8 @@ jobs:
           git add data/lab/kuyu_boyutlandirma.json
           if git diff --staged --quiet; then echo "degisti=hayir" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "Laboratuvar kuyu boyutlandırma güncellendi"
-          git pull --rebase origin main
-          git push
+          # Liste değişince birkaç araç aynı anda yazar: itme reddedilirse yeniden dene
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push && break; [ "$i" = 5 ] && exit 1; sleep $((i * 5)); done
           echo "degisti=evet" >> "$GITHUB_OUTPUT"
 
       - name: Siteyi yeniden yayınla

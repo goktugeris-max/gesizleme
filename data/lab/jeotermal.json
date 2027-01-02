@@ -1,5 +1,5 @@
 {
- "guncelleme": "2027-01-01T14:50:31Z",
+ "guncelleme": "2027-01-02T11:13:13Z",
  "arac": {
   "ad": "GEOPHIRES-X",
   "surum": "3.9.8",
@@ -147,6 +147,66 @@
  "kurum_gazi": {
   "yil": 2025,
   "m3": 1498673
+ },
+ "talep": {
+  "tesisler": [
+   {
+    "id": "aassm",
+    "ad": "AASSM",
+    "yil": 2025,
+    "gaz_m3": 45768,
+    "isi_gwh": 0.4,
+    "saha_payi_yuzde": 0.6
+   },
+   {
+    "id": "buz",
+    "ad": "Buz Sporları",
+    "yil": 2025,
+    "gaz_m3": 190220,
+    "isi_gwh": 1.64,
+    "saha_payi_yuzde": 2.6
+   },
+   {
+    "id": "buca",
+    "ad": "Buca SYK",
+    "yil": 2025,
+    "gaz_m3": 534231,
+    "isi_gwh": 4.61,
+    "saha_payi_yuzde": 7.3
+   },
+   {
+    "id": "esrefpasa",
+    "ad": "Eşrefpaşa",
+    "yil": 2025,
+    "gaz_m3": 76806,
+    "isi_gwh": 0.66,
+    "saha_payi_yuzde": 1.0
+   },
+   {
+    "id": "itfaiye-merkez",
+    "ad": "İtfaiye Merkez",
+    "yil": 2025,
+    "gaz_m3": 30224,
+    "isi_gwh": 0.26,
+    "saha_payi_yuzde": 0.4
+   },
+   {
+    "id": "kulturpark",
+    "ad": "Kültürpark",
+    "yil": 2025,
+    "gaz_m3": 216743,
+    "isi_gwh": 1.87,
+    "saha_payi_yuzde": 3.0
+   }
+  ],
+  "kurum_isi_gwh": 12.9,
+  "cift": {
+   "kullanim_orani": 0.164,
+   "lcoh_usd_mwh": 90.3,
+   "yatirim_musd": 11.02,
+   "yillik_isi_gwh": 12.94,
+   "isi_ort_mw": 9.01
+  }
  },
  "duyarlilik": [
   {
